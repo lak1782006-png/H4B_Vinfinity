@@ -1,0 +1,32 @@
+[project]
+name = "h4b-vinfinity"
+version = "0.1.0"
+description = "Hack4Biz 2026 Round 2 (Topic 1) — AI Working Capital Financing Agent MVP by Team VINfinity"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+    "httpx>=0.27.2",
+    "pandas>=2.2.3",
+    "numpy>=2.1.0",
+    "scikit-learn>=1.5.2",
+    "lightgbm>=4.5.0",
+    "scipy>=1.14.1",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "ruff>=0.8.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
