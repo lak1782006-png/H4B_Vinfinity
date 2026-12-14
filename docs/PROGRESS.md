@@ -1,78 +1,78 @@
 > **Quy tắc làm việc (Command-Gated Updates):** Mọi bước trao đổi, giải đáp, brainstorming và thử nghiệm diễn ra trên khung chat trước. Các file trong thư mục `docs/` **chỉ được cập nhật nội dung mới khi người dùng xác nhận hợp lý và ra lệnh ghi nhận/cập nhật**.
 
-# THEO DÕI TIẾN ĐỘ — HACK4BIZ 2026 ROUND 2 (TEAM VINFINITY)
+# THEO DÕI TIẾN ĐỘ — CASHCOMPASS (HACK4BIZ 2026 ROUND 2 — TEAM VINFINITY)
 
 ---
 
 ## 1. Snapshot Hiện tại (Đọc 10 giây khi mở phiên chat mới)
 
-- **Ngày cập nhật gần nhất:** `2026-12-09`
-- **Giai đoạn hiện tại:** `Phase 0: Khởi tạo & Chuẩn bị Môi trường`
+- **Ngày cập nhật gần nhất:** `2026-12-14`
+- **Giai đoạn hiện tại:** `Phase 1: Đối soát BRD v2.4 & Triển khai App (Còn 9 ngày tới deadline 23/12)`
 - **Việc ưu tiên kế tiếp:**
-  1. Chốt 3 quyết định mở (`O-01` GitHub repo URL, `O-02` chọn Case 4 tự chọn, `O-03` LLM API provider).
-  2. Kiểm tra cài đặt Kiro CLI local & theo dõi email kích hoạt Kiro AWS License (`lak1782006@gmail.com`).
-  3. Bắt đầu **Phase 1**: Chuyển logic từ `verify_practice_set.py` thành module `src/core/` + xây pipeline feature & ML/Optimizer (`src/ml/`).
+  1. Tham dự **Webinar #2 với VPBank (`18:30 14/12`)** & hỏi Mentor 6 câu hỏi đánh đổi trong [BRD_REVIEW_AND_MENTOR_QUESTIONS.md](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/docs/BRD_REVIEW_AND_MENTOR_QUESTIONS.md).
+  2. Chốt với team **`O-07`** (đồng bộ baseline codebase `e872f77` Flask/JS trong BRD vs `6d776d5` FastAPI/React trên máy) và **`O-08`** (kéo kiểm soát B2–B5 vào MVP Vòng 2).
+  3. Theo dõi Buddy xử lý **Kiro AWS License (`O-05`)** & bắt đầu code `src/core/` + `backend/` theo BRD v2.4.
 - **Chỉ số hiện tại:**
-  - `practice_set` Cashflow: **50/50 (100%)** | Eligibility: **684/684 (100%)**
-  - Deliverables hoàn thành: **0/11** (đã có khung `README.md` và thư mục `deliverables/`)
+  - `practice_set`: Cashflow **50/50 (100%)** | Eligibility **684/684 (100%)**
+  - Unit tests hiện có (`tests/test_llm_gateway.py`): **6/6 passed**
+  - Tài liệu đã vào workspace: **BRD v2.4 (32 trang)**, **Red-Team Audit B1–B5**, **Theme Kit v1.0**
 
 ---
 
 ## 2. Checklist Công việc Cá nhân (Main Dev) theo Giai đoạn
 
-### Phase 0: Khởi tạo & Chuẩn bị (`2026-12-09`)
+### Phase 0: Khởi tạo, Guardrails & Tiếp nhận Tài liệu (`09/12 – 14/12/2026`)
 - [x] Thu thập đầy đủ thông tin đề bài, timeline, thể lệ từ Gmail, Facebook Fanpage & Web (`2026-12-09`).
 - [x] Khởi tạo bộ tài liệu quản trị `docs/` (`PLAN.md`, `PROGRESS.md`, `DECISIONS.md`) (`2026-12-09`).
-- [x] Viết `scripts/inspect_demo_cases.py` phân tích 3 hồ sơ bắt buộc (`SME0009`, `SME1091`, `SME0007`) & gợi ý Case 4 (`2026-12-09`).
-- [x] Viết `scripts/verify_practice_set.py` kiểm chứng 100% logic dòng tiền & Phụ lục A (`50/50` và `684/684`) (`2026-12-09`).
-- [x] Tạo cầu nối điều khiển Kiro CLI `scripts/kiro_bridge.ps1` (`2026-12-09`).
-- [x] Khởi tạo môi trường Python 3.12 (`pyproject.toml` + `uv sync`) và Git local (`2026-12-09`).
-- [ ] Kết nối GitHub remote repo cho team VINfinity (`O-01`).
-- [ ] Xác nhận cài đặt & kích hoạt Kiro AWS License (`O-05`).
+- [x] Viết `scripts/inspect_demo_cases.py` & `scripts/verify_practice_set.py` đạt **50/50** & **684/684** (`2026-12-09`).
+- [x] Tạo & sửa lỗi cầu nối Kiro CLI `scripts/kiro_bridge.ps1` (`2026-12-09`, fix `2026-12-14`).
+- [x] Khởi tạo môi trường Python 3.12 (`uv sync`: FastAPI, LightGBM, SciPy, Pytest, `google-genai`, `openai`) (`2026-12-09`, update `2026-12-14`).
+- [x] Thiết lập cơ chế **GitHub Private Frontend-Only Guardrails** (`.github/CODEOWNERS`, `frontend-scope-guard.yml`, `CONTRIBUTING.md`) cho 4 thành viên (`2026-12-14`).
+- [x] Triển khai **LLM Gateway** (`src/agent/llm_gateway.py`: Gemini Primary + OpenAI Fallback + Deterministic Safety Net + PII Masking) + **6/6 pytest passed** (`2026-12-14`).
+- [x] Tiếp nhận, rà soát chuyên sâu và lưu trữ **BRD v2.4**, **Red-Team Audit B1–B5**, **Theme Kit v1.0** vào `deliverables/` (`2026-12-14`).
+- [ ] Đẩy repo lên GitHub Private & mời 3 thành viên (kiểm tra email `ngocquanlyk20@gmail.com`).
+- [ ] Nhận kích hoạt Kiro AWS License qua email / Buddy (`O-05`).
 
-### Phase 1: Core Engine & ML/Optimizer (`10/12 – 12/12/2026`)
-- [ ] Triển khai `src/core/cashflow.py`, `src/core/eligibility.py`, `src/core/scoring.py`, `src/core/vpbank_alt.py`, `src/core/guardrails.py`.
-- [ ] Triển khai `src/ml/features.py` (trích xuất đặc trưng từ 207k sao kê, AR/AP, báo cáo tháng), `src/ml/pain_points.py`, `src/ml/hkd_scorer.py`, `src/ml/stress_test.py`, `src/ml/blended_optimizer.py`.
-- [ ] Viết bộ unit tests `tests/` bao phủ practice set, 4 tình huống demo và các edge cases.
+### Phase 1: Đồng bộ Baseline & Core Engine (`15/12 – 16/12/2026`)
+- [ ] Chốt với team baseline duy nhất (`O-07`: FastAPI+React vs `e872f77` Flask+JS) và kéo B2–B5 vào MVP (`O-08`).
+- [ ] Triển khai `src/core/` theo `R-01..R-25` (bao gồm `R-19b`, `R-18` residual stacking, CCC/WC turnover, VPBank Alt, Circular 39 checklist & Use-of-Funds draft).
+- [ ] Viết bộ unit tests `tests/` bao phủ practice set, 4 ca demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`) và edge cases.
 
-### Phase 2: AI Agent, Prompt Doc & Backend API (`13/12 – 15/12/2026`)
-- [ ] Tham dự Workshop #3 với Brand (`14/12/2026`) & cập nhật Q&A/Clarifications Log.
-- [ ] Triển khai `src/agent/` (tool-calling, dual-view SME/RM, What-If chat, PII masking, anti-approval guardrails).
-- [ ] Triển khai `backend/` FastAPI + audit SQLite (Consent + Human Approval) + export OpenAPI spec.
-- [ ] Hoàn thiện nháp Deliverable #8 (`Prompt Engineering Document`) khớp code.
+### Phase 2: Backend API, Guardrailed Agent & Audit Chain (`17/12 – 18/12/2026`)
+- [ ] Triển khai 8 read-only tools + B5 guardrails (PII-First Masking, Multi-Turn Injection Scan, User Hypothetical Quarantine, `verify_numbers()`, Server-Side Narrative Re-Verification).
+- [ ] Triển khai `backend/` endpoints (Consent C1/C2 + Right-to-Withdraw, What-If `Scenario-Pinned Snapshot`, Maker-Checker `403`/`409`, Monotonic Re-Masking, `SHA-256` hash-chain) + export OpenAPI spec.
 
-### Phase 3: Frontend UI & Human Oversight (`16/12 – 19/12/2026`)
-- [ ] Khởi tạo `frontend/` (React + Vite + Tailwind + Charts).
-- [ ] Dựng luồng 4 bước (Consent → Analyze/Forecast → Compare + VPBank Alt → Recommend + RM Human Approval Gate + What-If Chat).
-- [ ] Tạo Wireframe/UI Mockup & Sequence Diagram đồng bộ với sản phẩm thật.
+### Phase 3: Frontend UI & Tích hợp Team (`19/12 – 20/12/2026`)
+- [ ] Điều phối dev Frontend dựng UI trong `frontend/` theo Theme Kit v1.0 & review PR qua `Frontend Scope Guard`.
+- [ ] Kết nối API thật & chạy mượt 4 tình huống demo trên trình duyệt (VI/EN, Dark/Light, Print Report).
 
-### Phase 4: E2E Testing, Docs & Video Demo (`20/12 – 22/12/2026`)
-- [ ] Kiểm thử E2E trên 4 tình huống demo (`SME0009`, `SME1091`, `SME0007`, Case 4) và edge cases.
-- [ ] Hoàn thiện `README.md` (Testing section với input/output/giải thích & edge cases).
-- [ ] Đóng băng commit hash nộp bài, quay Video Demo 3–5 phút chạy đúng trên commit hash đó (che PII).
+### Phase 4: E2E Testing, Docs & Video Demo (`21/12 – 22/12/2026`)
+- [ ] Chạy batch 1.350 hồ sơ + E2E pytest; xóa trang 3 trắng trong `VINfinity_BRD_v2.4.docx` & đồng bộ tên model/commit hash trong toàn bộ tài liệu.
+- [ ] Hoàn thiện `README.md` (Testing 4 tình huống + edge cases), Sequence Diagram, API Spec, Prompt Engineering Doc.
+- [ ] Đóng băng commit hash nộp bài & quay **Video Demo 3–5 phút** từ đúng commit hash đó (che PII).
 
 ### Phase 5: Đóng gói & Nộp bài (`23/12/2026`)
-- [ ] Kiểm tra chéo 11/11 deliverables với team (PM/BA/Dev).
-- [ ] Dry-run clone sạch & chạy lại từ đầu.
-- [ ] Nộp file `.zip` một lần duy nhất qua Google Form trước `23:59 23/12/2026`.
+- [ ] Xóa/loại `deliverables/02_BRD/archive/` (`v2.3`) khỏi gói nộp; kiểm tra chéo đủ deliverables theo `Theme Kit Rollout Map`.
+- [ ] Dry-run clone sạch & nộp `.zip` **1 lần duy nhất** qua Google Form trước `23:59 23/12/2026`.
 
 ---
 
-## 3. Bảng Theo dõi 11 Deliverables Bắt buộc (Mục 8 Đề bài)
+## 3. Bảng Theo dõi Deliverables (Đối chiếu Đề bài & Theme Kit v1.0)
 
-| STT | Deliverable | Định dạng / Vị trí | Phụ trách chính | Hạn hoàn thành | Trạng thái |
-| :---: | :--- | :--- | :---: | :---: | :---: |
-| 1 | Project Overview (<= 10 slides, có CapEx/OpEx/ROI Mục 8.2) | `.pptx` (`deliverables/`) | PM / BA | `22/12/2026` | Chưa làm |
-| 2 | Business Requirements Document (BRD — Mục 8.1) | `.docx` (`deliverables/`) | BA | `21/12/2026` | Chưa làm |
-| 3 | Business Flow Diagram (As-Is & To-Be) | Image/PDF (`deliverables/`) | BA | `18/12/2026` | Chưa làm |
-| 4 | Use Cases & User Stories (có case "do not borrow") | Trong BRD / riêng | BA + Dev | `18/12/2026` | Chưa làm |
-| 5 | Wireframe / UI Mockup | Figma / Ảnh UI (`deliverables/`) | BA / UI / Dev | `19/12/2026` | Chưa làm |
-| 6 | Sequence Diagram | Mermaid / Slides | **Main Dev** | `20/12/2026` | Chưa làm |
-| 7 | API Specification | OpenAPI / MD (`deliverables/`) | **Main Dev** | `20/12/2026` | Chưa làm |
-| 8 | Prompt Engineering Document (khớp 100% code) | `.md` / `.pdf` (`deliverables/`) | **Main Dev** | `21/12/2026` | Chưa làm |
-| 9 | Source Code (GitHub + commit hash) | Repo GitHub | **Main Dev** | `22/12/2026` | Đang làm (Phase 0) |
-| 10 | README (Setup + Testing 4 tình huống + Edge cases) | `README.md` | **Main Dev** | `22/12/2026` | Đã có khung |
-| 11 | Video Demo (3–5 phút từ submitted commit hash) | `.mp4` / Link | Cả nhóm (**Dev** demo) | `22/12/2026` | Chưa làm |
+| STT | Deliverable (Tên chuẩn Theme Kit) | Định dạng / Vị trí | Phụ trách | Hạn | Trạng thái |
+| :---: | :--- | :--- | :---: | :---: | :--- |
+| 0 | Theme Kit v1.0 (`CashCompass_Unified_Document_Theme_v1.0.pdf`) | `.pdf` (`deliverables/00_Theme_Kit/`) | Team | `14/12` | **Đã có (Sẵn sàng)** |
+| 1 | `VINfinity_Project Overview.pptx` (≤10 slides, có `Business Case Model.xlsx`) | `.pptx` + `.xlsx` (`deliverables/`) | PM / BA | `22/12` | Chưa tiếp nhận file vào repo |
+| 2 | `VINfinity_BRD.docx` (v2.4 + xóa trang 3 trắng + đồng bộ commit/stack) | `.docx` (`deliverables/02_BRD/`) | BA + Dev review | `21/12` | **Đang hoàn thiện (~95% — đã lưu v2.4)** |
+| 3 | `VINfinity_Business Flow.png` (As-Is & To-Be) | `.png` (`deliverables/`) | BA | `18/12` | Đã có hình preview trong BRD; chờ file gốc |
+| 4 | `VINfinity_Use Cases and User Stories.docx` (10 UCs + 16 USs) | `.docx` (`deliverables/`) | BA + Dev | `18/12` | Đã có bảng tóm tắt trong BRD §XV; chờ file gốc |
+| 5 | `VINfinity_Wireframe.pdf` | `.pdf` (`deliverables/`) | BA / UI / Dev | `19/12` | Chưa làm |
+| 6 | `VINfinity_Sequence Diagram.png` | `.png` (`deliverables/`) | **Main Dev** | `20/12` | Chưa làm |
+| 7 | `VINfinity_API Specification.pdf` (+ `.yaml`) | `.pdf` / OpenAPI (`deliverables/`) | **Main Dev** | `20/12` | Chưa làm |
+| 8 | `VINfinity_Prompt Engineering.pdf` (khớp 100% code) | `.pdf` (`deliverables/`) | **Main Dev** | `21/12` | Chưa làm |
+| 9 | Source Code (GitHub Private + commit hash) | Repo GitHub | **Main Dev** | `22/12` | **Đang làm (Phase 1 — `6d776d5`)** |
+| 10 | `README.md` (Setup + Testing 4 tình huống + Edge cases) | `README.md` | **Main Dev** | `22/12` | Đã có khung |
+| 11 | Video Demo (3–5 phút từ submitted commit hash) | `.mp4` | Cả nhóm (**Dev** demo) | `22/12` | Chưa làm |
 
 ---
 
@@ -81,3 +81,4 @@
 | Ngày | Hạng mục cập nhật | Chi tiết thay đổi | Ghi chú |
 | :---: | :--- | :--- | :--- |
 | `2026-12-09` | Khởi tạo `docs/` & Phase 0 | Tạo `PLAN.md`, `PROGRESS.md`, `DECISIONS.md`; kiểm chứng `practice_set` 100% (`50/50`, `684/684`); dựng khung repo, môi trường `uv` và `kiro_bridge.ps1`. | Khởi tạo ban đầu |
+| `2026-12-14` | Tiếp nhận BRD v2.4, Theme Kit & Cập nhật tiến độ | Lưu `VINfinity_BRD_v2.4.docx`, `archive/VINfinity_BRD_v2.3.docx`, `BRD_v2.3_RedTeam_Audit_B1_B5.md`, `CashCompass_Unified_Document_Theme_v1.0.pdf`; ghi nhận GitHub guardrails (`Frontend Scope Guard`), `llm_gateway.py` (`6/6 pytest`), thêm `docs/BRD_REVIEW_AND_MENTOR_QUESTIONS.md` và tái lập kế hoạch sprint `14/12–23/12`. | Cập nhật theo lệnh người dùng |
