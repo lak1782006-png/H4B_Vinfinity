@@ -9,9 +9,9 @@
 - **Ngày cập nhật gần nhất:** `2026-12-14`
 - **Giai đoạn hiện tại:** `Phase 1: Đối soát BRD v2.4 & Triển khai App (Còn 9 ngày tới deadline 23/12)`
 - **Việc ưu tiên kế tiếp:**
-  1. Tham dự **Webinar #2 với VPBank (`18:30 14/12`)** & hỏi Mentor 6 câu hỏi đánh đổi trong [BRD_REVIEW_AND_MENTOR_QUESTIONS.md](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/docs/BRD_REVIEW_AND_MENTOR_QUESTIONS.md).
-  2. Chốt với team **`O-07`** (đồng bộ baseline codebase `e872f77` Flask/JS trong BRD vs `6d776d5` FastAPI/React trên máy) và **`O-08`** (kéo kiểm soát B2–B5 vào MVP Vòng 2).
-  3. Theo dõi Buddy xử lý **Kiro AWS License (`O-05`)** & bắt đầu code `src/core/` + `backend/` theo BRD v2.4.
+  1. Thống nhất với team **`O-07`** (baseline codebase `e872f77` Flask/JS vs `6d776d5` FastAPI/React), **`O-08`** (kéo B2–B5 vào MVP) và **`O-10`** (kiến trúc `D-10`: 3 Model ML tự train local + 3 Tuyến Phòng Thủ + Versioned Legal RAG).
+  2. Chạy benchmark 3 model ML trên `working_capital.sqlite` (lấy số liệu thực CV AUC / MAE mùa vụ / Anomaly hit-rate) & hỏi Mentor 6 câu hỏi đánh đổi trong [BRD_REVIEW_AND_MENTOR_QUESTIONS.md](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/docs/BRD_REVIEW_AND_MENTOR_QUESTIONS.md).
+  3. Theo dõi Buddy xử lý **Kiro AWS License (`O-05`)** & triển khai `src/core/` + `src/ml/` + `backend/`.
 - **Chỉ số hiện tại:**
   - `practice_set`: Cashflow **50/50 (100%)** | Eligibility **684/684 (100%)**
   - Unit tests hiện có (`tests/test_llm_gateway.py`): **6/6 passed**
@@ -33,13 +33,15 @@
 - [ ] Đẩy repo lên GitHub Private & mời 3 thành viên (kiểm tra email `ngocquanlyk20@gmail.com`).
 - [ ] Nhận kích hoạt Kiro AWS License qua email / Buddy (`O-05`).
 
-### Phase 1: Đồng bộ Baseline & Core Engine (`15/12 – 16/12/2026`)
-- [ ] Chốt với team baseline duy nhất (`O-07`: FastAPI+React vs `e872f77` Flask+JS) và kéo B2–B5 vào MVP (`O-08`).
-- [ ] Triển khai `src/core/` theo `R-01..R-25` (bao gồm `R-19b`, `R-18` residual stacking, CCC/WC turnover, VPBank Alt, Circular 39 checklist & Use-of-Funds draft).
+### Phase 1: Đồng bộ Baseline, Core Engine & ML Local (`15/12 – 16/12/2026`)
+- [ ] Chốt với team baseline duy nhất (`O-07`), kéo B2–B5 vào MVP (`O-08`) và đồng bộ `D-10` vào BRD §10.1 (`O-10`).
+- [ ] Triển khai `src/core/` theo `R-01..R-25` (bao gồm `R-19b`, `R-18` SciPy MILP blended optimizer, Monte Carlo CFaR, CCC/WC turnover, VPBank Alt, Circular 39 checklist & Use-of-Funds draft).
+- [ ] Huấn luyện & kiểm định `src/ml/` (3 checkpoint local `.joblib`: Seasonal Cashflow Forecaster, Alternative Credit Risk `LightGBM` + attribution, `Isolation Forest` Anomaly Detector) + Event-driven signal worker.
 - [ ] Viết bộ unit tests `tests/` bao phủ practice set, 4 ca demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`) và edge cases.
 
-### Phase 2: Backend API, Guardrailed Agent & Audit Chain (`17/12 – 18/12/2026`)
-- [ ] Triển khai 8 read-only tools + B5 guardrails (PII-First Masking, Multi-Turn Injection Scan, User Hypothetical Quarantine, `verify_numbers()`, Server-Side Narrative Re-Verification).
+### Phase 2: Backend API, 2 LLM Agents, Legal RAG & Audit Chain (`17/12 – 18/12/2026`)
+- [ ] Xây `knowledge/legal_corpus.json` (Versioned Legal RAG: Luật 32/2024, TT 39/29, TT 31/2024, PDPL 91/2025, NĐ 70/2025).
+- [ ] Triển khai **Financial Advisory Agent** (8 read-only tools + Multi-Tool What-If/Counterfactual + RM Call-Note Parser + Dual-Persona) và **Legal & Compliance Critic** (PII-First Masking, Multi-Turn Injection Scan, User Hypothetical Quarantine, `verify_numbers()`, Server-Side Re-Verification).
 - [ ] Triển khai `backend/` endpoints (Consent C1/C2 + Right-to-Withdraw, What-If `Scenario-Pinned Snapshot`, Maker-Checker `403`/`409`, Monotonic Re-Masking, `SHA-256` hash-chain) + export OpenAPI spec.
 
 ### Phase 3: Frontend UI & Tích hợp Team (`19/12 – 20/12/2026`)
@@ -82,3 +84,4 @@
 | :---: | :--- | :--- | :--- |
 | `2026-12-09` | Khởi tạo `docs/` & Phase 0 | Tạo `PLAN.md`, `PROGRESS.md`, `DECISIONS.md`; kiểm chứng `practice_set` 100% (`50/50`, `684/684`); dựng khung repo, môi trường `uv` và `kiro_bridge.ps1`. | Khởi tạo ban đầu |
 | `2026-12-14` | Tiếp nhận BRD v2.4, Theme Kit & Cập nhật tiến độ | Lưu `VINfinity_BRD_v2.4.docx`, `archive/VINfinity_BRD_v2.3.docx`, `BRD_v2.3_RedTeam_Audit_B1_B5.md`, `CashCompass_Unified_Document_Theme_v1.0.pdf`; ghi nhận GitHub guardrails (`Frontend Scope Guard`), `llm_gateway.py` (`6/6 pytest`), thêm `docs/BRD_REVIEW_AND_MENTOR_QUESTIONS.md` và tái lập kế hoạch sprint `14/12–23/12`. | Cập nhật theo lệnh người dùng |
+| `2026-12-14` | Chốt kiến trúc `D-10` (3 Tuyến Phòng Thủ + 3 Model ML Local + Legal RAG) | Cập nhật `PLAN.md`, `DECISIONS.md` (`D-10`, `O-10`), `PROGRESS.md` theo kiến trúc lai 3 tuyến phòng thủ, ranh giới tương tác `1 ↔ 2 ↔ 3`, 3 model ML tự train local (`0 đồng`) và Versioned Legal RAG thay cho fine-tune LLM. | Cập nhật theo lệnh người dùng |
