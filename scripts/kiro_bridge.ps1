@@ -29,8 +29,12 @@ New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
 function Find-KiroBinary {
     $candidates = @("kiro-cli", "kiro")
     foreach ($name in $candidates) {
-        $cmd = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
-        if ($cmd) { return $cmd.Source }
+        try {
+            $cmd = Get-Command $name -ErrorAction SilentlyContinue | Select-Object -First 1
+            if ($cmd) { return $cmd.Source }
+        } catch {
+            # Ignore PATH entries inaccessible in restricted environments
+        }
     }
 
     $knownPaths = @(
