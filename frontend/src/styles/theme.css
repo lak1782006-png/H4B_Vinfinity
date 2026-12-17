@@ -1,0 +1,134 @@
+/* CashCompass Official Theme Kit v1.0 Tokens (70 / 20 / 8 / 2 palette) */
+:root {
+  --cc-forest: #063729;
+  --cc-emerald: #009b4d;
+  --cc-crimson: #c8102e;
+  --cc-gold: #c99a2e;
+
+  --cc-bg: #f6f8f7;
+  --cc-surface: #ffffff;
+  --cc-surface-muted: #eef3f0;
+  --cc-text: #0f1f19;
+  --cc-text-muted: #4b6158;
+  --cc-border: #d5e0da;
+  --cc-shadow: 0 4px 16px rgba(6, 55, 41, 0.08);
+}
+
+[data-theme="dark"] {
+  --cc-bg: #041b14;
+  --cc-surface: #0a291f;
+  --cc-surface-muted: #103529;
+  --cc-text: #eef6f2;
+  --cc-text-muted: #a6c0b5;
+  --cc-border: #1e4b3c;
+  --cc-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  background: var(--cc-bg);
+  color: var(--cc-text);
+  line-height: 1.5;
+}
+
+.cc-shell {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 20px 48px;
+}
+
+.cc-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px 24px;
+  border-radius: 14px;
+  background: var(--cc-forest);
+  color: #ffffff;
+  box-shadow: var(--cc-shadow);
+}
+
+.cc-brand-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.cc-brand-sub {
+  margin: 4px 0 0;
+  font-size: 0.88rem;
+  color: #cbe3d8;
+}
+
+.cc-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.cc-btn,
+.cc-select {
+  font: inherit;
+  font-size: 0.88rem;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--cc-border);
+  background: var(--cc-surface);
+  color: var(--cc-text);
+  cursor: pointer;
+}
+
+.cc-btn-primary {
+  background: var(--cc-emerald);
+  border-color: var(--cc-emerald);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.cc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 16px;
+  margin-top: 20px;
+}
+
+.cc-card {
+  background: var(--cc-surface);
+  border: 1px solid var(--cc-border);
+  border-radius: 12px;
+  padding: 16px;
+  box-shadow: var(--cc-shadow);
+}
+
+.cc-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--cc-surface-muted);
+  color: var(--cc-text);
+}
+
+.cc-badge-emerald {
+  background: rgba(0, 155, 77, 0.14);
+  color: var(--cc-emerald);
+}
+
+.cc-badge-crimson {
+  background: rgba(200, 16, 46, 0.14);
+  color: var(--cc-crimson);
+}
+
+.cc-badge-gold {
+  background: rgba(201, 154, 46, 0.16);
+  color: var(--cc-gold);
+}
