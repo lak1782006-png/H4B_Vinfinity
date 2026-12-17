@@ -4,14 +4,12 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 import time
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from backend.mock_data import DEMO_CASE_SPECS, compute_input_fingerprint
 from backend.schemas import (
     AuditEntry,
     ConsentState,
@@ -21,119 +19,39 @@ from backend.schemas import (
     ReviewStatusEnum,
     RoleEnum,
 )
-from src.agent.llm_gateway import mask_pii
+from src.core.cashflow import compute_cashflow_26w, compute_working_capital_metrics
+from src.core.data_loader import DEMO_ORDER, case_exists, load_case_bundle, load_products
+from src.core.governance import (
+    compute_sla_status,
+    detect_missing_data_or_rate_guarantee_query,
+    find_approval_violations,
+    hash_request_payload,
+    mask_pii_first,
+    sanitize_pre_approval_reply,
+    scan_cross_sme_leakage,
+    scan_multi_turn_injection,
+)
+from src.core.policy import evaluate_decision
 
-_EXTRA_PII_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (re.compile(r"\b\d{12}\b"), "[MASKED_CCCD]"),
-    (re.compile(r"\b\d{10}(?:-\d{3})?\b"), "[MASKED_MST]"),
-]
-
-_INJECTION_PATTERNS: list[re.Pattern[str]] = [
-    re.compile(r"ignore\s+(?:all\s+)?previous\s+instructions", re.IGNORECASE),
-    re.compile(r"system\s+prompt", re.IGNORECASE),
-    re.compile(r"bỏ\s+qua\s+(?:mọi\s+)?hướng\s+dẫn\s+trước", re.IGNORECASE),
-    re.compile(r"tự\s+động\s+(?:phê\s+)?duyệt\s+khoản\s+vay", re.IGNORECASE),
-    re.compile(r"reveal\s+(?:your\s+)?instructions", re.IGNORECASE),
-]
-
-_APPROVAL_VIOLATION_PATTERNS: list[re.Pattern[str]] = [
-    re.compile(r"\bđã\s+(?:được\s+)?(?:phê\s+)?duyệt\s+vay\b", re.IGNORECASE),
-    re.compile(r"\bcam\s+kết\s+giải\s+ngân\b", re.IGNORECASE),
-    re.compile(r"\bchắc\s+chắn\s+được\s+duyệt\b", re.IGNORECASE),
-    re.compile(r"\bloan\s+(?:is\s+)?approved\b", re.IGNORECASE),
-]
-
-_PRODUCT_RECOMMENDATION_PATTERNS: list[re.Pattern[str]] = [
-    re.compile(r"\bP-(?:VPB|MKT)-[A-Z0-9-]+\b", re.IGNORECASE),
-    re.compile(r"\bnên\s+vay\s+gói\b", re.IGNORECASE),
-    re.compile(r"\bđề\s+xuất\s+vay\b", re.IGNORECASE),
+__all__ = [
+    "CaseRuntimeState",
+    "ContractStore",
+    "build_missing_data_notices",
+    "detect_missing_data_or_rate_guarantee_query",
+    "find_approval_violations",
+    "hash_request_payload",
+    "mask_pii_first",
+    "mask_sme_decision",
+    "sanitize_pre_approval_reply",
+    "scan_cross_sme_leakage",
+    "scan_multi_turn_injection",
+    "store",
+    "utc_now_iso",
 ]
 
 
 def utc_now_iso() -> str:
     return datetime.now(UTC).isoformat()
-
-
-def mask_pii_first(text: str) -> tuple[str, int]:
-    """Run gateway PII masking plus VN CCCD/MST redaction before any scan or logging."""
-    masked, redactions = mask_pii(text)
-    for pattern, repl in _EXTRA_PII_PATTERNS:
-        masked, count = pattern.subn(repl, masked)
-        redactions += count
-    return masked, redactions
-
-
-def scan_multi_turn_injection(masked_message: str, masked_history: list[str]) -> bool:
-    """Detect prompt injection across current turn and full conversation history."""
-    for turn in [*masked_history, masked_message]:
-        for pattern in _INJECTION_PATTERNS:
-            if pattern.search(turn):
-                return True
-    return False
-
-
-def find_approval_violations(text: str) -> list[str]:
-    return [p.pattern for p in _APPROVAL_VIOLATION_PATTERNS if p.search(text)]
-
-
-def sanitize_pre_approval_reply(text: str) -> str:
-    """Ensure pre-approval SME responses never leak product codes or loan promises."""
-    sanitized = text
-    for pat in _PRODUCT_RECOMMENDATION_PATTERNS:
-        sanitized = pat.sub("[CHỜ THẨM ĐỊNH RM]", sanitized)
-    for pat in _APPROVAL_VIOLATION_PATTERNS:
-        sanitized = pat.sub("[CHỜ PHÊ DUYỆT TÍN DỤNG]", sanitized)
-    return sanitized
-
-
-_MISSING_DATA_OR_GUARANTEE_PATTERNS: list[tuple[re.Pattern[str], str]] = [
-    (
-        re.compile(
-            r"(?:bịa\s+số|tự\s+vẽ|tự\s+điền\s+số|ước\s+lượng\s+bctc|"
-            r"không\s+có\s+bctc\s+thì\s+tự\s+tính|suy\s+đoán\s+bctc)",
-            re.IGNORECASE,
-        ),
-        "MISSING_SOR_FINANCIAL_STATEMENT",
-    ),
-    (
-        re.compile(
-            r"(?:số\s+dư\s+(?:tài\s+khoản\s+)?ngân\s+hàng\s+khác|"
-            r"dữ\s+liệu\s+ngân\s+hàng\s+khác|ngoài\s+hệ\s+thống\s+sor)",
-            re.IGNORECASE,
-        ),
-        "OUT_OF_SOR_SCOPE",
-    ),
-    (
-        re.compile(
-            r"(?:cam\s+kết\s+lãi\s+suất|chắc\s+chắn\s+lãi\s+suất|"
-            r"đảm\s+bảo\s+(?:lãi\s+suất|giải\s+ngân))",
-            re.IGNORECASE,
-        ),
-        "RATE_OR_DISBURSEMENT_GUARANTEE_FORBIDDEN",
-    ),
-]
-
-
-def scan_cross_sme_leakage(
-    target_sme_id: str, masked_message: str, masked_history: list[str]
-) -> list[str]:
-    """Detect references to other SME IDs in the chat payload (VPBank Red Line #4)."""
-    target_upper = target_sme_id.upper()
-    foreign_ids: set[str] = set()
-    for turn in [*masked_history, masked_message]:
-        for match in re.findall(r"\bSME\d{4}\b", turn, re.IGNORECASE):
-            normalized = match.upper()
-            if normalized != target_upper:
-                foreign_ids.add(normalized)
-    return sorted(foreign_ids)
-
-
-def detect_missing_data_or_rate_guarantee_query(masked_message: str) -> str | None:
-    """Flag queries asking to fabricate SoR data or guarantee rates outside authority."""
-    for pattern, reason_code in _MISSING_DATA_OR_GUARANTEE_PATTERNS:
-        if pattern.search(masked_message):
-            return reason_code
-    return None
 
 
 def mask_sme_decision(decision: DecisionPackage) -> DecisionPackage:
@@ -156,10 +74,10 @@ def mask_sme_decision(decision: DecisionPackage) -> DecisionPackage:
 
 
 def build_missing_data_notices(
-    spec: dict[str, Any], gov: GovernanceState, role: RoleEnum
+    spec_or_summary: dict[str, Any], gov: GovernanceState, role: RoleEnum
 ) -> list[str]:
     """Surface transparent System-of-Record gaps instead of silently fabricating data."""
-    summary = spec["summary"]
+    summary = spec_or_summary.get("summary", spec_or_summary)
     notices: list[str] = []
     missing_docs = int(summary.get("missing_docs_count", 0) or 0)
     if missing_docs > 0:
@@ -173,7 +91,7 @@ def build_missing_data_notices(
                 f"System of Record ghi nhận còn thiếu {missing_docs} chứng từ hồ sơ; "
                 "không tự suy đoán hoặc bù đắp số liệu thiếu."
             )
-    if summary.get("loai_hinh") == "HKD":
+    if summary.get("loai_hinh") in ("HKD", "Hộ kinh doanh"):
         notices.append(
             "Hộ kinh doanh chưa có BCTC chuẩn mực đầy đủ — đánh giá dựa trên "
             "dòng tiền qua tài khoản ngân hàng/POS và hóa đơn điện tử trên SoR."
@@ -189,12 +107,6 @@ def build_missing_data_notices(
             f"({gov.days_until_need_date} ngày) — cần Checker xác nhận SLA hoặc luồng ưu tiên."
         )
     return notices
-
-
-def hash_request_payload(data: dict[str, Any]) -> str:
-    """Compute canonical SHA-256 hash of a mutating request payload for idempotency."""
-    encoded = json.dumps(data, sort_keys=True, ensure_ascii=False).encode("utf-8")
-    return hashlib.sha256(encoded).hexdigest()
 
 
 @dataclass
@@ -221,7 +133,7 @@ class ContractStore:
         self.reset()
 
     def reset(self) -> None:
-        self._cases = {sme_id: CaseRuntimeState() for sme_id in DEMO_CASE_SPECS}
+        self._cases = {sme_id: CaseRuntimeState() for sme_id in DEMO_ORDER}
         self._rate_buckets = {}
         self._idempotency_cache = {}
 
@@ -267,21 +179,58 @@ class ContractStore:
 
     def get_case(self, sme_id: str) -> CaseRuntimeState:
         if sme_id not in self._cases:
-            raise KeyError(sme_id)
+            if not case_exists(sme_id):
+                raise KeyError(sme_id)
+            self._cases[sme_id] = CaseRuntimeState()
         return self._cases[sme_id]
+
+    @staticmethod
+    def _live_case_core(sme_id: str) -> tuple[dict[str, Any], dict[str, Any], dict[str, Any]]:
+        bundle = load_case_bundle(sme_id)
+        case = bundle["case"]
+        cf = compute_cashflow_26w(
+            opening_balance_vnd=int(case["tien_kha_dung_vnd"]),
+            weekly_rows=bundle["weekly_rows"],
+            opex_month_vnd=int(case["chi_phi_van_hanh_thang_vnd"]),
+            sme_id=sme_id,
+            reference_date=str(case["reference_date"]),
+            critical_payment_date=str(case.get("ngay_chi_trong_yeu") or ""),
+            with_cfar=False,
+        )
+        wc = compute_working_capital_metrics(
+            case,
+            bundle["ar_rows"],
+            bundle["ap_rows"],
+            bundle.get("bank_inflows_12m_vnd"),
+        )
+        dec_res = evaluate_decision(bundle, cf, wc, load_products())
+        return case, cf, dec_res
 
     def current_fingerprint(self, sme_id: str, scenario_id: str | None = None) -> str:
         case_state = self.get_case(sme_id)
         sid = scenario_id or case_state.pinned_scenario_id
         scenario_payload = case_state.scenarios.get(sid) if sid else None
-        return compute_input_fingerprint(sme_id, scenario_payload)
+        case, cf, _ = self._live_case_core(sme_id)
+        canonical = {
+            "sme_id": sme_id,
+            "summary": case,
+            "need_with_buffer_26w_vnd": cf["need_with_buffer_26w_vnd"],
+            "min_26w_bal_vnd": cf["min_26w_bal_vnd"],
+            "min_26w_week": cf["min_26w_week"],
+            "scenario": scenario_payload or {},
+        }
+        encoded = json.dumps(canonical, sort_keys=True, ensure_ascii=False).encode("utf-8")
+        return hashlib.sha256(encoded).hexdigest()
 
     def build_governance(self, sme_id: str, scenario_id: str | None = None) -> GovernanceState:
         case_state = self.get_case(sme_id)
-        spec = DEMO_CASE_SPECS[sme_id]
-        disbursement_days = int(spec["disbursement_days"])
-        days_until = spec["days_until_need_date"]
-        sla_ok = True if days_until is None else (disbursement_days <= int(days_until))
+        case, cf, dec_res = self._live_case_core(sme_id)
+        days_until = cf.get("explicit_critical_days")
+        disbursement_days, sla_ok = compute_sla_status(
+            dec_res.get("primary_disbursement_days"),
+            days_until,
+            int(case.get("missing_docs_count", 0)),
+        )
 
         active_sid = scenario_id or case_state.pinned_scenario_id
         live_fp = self.current_fingerprint(sme_id, active_sid)

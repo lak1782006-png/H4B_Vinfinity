@@ -14,15 +14,11 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.mock_data import (
-    DEMO_CASE_SPECS,
-    DEMO_ORDER,
-    LEGAL_CORPUS_SAMPLE,
-    load_26w_cashflow,
-    sqlite_available,
-)
+from backend.mock_data import DEMO_CASE_SPECS, LEGAL_CORPUS_SAMPLE
 from backend.schemas import (
+    AltCreditRiskSignal,
     AnalyzeResponse,
+    AnomalySignal,
     AuditLogResponse,
     CallNoteParseRequest,
     CallNoteParseResponse,
@@ -31,15 +27,18 @@ from backend.schemas import (
     ChatRequest,
     ChatResponse,
     ConsentUpdateRequest,
+    GapMetrics,
     GuardrailReport,
     HealthResponse,
-    RecommendationTypeEnum,
+    MLSignals,
     ReportResponse,
     ReviewDecisionRequest,
     ReviewStateResponse,
     ReviewStatusEnum,
     RoleEnum,
+    SeasonalOverlaySignal,
     SubmitReviewRequest,
+    WeeklyCashflowPoint,
     WhatIfRequest,
     WhatIfResponse,
 )
@@ -56,6 +55,22 @@ from backend.state import (
     store,
     utc_now_iso,
 )
+from src.core.cashflow import (
+    compute_cashflow_26w,
+    compute_working_capital_metrics,
+    simulate_what_if_cashflow,
+)
+from src.core.data_loader import (
+    DEMO_ORDER,
+    case_exists,
+    list_case_ids,
+    load_case_bundle,
+    load_products,
+    sqlite_available,
+)
+from src.core.governance import collect_allowed_numbers, verify_numbers
+from src.core.params import get_methodology_metadata
+from src.core.policy import evaluate_decision
 
 app = FastAPI(
     title="CashCompass API — Team VINfinity (Hack4Biz 2026 Round 2)",
@@ -120,13 +135,112 @@ _CREDIT_ONLY_SUMMARY_FIELDS = {
 }
 
 
-def _require_demo_case(sme_id: str) -> dict[str, Any]:
-    if sme_id not in DEMO_CASE_SPECS:
+def _require_case(sme_id: str) -> None:
+    if not case_exists(sme_id):
         raise HTTPException(
             status_code=404,
-            detail=f"Không tìm thấy hồ sơ '{sme_id}'. Các mã hợp lệ: {', '.join(DEMO_ORDER)}.",
+            detail=f"Không tìm thấy hồ sơ '{sme_id}'. Các mã demo chuẩn: {', '.join(DEMO_ORDER)}.",
         )
-    return DEMO_CASE_SPECS[sme_id]
+
+
+def _build_default_ml_signals(
+    sme_id: str, cf: dict[str, Any], wc: dict[str, Any]
+) -> MLSignals:
+    if sme_id in DEMO_CASE_SPECS:
+        return DEMO_CASE_SPECS[sme_id]["ml_signals"]
+    runway = float(wc.get("cash_runway_months", 1.0))
+    tier = "HIGH" if cf.get("persistent_gap_flag") or runway < 0.8 else ("MEDIUM" if runway < 1.3 else "LOW")
+    score = 0.75 if tier == "HIGH" else (0.45 if tier == "MEDIUM" else 0.2)
+    return MLSignals(
+        model_status="contract_mock",
+        seasonal_overlay=SeasonalOverlaySignal(
+            hidden_gap_detected=bool(cf.get("lumpy_spike_weeks")),
+            hidden_gap_weeks=list(cf.get("lumpy_spike_weeks", []))[:5],
+            peak_to_trough_drop_pct=-14.8,
+            summary_vi="Tín hiệu mùa vụ dự phòng trước khi gắn mô hình Local ML (Ngày 4).",
+        ),
+        alt_credit_risk=AltCreditRiskSignal(
+            risk_score=score,
+            risk_tier=tier,
+            priority_rank_pct=round((1.0 - score) * 100.0, 1),
+            uses_cic_or_bctc=False,
+            top_shap_factors=[],
+        ),
+        anomaly_detector=AnomalySignal(
+            is_anomaly=bool(cf.get("persistent_gap_flag")),
+            anomaly_score=score,
+            flags=["PERSISTENT_GAP"] if cf.get("persistent_gap_flag") else [],
+            summary_vi="Đang dùng bộ lọc định lượng lõi; mô hình Isolation Forest sẽ gắn ở Ngày 4.",
+        ),
+    )
+
+
+def _to_gap_metrics(cf: dict[str, Any]) -> GapMetrics:
+    return GapMetrics(
+        safety_buffer_vnd=cf["safety_buffer_vnd"],
+        min_26w_bal_vnd=cf["min_26w_bal_vnd"],
+        min_26w_week=cf["min_26w_week"],
+        first_neg_week=cf["first_neg_week"],
+        first_below_buffer_week=cf["first_below_buffer_week"],
+        factual_deficit_26w_vnd=cf["factual_deficit_26w_vnd"],
+        need_with_buffer_26w_vnd=cf["need_with_buffer_26w_vnd"],
+        recovery_week=cf["recovery_week"],
+        persistent_gap_flag=cf["persistent_gap_flag"],
+    )
+
+
+def _to_weekly_points(points: list[dict[str, Any]]) -> list[WeeklyCashflowPoint]:
+    return [
+        WeeklyCashflowPoint(
+            tuan=p["tuan"],
+            thu_ky_vong_vnd=p["thu_ky_vong_vnd"],
+            chi_ky_vong_vnd=p["chi_ky_vong_vnd"],
+            so_du_cuoi_vnd=p["so_du_cuoi_vnd"],
+            safety_buffer_vnd=p["safety_buffer_vnd"],
+            ml_seasonal_overlay_vnd=p["ml_seasonal_overlay_vnd"],
+            cfar_p50_vnd=p["cfar_p50_vnd"],
+            cfar_p90_vnd=p["cfar_p90_vnd"],
+            cfar_p95_vnd=p["cfar_p95_vnd"],
+        )
+        for p in points
+    ]
+
+
+def _evaluate_case_live(sme_id: str) -> dict[str, Any]:
+    _require_case(sme_id)
+    bundle = load_case_bundle(sme_id)
+    case = bundle["case"]
+    cf = compute_cashflow_26w(
+        opening_balance_vnd=int(case["tien_kha_dung_vnd"]),
+        weekly_rows=bundle["weekly_rows"],
+        opex_month_vnd=int(case["chi_phi_van_hanh_thang_vnd"]),
+        sme_id=sme_id,
+        reference_date=str(case["reference_date"]),
+        critical_payment_date=str(case.get("ngay_chi_trong_yeu") or ""),
+        with_cfar=True,
+    )
+    wc = compute_working_capital_metrics(
+        case,
+        bundle["ar_rows"],
+        bundle["ap_rows"],
+        bundle.get("bank_inflows_12m_vnd"),
+    )
+    dec_res = evaluate_decision(bundle, cf, wc, load_products())
+    gap = _to_gap_metrics(cf)
+    cashflow_pts = _to_weekly_points(cf["points"])
+    ml_signals = _build_default_ml_signals(sme_id, cf, wc)
+    return {
+        "bundle": bundle,
+        "summary": dict(case),
+        "cf": cf,
+        "wc": wc,
+        "gap": gap,
+        "cashflow_26w": cashflow_pts,
+        "decision": dec_res["decision"],
+        "dec_res": dec_res,
+        "ml_signals": ml_signals,
+        "demo_label": DEMO_CASE_SPECS[sme_id]["demo_label"] if sme_id in DEMO_CASE_SPECS else "",
+    }
 
 
 def _enforce_sme_actor_isolation(
@@ -158,8 +272,8 @@ def _enforce_sme_actor_isolation(
 def health() -> HealthResponse:
     return HealthResponse(
         status="ok",
-        version="0.1.0-contract",
-        contract_mode="contract_mock",
+        version="0.2.0-core-live",
+        contract_mode="hybrid_live",
         sqlite_available=sqlite_available(),
         demo_cases=list(DEMO_ORDER),
     )
@@ -168,9 +282,9 @@ def health() -> HealthResponse:
 @app.get("/api/v1/cases", response_model=CaseListResponse, tags=["Cases"])
 def list_cases(only_demo: Annotated[bool, Query()] = True) -> CaseListResponse:
     items: list[CaseListItem] = []
-    for sme_id in DEMO_ORDER:
-        spec = DEMO_CASE_SPECS[sme_id]
-        summary = spec["summary"]
+    for sme_id in list_case_ids(only_demo=only_demo, limit=50):
+        live = _evaluate_case_live(sme_id)
+        summary = live["summary"]
         gov = store.build_governance(sme_id)
         items.append(
             CaseListItem(
@@ -179,9 +293,9 @@ def list_cases(only_demo: Annotated[bool, Query()] = True) -> CaseListResponse:
                 loai_hinh=summary["loai_hinh"],
                 nganh=summary["nganh"],
                 pham_vi_tu_van=summary["pham_vi_tu_van"],
-                is_demo_case=True,
-                demo_label=spec["demo_label"],
-                need_with_buffer_26w_vnd=spec["gap"].need_with_buffer_26w_vnd,
+                is_demo_case=sme_id in DEMO_ORDER,
+                demo_label=live["demo_label"],
+                need_with_buffer_26w_vnd=live["gap"].need_with_buffer_26w_vnd,
                 review_status=gov.review_status,
                 advice_visible=gov.advice_visible,
             )
@@ -196,14 +310,14 @@ def analyze_case(
     scenario_id: Annotated[str | None, Query()] = None,
     x_actor_sme_id: Annotated[str | None, Header(alias="X-Actor-SME-ID")] = None,
 ) -> AnalyzeResponse:
-    spec = _require_demo_case(sme_id)
+    live = _evaluate_case_live(sme_id)
     _enforce_sme_actor_isolation(sme_id, role, x_actor_sme_id)
     gov = store.build_governance(sme_id, scenario_id=scenario_id)
-    cashflow = load_26w_cashflow(sme_id)
-    gap = spec["gap"]
-    ml_signals = spec["ml_signals"]
-    summary = dict(spec["summary"])
-    missing_notices = build_missing_data_notices(spec, gov, role)
+    cashflow = live["cashflow_26w"]
+    gap = live["gap"]
+    ml_signals = live["ml_signals"]
+    summary = dict(live["summary"])
+    missing_notices = build_missing_data_notices(summary, gov, role)
 
     # B5 Hard Pre-Approval Firewall when SME views before Checker approval
     pre_approval_sme = role == RoleEnum.SME and not gov.advice_visible
@@ -215,19 +329,28 @@ def analyze_case(
             "pre_approval_locked": True,
             "advice_visible": False,
             "formula": "B(k) = opening + thu - chi; safety_buffer = max(round((14/30)*opex_month), 30M)",
+            "lumpy_spike_weeks": live["cf"]["lumpy_spike_weeks"],
         }
     else:
-        decision = (
-            mask_sme_decision(spec["decision"]) if role == RoleEnum.SME else spec["decision"]
-        )
+        raw_decision = live["decision"]
+        decision = mask_sme_decision(raw_decision) if role == RoleEnum.SME else raw_decision
+        dec_res = live["dec_res"]
         trace = {
             "pre_approval_locked": False,
             "advice_visible": gov.advice_visible,
             "benefit": {
                 "estimated_interest_cost_vnd": decision.blended_plan.estimated_interest_cost_vnd,
                 "need_with_buffer_26w_vnd": gap.need_with_buffer_26w_vnd,
+                "net_benefit_vnd": dec_res["net_benefit_vnd"],
             },
+            "days_of_use": dec_res["days_of_use"],
+            "repayment_date": dec_res["repayment_date"],
+            "wc_metrics": live["wc"],
+            "lumpy_spike_weeks": live["cf"]["lumpy_spike_weeks"],
+            "non_credit_levers": dec_res["non_credit_levers"],
+            "if_borrowed": dec_res["if_borrowed"],
             "rules_applied": ["R-01..R-25", "R-18", "R-19", "R-19b"],
+            "methodology": get_methodology_metadata(),
         }
 
     return AnalyzeResponse(
@@ -251,7 +374,7 @@ def update_consent(
     x_actor_sme_id: Annotated[str | None, Header(alias="X-Actor-SME-ID")] = None,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> ReviewStateResponse:
-    _require_demo_case(sme_id)
+    _require_case(sme_id)
     _enforce_sme_actor_isolation(sme_id, None, x_actor_sme_id)
     payload_hash = hash_request_payload(payload.model_dump())
     if idempotency_key:
@@ -284,40 +407,21 @@ def update_consent(
 
 @app.post("/api/v1/cases/{sme_id}/what-if", response_model=WhatIfResponse, tags=["Simulation"])
 def simulate_what_if(sme_id: str, payload: WhatIfRequest) -> WhatIfResponse:
-    spec = _require_demo_case(sme_id)
-    base_gap = spec["gap"]
-    base_rec = spec["decision"].recommendation_type
-    base_cashflow = load_26w_cashflow(sme_id)
+    live = _evaluate_case_live(sme_id)
+    base_gap = live["gap"]
+    base_rec = live["decision"].recommendation_type
 
-    # Exact BRD v2.4 / B3 Demo Case 2 behavior for SME1091 +2w AR delay
-    if (
-        sme_id == "SME1091"
-        and payload.ar_delay_weeks == 2
-        and payload.revenue_shock_pct == 0.0
-        and payload.supplier_extension_days == 0
-        and payload.owner_equity_vnd == 0
-    ):
-        adjusted_need = 8_001_000_000
-        adjusted_rec = RecommendationTypeEnum.PARTIAL_PLUS_OWNER
-        delta = adjusted_need - base_gap.need_with_buffer_26w_vnd
-    else:
-        delay_cost = payload.ar_delay_weeks * 1_983_000_000
-        shock_cost = int(max(0.0, -payload.revenue_shock_pct) / 100.0 * spec["summary"]["doanh_thu_12_thang_vnd"] / 4)
-        supplier_relief = payload.supplier_extension_days * 25_000_000
-        equity_relief = payload.owner_equity_vnd
-        delta = delay_cost + shock_cost - supplier_relief - equity_relief
-        adjusted_need = max(0, base_gap.need_with_buffer_26w_vnd + delta)
-        if base_rec == RecommendationTypeEnum.DO_NOT_BORROW_STRUCTURAL:
-            adjusted_rec = RecommendationTypeEnum.DO_NOT_BORROW_STRUCTURAL
-        elif adjusted_need > 5_500_000_000 and sme_id == "SME1091":
-            adjusted_rec = RecommendationTypeEnum.PARTIAL_PLUS_OWNER
-        else:
-            adjusted_rec = base_rec
-
-    adjusted_curve = []
-    for pt in base_cashflow:
-        adj_bal = pt.so_du_cuoi_vnd - (delta if pt.tuan == base_gap.min_26w_week else delta // 3)
-        adjusted_curve.append(pt.model_copy(update={"so_du_cuoi_vnd": adj_bal}))
+    adj_cf = simulate_what_if_cashflow(
+        live["bundle"],
+        ar_delay_weeks=payload.ar_delay_weeks,
+        revenue_shock_pct=payload.revenue_shock_pct,
+        supplier_extension_days=payload.supplier_extension_days,
+        owner_equity_vnd=payload.owner_equity_vnd,
+    )
+    adj_dec_res = evaluate_decision(live["bundle"], adj_cf, live["wc"], load_products())
+    adjusted_need = int(adj_cf["need_with_buffer_26w_vnd"])
+    adjusted_rec = adj_dec_res["decision"].recommendation_type
+    adjusted_curve = _to_weekly_points(adj_cf["points"])
 
     scenario_body = payload.model_dump()
     scenario_fp = hashlib.sha256(
@@ -359,7 +463,7 @@ def simulate_what_if(sme_id: str, payload: WhatIfRequest) -> WhatIfResponse:
 
 @app.post("/api/v1/cases/{sme_id}/call-note", response_model=CallNoteParseResponse, tags=["AI Advisory"])
 def parse_call_note(sme_id: str, payload: CallNoteParseRequest) -> CallNoteParseResponse:
-    _require_demo_case(sme_id)
+    _require_case(sme_id)
     masked_note, redactions = mask_pii_first(payload.raw_note)
 
     ar_delay = 0
@@ -411,7 +515,7 @@ def chat_with_agent(
     payload: ChatRequest,
     x_actor_sme_id: Annotated[str | None, Header(alias="X-Actor-SME-ID")] = None,
 ) -> ChatResponse:
-    spec = _require_demo_case(sme_id)
+    live = _evaluate_case_live(sme_id)
     _enforce_sme_actor_isolation(sme_id, payload.role, x_actor_sme_id)
     gov = store.build_governance(sme_id, scenario_id=payload.scenario_id)
 
@@ -517,7 +621,7 @@ def chat_with_agent(
             used_tools=["log_unanswered_query"],
         )
 
-    gap = spec["gap"]
+    gap = live["gap"]
     if pre_approval_sme:
         raw_reply = (
             f"Hồ sơ {sme_id} đang ở trạng thái chờ thẩm định ({gov.review_status.value}). "
@@ -528,8 +632,13 @@ def chat_with_agent(
         reply = sanitize_pre_approval_reply(raw_reply)
         citations = [LEGAL_CORPUS_SAMPLE[0], LEGAL_CORPUS_SAMPLE[3]]
         used_tools = ["get_cashflow_summary_pre_approval"]
+        allowed_nums = collect_allowed_numbers(
+            case_summary=live["summary"],
+            gap_metrics=gap,
+            cashflow_26w=live["cashflow_26w"],
+        )
     else:
-        decision = spec["decision"]
+        decision = live["decision"]
         reply = (
             f"[{payload.persona.value}] {sme_id}: Nhu cầu vốn kèm đệm là "
             f"{gap.need_with_buffer_26w_vnd:,} VND tại tuần {gap.min_26w_week}. "
@@ -538,6 +647,16 @@ def chat_with_agent(
         )
         citations = LEGAL_CORPUS_SAMPLE[:3]
         used_tools = ["get_cashflow_summary", "get_product_recommendation", "query_legal_rag"]
+        allowed_nums = collect_allowed_numbers(
+            case_summary=live["summary"],
+            gap_metrics=gap,
+            decision=decision,
+            cashflow_26w=live["cashflow_26w"],
+            wc_metrics=live["wc"],
+            trace=live["dec_res"],
+        )
+
+    numbers_ok, unverified_tokens = verify_numbers(reply, allowed_nums)
 
     store.append_audit(
         sme_id,
@@ -547,6 +666,8 @@ def chat_with_agent(
             "persona": payload.persona.value,
             "pre_approval_firewall_applied": pre_approval_sme,
             "pii_redactions": redactions,
+            "numbers_verified": numbers_ok,
+            "unverified_tokens": unverified_tokens,
             "used_tools": used_tools,
         },
     )
@@ -561,7 +682,7 @@ def chat_with_agent(
             injection_blocked=False,
             multi_turn_scanned=True,
             hypothetical_quarantined=True,
-            numbers_verified=True,
+            numbers_verified=numbers_ok,
             pre_approval_firewall_applied=pre_approval_sme,
             provider_used="contract_mock",
         ),
@@ -575,7 +696,7 @@ def submit_for_review(
     payload: SubmitReviewRequest,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> ReviewStateResponse:
-    _require_demo_case(sme_id)
+    _require_case(sme_id)
     payload_hash = hash_request_payload(payload.model_dump())
     if idempotency_key:
         status, cached = store.get_idempotent_response(
@@ -654,7 +775,7 @@ def decide_review(
     payload: ReviewDecisionRequest,
     idempotency_key: Annotated[str | None, Header(alias="Idempotency-Key")] = None,
 ) -> ReviewStateResponse:
-    _require_demo_case(sme_id)
+    _require_case(sme_id)
     payload_hash = hash_request_payload(payload.model_dump())
     if idempotency_key:
         status, cached = store.get_idempotent_response(
@@ -743,7 +864,7 @@ def decide_review(
 
 @app.get("/api/v1/cases/{sme_id}/audit", response_model=AuditLogResponse, tags=["Governance"])
 def get_audit_log(sme_id: str) -> AuditLogResponse:
-    _require_demo_case(sme_id)
+    _require_case(sme_id)
     case_state = store.get_case(sme_id)
     return AuditLogResponse(
         sme_id=sme_id,
@@ -758,7 +879,7 @@ def get_printable_report(
     role: Annotated[RoleEnum, Query()] = RoleEnum.RM,
     x_actor_sme_id: Annotated[str | None, Header(alias="X-Actor-SME-ID")] = None,
 ) -> ReportResponse:
-    spec = _require_demo_case(sme_id)
+    live = _evaluate_case_live(sme_id)
     _enforce_sme_actor_isolation(sme_id, role, x_actor_sme_id)
     gov = store.build_governance(sme_id)
     if role == RoleEnum.SME and not gov.advice_visible:
@@ -767,7 +888,8 @@ def get_printable_report(
             detail="Báo cáo tư vấn bị khóa cho tới khi Credit Checker phê duyệt và còn hiệu lực consent.",
         )
 
-    decision = mask_sme_decision(spec["decision"]) if role == RoleEnum.SME else spec["decision"]
+    raw_decision = live["decision"]
+    decision = mask_sme_decision(raw_decision) if role == RoleEnum.SME else raw_decision
     return ReportResponse(
         sme_id=sme_id,
         role=role,
@@ -775,9 +897,9 @@ def get_printable_report(
         review_status=gov.review_status,
         pinned_scenario_id=gov.pinned_scenario_id,
         input_fingerprint_sha256=gov.input_fingerprint_sha256,
-        case_summary=dict(spec["summary"]),
-        gap_metrics=spec["gap"],
+        case_summary=dict(live["summary"]),
+        gap_metrics=live["gap"],
         decision=decision,
-        ml_signals=spec["ml_signals"],
+        ml_signals=live["ml_signals"],
         citations=LEGAL_CORPUS_SAMPLE,
     )
