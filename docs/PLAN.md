@@ -2,7 +2,7 @@
 
 # KẾ HOẠCH DỰ ÁN — CASHCOMPASS (HACK4BIZ 2026 ROUND 2 — TEAM VINFINITY)
 
-**Ngày khởi tạo:** `2026-12-09` · **Cập nhật gần nhất:** `2026-12-16`  
+**Ngày khởi tạo:** `2026-12-09` · **Cập nhật gần nhất:** `2026-12-17`  
 **Thư mục gốc:** `d:\05_Work_Temporary\Projects\H4B_Vinfinity`  
 **Tên sản phẩm:** **CashCompass** — *"Know the gap early. Fund it right, or don't borrow."*  
 **Đề tài:** Topic 1 — **AI Working Capital Financing Agent** (Đối tác chiến lược: **VPBank**)  
@@ -72,6 +72,9 @@
 
 - **Đạt (Go):** Hoàn thành khung **API Contract (`backend/`)** & đẩy GitHub Private trong ngày `16/12`; chốt xong `src/core/` + Layer C ngày `17/12`; xong AI Flow + Legal RAG ngày `18/12`; cắm 3 ML local ngày `19/12`.
 - **Điều chỉnh (Adjust):**
-  - Nếu Kiro AWS License (`O-05`) vẫn chưa kích hoạt, tiếp tục toàn bộ dev qua Antigravity + Gemini/OpenAI Gateway, không để block tiến độ.
+  - **Quy trình Tri-Agent (`D-12` — Antigravity + Codex CLI + Kiro Pro):** Vận hành đồng bộ qua [codex_bridge.ps1](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/scripts/codex_bridge.ps1) và [kiro_bridge.ps1](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/scripts/kiro_bridge.ps1) theo nguyên tắc **Single Writer / Non-Overlapping Ownership** & hiển thị thẻ `[ĐIỀU PHỐI]` rõ CLI/model từng bước:
+    - **Antigravity (`Gemini 4 Neon`):** Đội trưởng / Orchestrator (chia task, giữ chân lý `docs/`, nối `backend/`, chạy `pytest`/`ruff`/`verify_practice_set.py`, Git commit/push).
+    - **Codex CLI (`gpt-6.3-astra`, `--effort high/xhigh`, quota ChatGPT):** Heavy Builder cho thuật toán/ML (`src/ml/`), bài toán tính toán nặng và **Red-Team Audit Vòng 1 (`read-only`)**.
+    - **Kiro Pro (`claude-opus-5.5` `2.00x` / `claude-sonnet-5.5` `1.30x`):** **Red-Team Audit Vòng 2 (`-ReadOnly`)** chéo họ mô hình (Claude soi code Gemini/GPT), module spec chặt (`knowledge/legal_corpus.json`) và đối chiếu BRD v2.4, bảo toàn credit cho Vòng 3 Hackathon 32h.
   - Nếu trong lúc code thiếu thời gian cho tính năng phụ, ưu tiên tuyệt đối **Layer A + Layer C** và 17 `Must` requirements trong BRD (`BR-01..03, 05..10, 12..14, 16..19`) trước các `Should/Could`; slot Layer B trong API vẫn giữ chuẩn schema.
 - **Dừng / Đổi hướng (Kill / Pivot):** Không phát triển thêm ML re-forecast doanh thu hoặc model nặng ngoài 3 model gọn `< 3 MB` của `D-10`.

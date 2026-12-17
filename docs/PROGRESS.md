@@ -16,6 +16,7 @@
   - `practice_set`: Cashflow **50/50 (100%)** | Eligibility **684/684 (100%)** *(chạy trực tiếp trên `src/core/`)*
   - Unit tests (`test_llm_gateway.py` + `test_api_contract.py` + `test_core_engine.py`): **23/23 passed** | `ruff`: **0 lỗi** | Batch 1.350 hồ sơ: **6,30s (0 lỗi)**
   - Repo GitHub Private: `https://github.com/lak1782006-png/H4B_Vinfinity` (nhánh `main`, `hybrid_live`)
+  - Tri-Agent (`D-12`): **Antigravity** (Đội trưởng) + **Codex CLI** (`codex-cli 0.178.0`, `gpt-6.3-astra`, ChatGPT) + **Kiro Pro** (`kiro-cli 3.10.0`, `KiroProfile-us-east-1`, `claude-opus-5.5`/`claude-sonnet-5.5`) — đã nối qua `codex_bridge.ps1` & `kiro_bridge.ps1`
   - Tài liệu đã vào workspace: **BRD v2.4 (32 trang)**, **Red-Team Audit B1–B5**, **Theme Kit v1.0**
 
 ---
@@ -33,7 +34,7 @@
 - [x] Tiếp nhận, rà soát chuyên sâu và lưu trữ **BRD v2.4**, **Red-Team Audit B1–B5**, **Theme Kit v1.0** vào `deliverables/` (`2026-12-14`).
 - [x] Tạo & đẩy repo lên GitHub Private (`https://github.com/lak1782006-png/H4B_Vinfinity`, nhánh `main`) (`2026-12-17`).
 - [ ] Mời 3 thành viên (kiểm tra email `ngocquanlyk20@gmail.com`) & bật ruleset `Frontend Scope Guard` trên GitHub UI.
-- [ ] Nhận kích hoạt Kiro AWS License qua email / Buddy (`O-05`).
+- [x] Nhận kích hoạt Kiro AWS License & đăng nhập thành công Kiro Pro (`KiroProfile-us-east-1`, `kiro-cli 3.10.0`) (`2026-12-17`, đóng `O-05` → `D-12`).
 
 ### Ngày 1 (`16/12/2026`): API Contract FastAPI (`A + B + C`) & Mở khóa GitHub cho Frontend
 - [x] Chốt phân vai & chiến lược **Build mới 100% FastAPI + React** + **API-Contract-First (`D-11`)**, đóng `O-07`, `O-08`, `O-10`.
@@ -91,3 +92,4 @@
 | `2026-12-16` | Chốt `D-11` (Build mới 100% + API-Contract-First) & Bước 1 `backend/` | Đóng `O-07/O-08/O-10` (`D-11`), cập nhật lộ trình 7 ngày (`16/12–23/12`), dựng khung API Contract FastAPI (`schemas.py`, `mock_data.py`, `state.py`, `main.py`) đủ 11 endpoints `/api/v1/*` + tests cho cả 3 lớp `A + B + C`. | Cập nhật theo lệnh người dùng |
 | `2026-12-17` | Đẩy repo lên GitHub Private | Commit khung API Contract + Frontend scaffold (`288ed99`, 16/16 pytest) và AI Flow docs/webinar (`ba4efea`); tạo Private repo `lak1782006-png/H4B_Vinfinity` & push `main` lên `origin/main`. | Cập nhật theo lệnh người dùng |
 | `2026-12-17` | Hoàn thành Ngày 2: Lõi `src/core/` (A) + nối `backend/` (C) | Triển khai `src/core/` (`params.py`, `data_loader.py`, `fallback_fixtures.py`, `cashflow.py`, `policy.py`, `governance.py`), nối `backend/` sang `hybrid_live`, bổ sung `tests/test_core_engine.py` (**50/50**, **684/684**, **23/23 pytest**, **0 lỗi ruff**, batch 1.350 hồ sơ 6,30s). | Cập nhật theo lệnh người dùng |
+| `2026-12-17` | Kích hoạt Kiro Pro (đóng `O-05`) & chốt luồng Tri-Agent `D-12` | Đăng nhập thành công Kiro Pro (`kiro-cli 3.10.0`, `KiroProfile-us-east-1`) và Codex CLI (`codex-cli 0.178.0`, `gpt-6.3-astra`); tạo `scripts/codex_bridge.ps1` + nâng cấp `scripts/kiro_bridge.ps1`, chốt điều phối Tri-Agent `D-12` (Antigravity + Codex `gpt-6.3-astra` + Kiro `claude-opus-5.5`/`sonnet-5.5`). | Cập nhật theo lệnh người dùng |

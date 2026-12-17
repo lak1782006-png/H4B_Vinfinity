@@ -4,7 +4,8 @@
 
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts\kiro_bridge.ps1 -Status
-    powershell -ExecutionPolicy Bypass -File scripts\kiro_bridge.ps1 -Prompt "Review src/core for edge cases" -TrustTools "read,grep"
+    powershell -ExecutionPolicy Bypass -File scripts\kiro_bridge.ps1 -ReadOnly -Model claude-opus-5.5 -Prompt "Red-team audit src/core"
+    powershell -ExecutionPolicy Bypass -File scripts\kiro_bridge.ps1 -Model claude-sonnet-5.5 -PromptFile scratch\task.txt -TrustTools "fs_read,fs_write,grep,glob"
 #>
 
 [CmdletBinding()]
@@ -12,7 +13,10 @@ param(
     [switch]$Status,
     [string]$Prompt,
     [string]$PromptFile,
-    [string]$TrustTools = "read,grep",
+    [string]$Model = "claude-opus-5.5",
+    [string]$Effort = "high",
+    [string]$TrustTools = "fs_read,grep,glob",
+    [switch]$ReadOnly,
     [string]$WorkingDir = "",
     [switch]$UseWsl
 )
@@ -38,6 +42,7 @@ function Find-KiroBinary {
     }
 
     $knownPaths = @(
+        "$env:LOCALAPPDATA\Kiro-Cli\kiro-cli.exe",
         "$env:USERPROFILE\.local\bin\kiro-cli.exe",
         "$env:USERPROFILE\.local\bin\kiro.exe",
         "$env:LOCALAPPDATA\Programs\Kiro\kiro-cli.exe",
@@ -124,22 +129,23 @@ if ([string]::IsNullOrWhiteSpace($promptText)) {
     exit 1
 }
 
+$effectiveTools = if ($ReadOnly) { "fs_read,grep,glob" } else { $TrustTools }
 $stamp = Get-Date -Format "yyyyMMdd_HHmmss"
 $logFile = Join-Path $LogDir "kiro_$stamp.log"
 
 Push-Location $WorkingDir
 try {
     if ($UseWsl) {
-        Write-Host "Running Kiro CLI via WSL (log: $logFile)..."
-        $output = $promptText | wsl bash -lc "kiro-cli chat --no-interactive --trust-tools=$TrustTools" 2>&1
+        Write-Host "Running Kiro CLI via WSL (model=$Model, effort=$Effort, tools=$effectiveTools, log=$logFile)..."
+        $output = $promptText | wsl bash -lc "kiro-cli chat --no-interactive --trust-workspace --model $Model --effort $Effort --trust-tools=$effectiveTools" 2>&1
     } else {
         $bin = Find-KiroBinary
         if (-not $bin) {
             Write-Error "kiro-cli not found on Windows. Run with -Status for setup steps, or pass -UseWsl if installed in WSL."
             exit 2
         }
-        Write-Host "Running Kiro CLI ($bin) (log: $logFile)..."
-        $output = $promptText | & $bin chat --no-interactive "--trust-tools=$TrustTools" 2>&1
+        Write-Host "Running Kiro CLI ($bin | model=$Model | effort=$Effort | tools=$effectiveTools)..."
+        $output = $promptText | & $bin chat --no-interactive --trust-workspace --model $Model --effort $Effort "--trust-tools=$effectiveTools" 2>&1
     }
 
     $output | Tee-Object -FilePath $logFile
