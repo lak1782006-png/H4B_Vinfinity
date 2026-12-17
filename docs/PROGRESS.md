@@ -6,15 +6,16 @@
 
 ## 1. Snapshot Hiện tại (Đọc 10 giây khi mở phiên chat mới)
 
-- **Ngày cập nhật gần nhất:** `2026-12-16`
-- **Giai đoạn hiện tại:** `Ngày 1 (16/12): Khung API Contract FastAPI + Đẩy GitHub Private mở đường cho Frontend (Còn 7 ngày tới deadline 23/12)`
+- **Ngày cập nhật gần nhất:** `2026-12-17`
+- **Giai đoạn hiện tại:** `Ngày 2 (17/12): Đã đẩy GitHub Private (ba4efea) → Xây Lõi Tài chính src/core/ (Layer A) + Kiểm soát (Layer C) (Còn 6 ngày tới deadline 23/12)`
 - **Việc ưu tiên kế tiếp:**
-  1. Đẩy commit khung **API Contract FastAPI (`backend/`)** lên **GitHub Private** và mời 3 thành viên (bật branch ruleset + `Frontend Scope Guard`) để team Frontend làm `frontend/` song song từ Swagger `/docs`.
+  1. Mời 3 thành viên (quyền Write) và bật branch ruleset **`Frontend Scope Guard`** trên `https://github.com/lak1782006-png/H4B_Vinfinity` để team Frontend làm `frontend/` song song từ Swagger `/docs`.
   2. Xây dựng **`src/core/` (Layer A)** đạt 50/50 & 684/684 + nối **`Layer C` (B2–B5)** vào `backend/` trong Ngày 2 (`17/12`).
   3. Xây dựng **AI Flow (`src/agent/` + `knowledge/legal_corpus.json`)** trong Ngày 3 (`18/12`), rồi train & cắm **3 Model ML local (`src/ml/`)** trong Ngày 4 (`19/12`).
 - **Chỉ số hiện tại:**
   - `practice_set`: Cashflow **50/50 (100%)** | Eligibility **684/684 (100%)**
-  - Unit tests hiện có (`tests/test_llm_gateway.py`): **6/6 passed**
+  - Unit tests hiện có (`tests/test_llm_gateway.py` + `tests/test_api_contract.py`): **16/16 passed**
+  - Repo GitHub Private: `https://github.com/lak1782006-png/H4B_Vinfinity` (nhánh `main`, commit `ba4efea`)
   - Tài liệu đã vào workspace: **BRD v2.4 (32 trang)**, **Red-Team Audit B1–B5**, **Theme Kit v1.0**
 
 ---
@@ -30,13 +31,15 @@
 - [x] Thiết lập cơ chế **GitHub Private Frontend-Only Guardrails** (`.github/CODEOWNERS`, `frontend-scope-guard.yml`, `CONTRIBUTING.md`) cho 4 thành viên (`2026-12-14`).
 - [x] Triển khai **LLM Gateway** (`src/agent/llm_gateway.py`: Gemini Primary + OpenAI Fallback + Deterministic Safety Net + PII Masking) + **6/6 pytest passed** (`2026-12-14`).
 - [x] Tiếp nhận, rà soát chuyên sâu và lưu trữ **BRD v2.4**, **Red-Team Audit B1–B5**, **Theme Kit v1.0** vào `deliverables/` (`2026-12-14`).
-- [ ] Đẩy repo lên GitHub Private & mời 3 thành viên (kiểm tra email `ngocquanlyk20@gmail.com`).
+- [x] Tạo & đẩy repo lên GitHub Private (`https://github.com/lak1782006-png/H4B_Vinfinity`, nhánh `main`) (`2026-12-17`).
+- [ ] Mời 3 thành viên (kiểm tra email `ngocquanlyk20@gmail.com`) & bật ruleset `Frontend Scope Guard` trên GitHub UI.
 - [ ] Nhận kích hoạt Kiro AWS License qua email / Buddy (`O-05`).
 
 ### Ngày 1 (`16/12/2026`): API Contract FastAPI (`A + B + C`) & Mở khóa GitHub cho Frontend
 - [x] Chốt phân vai & chiến lược **Build mới 100% FastAPI + React** + **API-Contract-First (`D-11`)**, đóng `O-07`, `O-08`, `O-10`.
 - [x] Dựng khung **`backend/`** (`schemas.py`, `mock_data.py`, `state.py`, `main.py`) đủ 11 endpoints `/api/v1/*` + Swagger `/docs` cho cả 3 lớp (`A + B + C`), chạy độc lập không cần file SQLite khi Frontend clone.
-- [ ] Đẩy repo lên GitHub Private, mời 3 thành viên & bật rule `Frontend Scope Guard`.
+- [x] Commit khung API Contract + Frontend scaffold (`288ed99`, 16/16 pytest) và AI Flow docs (`ba4efea`), đẩy nhánh `main` lên GitHub Private (`2026-12-17`).
+- [ ] Mời 3 thành viên (quyền Write) & bật branch ruleset `Frontend Scope Guard` trên GitHub UI.
 
 ### Ngày 2–4 (`17/12 – 19/12/2026`): Core Engine (`src/core/`), Kiểm soát (`C`), AI Flow (`src/agent/`) & ML Local (`src/ml/`)
 - [ ] Triển khai `src/core/` theo `R-01..R-25` (bao gồm `R-19b`, `R-18` SciPy MILP blended optimizer, Monte Carlo CFaR, CCC/WC turnover, VPBank Alt, Circular 39 checklist & Use-of-Funds draft) + test **50/50 & 684/684**.
@@ -72,7 +75,7 @@
 | 6 | `VINfinity_Sequence Diagram.png` | `.png` (`deliverables/`) | **Main Dev** | `20/12` | Chưa làm |
 | 7 | `VINfinity_API Specification.pdf` (+ `.yaml`) | `.pdf` / OpenAPI (`deliverables/`) | **Main Dev** | `20/12` | Chưa làm |
 | 8 | `VINfinity_Prompt Engineering.pdf` (khớp 100% code) | `.pdf` (`deliverables/`) | **Main Dev** | `21/12` | Chưa làm |
-| 9 | Source Code (GitHub Private + commit hash) | Repo GitHub | **Main Dev** | `22/12` | **Đang làm (Phase 1 — `6d776d5`)** |
+| 9 | Source Code (GitHub Private + commit hash) | Repo GitHub | **Main Dev** | `22/12` | **Đang làm (Ngày 2 — đã push GitHub Private, `ba4efea`)** |
 | 10 | `README.md` (Setup + Testing 4 tình huống + Edge cases) | `README.md` | **Main Dev** | `22/12` | Đã có khung |
 | 11 | Video Demo (3–5 phút từ submitted commit hash) | `.mp4` | Cả nhóm (**Dev** demo) | `22/12` | Chưa làm |
 
@@ -86,3 +89,4 @@
 | `2026-12-14` | Tiếp nhận BRD v2.4, Theme Kit & Cập nhật tiến độ | Lưu `VINfinity_BRD_v2.4.docx`, `archive/VINfinity_BRD_v2.3.docx`, `BRD_v2.3_RedTeam_Audit_B1_B5.md`, `CashCompass_Unified_Document_Theme_v1.0.pdf`; ghi nhận GitHub guardrails (`Frontend Scope Guard`), `llm_gateway.py` (`6/6 pytest`), thêm `docs/BRD_REVIEW_AND_MENTOR_QUESTIONS.md` và tái lập kế hoạch sprint `14/12–23/12`. | Cập nhật theo lệnh người dùng |
 | `2026-12-14` | Chốt kiến trúc `D-10` (3 Tuyến Phòng Thủ + 3 Model ML Local + Legal RAG) | Cập nhật `PLAN.md`, `DECISIONS.md` (`D-10`, `O-10`), `PROGRESS.md` theo kiến trúc lai 3 tuyến phòng thủ, ranh giới tương tác `1 ↔ 2 ↔ 3`, 3 model ML tự train local (`0 đồng`) và Versioned Legal RAG thay cho fine-tune LLM. | Cập nhật theo lệnh người dùng |
 | `2026-12-16` | Chốt `D-11` (Build mới 100% + API-Contract-First) & Bước 1 `backend/` | Đóng `O-07/O-08/O-10` (`D-11`), cập nhật lộ trình 7 ngày (`16/12–23/12`), dựng khung API Contract FastAPI (`schemas.py`, `mock_data.py`, `state.py`, `main.py`) đủ 11 endpoints `/api/v1/*` + tests cho cả 3 lớp `A + B + C`. | Cập nhật theo lệnh người dùng |
+| `2026-12-17` | Đẩy repo lên GitHub Private | Commit khung API Contract + Frontend scaffold (`288ed99`, 16/16 pytest) và AI Flow docs/webinar (`ba4efea`); tạo Private repo `lak1782006-png/H4B_Vinfinity` & push `main` lên `origin/main`. | Cập nhật theo lệnh người dùng |
