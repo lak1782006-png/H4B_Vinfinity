@@ -2,7 +2,7 @@
 
 # KẾ HOẠCH DỰ ÁN — CASHCOMPASS (HACK4BIZ 2026 ROUND 2 — TEAM VINFINITY)
 
-**Ngày khởi tạo:** `2026-12-09` · **Cập nhật gần nhất:** `2026-12-14`  
+**Ngày khởi tạo:** `2026-12-09` · **Cập nhật gần nhất:** `2026-12-16`  
 **Thư mục gốc:** `d:\05_Work_Temporary\Projects\H4B_Vinfinity`  
 **Tên sản phẩm:** **CashCompass** — *"Know the gap early. Fund it right, or don't borrow."*  
 **Đề tài:** Topic 1 — **AI Working Capital Financing Agent** (Đối tác chiến lược: **VPBank**)  
@@ -51,23 +51,27 @@
 
 ---
 
-## 3. Lộ trình Thực hiện Cá nhân (Cập nhật `14/12 – 23/12/2026`)
+## 3. Lộ trình Thực hiện Cá nhân (Cập nhật `16/12 – 23/12/2026` theo `D-11`)
+
+> **Phân công đã chốt (`D-11`):** Main Dev tập trung 100% vào **Backend (`backend/`) + Lõi (`src/core/`) + 3 Local ML (`src/ml/`) + AI Flow & Legal RAG (`src/agent/`, `knowledge/`) + QA/Docs (#6, #7, #8, #10)**; team Frontend triển khai `frontend/` song song qua GitHub PR (`Frontend Scope Guard`) dựa trên Swagger `/docs`.
 
 | Giai đoạn | Thời gian | Đầu việc & Đầu ra bắt buộc | Tiêu chuẩn hoàn thành (DoD) |
 | :--- | :---: | :--- | :--- |
 | **Phase 0: Khởi tạo & Guardrails** | `09/12 – 14/12` *(Xong)* | Workspace, `docs/`, GitHub Private `Frontend Scope Guard`, `llm_gateway.py` (Gemini+OpenAI), đối soát `practice_set`, tiếp nhận BRD v2.4 & Theme Kit v1.0. | `verify_practice_set.py` **50/50 & 684/684**; `pytest` **6/6 passed**; lưu trữ đủ tài liệu BRD/Theme Kit vào `deliverables/`. |
-| **Phase 1: Đồng bộ Baseline, Core & ML Local** | `15/12 – 16/12` | Chốt `O-07` & `O-10` với team; hoàn thiện `src/core/` (`R-01..R-25`, `R-19b`, `R-18` SciPy MILP, Monte Carlo CFaR) và `src/ml/` (3 model `.joblib`: Seasonal Forecaster, LightGBM Risk + SHAP, Isolation Forest) + unit tests. | `pytest` pass 100% trên practice set, 4 ca demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`), 3 checkpoint ML `< 3 MB` có báo cáo benchmark CV/MAE/Anomaly. |
-| **Phase 2: Backend API, 2 LLM Agents & Legal RAG** | `17/12 – 18/12` | Xây `knowledge/legal_corpus.json` (Versioned Legal RAG), tích hợp Advisory Agent (8 tools + What-If + RM Call-Note Parser) + Legal/Compliance Critic + `SHA-256` hash-chain + Maker-Checker (`403`/`409`/Re-Masking) vào `backend/` & export OpenAPI. | Backend chạy E2E qua Swagger/pytest; 2 System Prompt khớp 100% Deliverable #8 (`Prompt Engineering Doc`); độ trễ `< 3s`/lượt. |
-| **Phase 3: Frontend UI & Tích hợp Team** | `19/12 – 20/12` | Hướng dẫn team triển khai `frontend/` (theo `CONTRIBUTING.md` + Theme Kit v1.0), review & merge PR vào `main`, nối API thật trên 4 tình huống demo. | Luồng 4 bước + Consent + What-If + Maker-Checker + Báo cáo in chạy trơn tru trên trình duyệt. |
-| **Phase 4: E2E Testing, Docs & Video Demo** | `21/12 – 22/12` | Chạy `pytest` + batch 1.350 hồ sơ, đồng bộ commit hash giữa code, README (`Testing` 4 tình huống), API Spec, Sequence Diagram, Prompt Doc; quay **Video Demo 3–5 phút** từ đúng commit đóng băng. | 0 số chưa kiểm chứng, 0 PII lộ trong log/video, xóa trang trắng & bản `archive/v2.3` trước khi đóng gói. |
-| **Phase 5: Đóng gói & Nộp bài** | `23/12/2026` *(trước 20:00)* | Kiểm tra chéo đủ 10/11 deliverables theo `Theme Kit Map`, dry-run clean checkout, nén `.zip` và nộp **1 lần duy nhất** trước `23:59`. | Form BTC xác nhận nộp thành công; repo sẵn sàng cho Vòng 3 (32h Hackathon). |
+| **Ngày 1: Khung API Contract & GitHub Push** | `16/12` *(Hôm nay)* | Dựng khung **FastAPI API Contract (`backend/`)** khai báo đủ 3 lớp (`A + B + C`), mock chuẩn 4 ca demo chạy được cả khi không có file SQLite; đẩy repo lên **GitHub Private** & bật branch ruleset + `Frontend Scope Guard` cho team Frontend. | Swagger `/docs` chạy mượt đủ 11 endpoints `/api/v1/*`; `pytest` contract tests pass 100%; team Frontend clone & xem được `/docs`. |
+| **Ngày 2: Lõi Tài chính `src/core/` (A) + Kiểm soát (C)** | `17/12` | Hoàn thiện `src/core/` (`R-01..R-25`, `R-19b`, `R-18` SciPy MILP, Monte Carlo CFaR, VPBank Alt, checklist TT 39 & dự thảo PA sử dụng vốn) + nối vào `backend/` cùng **Layer C** (Consent C1/C2, Right-to-Withdraw, Monotonic Re-Masking, HTTP 409 Lock, Maker-Checker HTTP 403, Audit SHA-256). | `pytest` pass **50/50 & 684/684** + 4 ca demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`) + unit test kiểm soát B2–B5. |
+| **Ngày 3: AI Flow, 2 LLM Agents & Versioned Legal RAG** | `18/12` | Xây `knowledge/legal_corpus.json`; triển khai **Financial Advisory Agent** (8 read-only tools + What-If + RM Call-Note Parser + Dual-Persona) và **Legal & Compliance Critic** + **B5 Guardrails** (PII-First → Multi-Turn Injection Scan → Hypothetical Quarantine → `verify_numbers()` → Pre-Approval Firewall → Server-Side Narrative Verification). | E2E chat & call-note chạy thật với `LLMGateway` (Gemini→OpenAI→Deterministic); 0% số liệu bịa; độ trễ `< 3s`/lượt; khớp Deliverable #8. |
+| **Ngày 4: 3 Model ML Local (`src/ml/` — Layer B / `D-10`)** | `19/12` | Huấn luyện & lưu 3 checkpoint local `.joblib` (`< 3 MB`): Seasonal Cashflow Forecaster, LightGBM Alternative Risk + SHAP, Isolation Forest Anomaly Detector; đo benchmark thực trên `working_capital.sqlite` và cắm vào slot `ml_signals` & `ml_seasonal_overlay_vnd` đã khai báo sẵn. | 3 checkpoint `.joblib` nạp & suy luận `< 50ms`; báo cáo đầy đủ CV AUC / MAE mùa vụ / Anomaly hit-rate; không làm gãy API Contract. |
+| **Ngày 5: Tích hợp Frontend Team & UAT 4 Ca Demo** | `20/12` | Review & merge PR `frontend/` qua `Frontend Scope Guard`; nối Frontend với API thật (tất cả 3 lớp `A + B + C`) trên 4 ca demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`), kiểm tra VI/EN, Dark/Light, Print Report. | Luồng 4 bước + Consent + What-If + Maker-Checker + Báo cáo in chạy trơn tru end-to-end trên trình duyệt. |
+| **Ngày 6: Batch Test & 4 Tài liệu Kỹ thuật** | `21/12` | Chạy batch 1.350 hồ sơ + full E2E `pytest`; xuất **#7 API Spec** (từ FastAPI OpenAPI), vẽ **#6 Sequence Diagram**, hoàn thiện **#8 Prompt Engineering** & **#10 README**; đồng bộ commit hash, stack FastAPI, model LLM & xóa trang 3 trắng trong `VINfinity_BRD_v2.4.docx`. | 0 số chưa kiểm chứng; 100% code và tài liệu kỹ thuật đồng nhất tên endpoint, model, commit hash. |
+| **Ngày 7–8: Đóng băng, Video Demo & Nộp bài** | `22/12 – 23/12` *(trước 20:00)* | Đóng băng commit hash nộp bài; quay **#11 Video Demo (3–5 phút)** từ đúng commit đó (che PII); xóa `deliverables/02_BRD/archive/` (`v2.3`); kiểm tra chéo đủ 11 deliverables theo `Theme Kit Map`; dry-run clean checkout & nộp `.zip` **1 lần duy nhất** trước `23:59 23/12`. | Form BTC xác nhận nộp thành công; repo sẵn sàng cho Vòng 3 (32h Hackathon). |
 
 ---
 
 ## 4. Tiêu chí Đánh giá / Chuyển hướng & Vận hành Công cụ
 
-- **Đạt (Go):** Chốt `O-07` (stack duy nhất) trong sáng `15/12`; hoàn thành Backend + Engine trước `18/12`; ghép xong Frontend trước `20/12`.
+- **Đạt (Go):** Hoàn thành khung **API Contract (`backend/`)** & đẩy GitHub Private trong ngày `16/12`; chốt xong `src/core/` + Layer C ngày `17/12`; xong AI Flow + Legal RAG ngày `18/12`; cắm 3 ML local ngày `19/12`.
 - **Điều chỉnh (Adjust):**
-  - Nếu Kiro AWS License (`O-05`) vẫn chưa kích hoạt sau khi hỏi Buddy, tiếp tục toàn bộ dev qua Antigravity + Gemini/OpenAI Gateway, không để block tiến độ.
-  - Nếu trong lúc code thiếu thời gian cho tính năng phụ, ưu tiên tuyệt đối 17 `Must` requirements trong BRD (`BR-01..03, 05..10, 12..14, 16..19`) trước các `Should/Could`.
-- **Dừng / Đổi hướng (Kill / Pivot):** Không phát triển thêm ML re-forecast doanh thu hoặc model nặng ngoài phạm vi BRD §10.1.
+  - Nếu Kiro AWS License (`O-05`) vẫn chưa kích hoạt, tiếp tục toàn bộ dev qua Antigravity + Gemini/OpenAI Gateway, không để block tiến độ.
+  - Nếu trong lúc code thiếu thời gian cho tính năng phụ, ưu tiên tuyệt đối **Layer A + Layer C** và 17 `Must` requirements trong BRD (`BR-01..03, 05..10, 12..14, 16..19`) trước các `Should/Could`; slot Layer B trong API vẫn giữ chuẩn schema.
+- **Dừng / Đổi hướng (Kill / Pivot):** Không phát triển thêm ML re-forecast doanh thu hoặc model nặng ngoài 3 model gọn `< 3 MB` của `D-10`.
