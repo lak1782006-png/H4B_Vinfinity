@@ -7,6 +7,7 @@ incrementally wired behind the endpoints.
 
 from __future__ import annotations
 
+from datetime import date
 from enum import Enum
 from typing import Any, Literal
 
@@ -38,7 +39,6 @@ class RecommendationTypeEnum(str, Enum):
     PARTIAL_PLUS_OWNER = "PARTIAL_PLUS_OWNER"
     NOT_ELIGIBLE = "NOT_ELIGIBLE"
     DO_NOT_BORROW_STRUCTURAL = "DO_NOT_BORROW_STRUCTURAL"
-    CONDITIONAL_TERM_OUT_CHECK = "CONDITIONAL_TERM_OUT_CHECK"
 
 
 class ReviewStatusEnum(str, Enum):
@@ -67,6 +67,8 @@ class CaseListItem(BaseModel):
     is_demo_case: bool = True
     demo_label: str = ""
     need_with_buffer_26w_vnd: int
+    days_until_need_date: int | None = None
+    recommendation_type: RecommendationTypeEnum | None = None
     review_status: ReviewStatusEnum
     advice_visible: bool
 
@@ -113,10 +115,14 @@ class GapMetrics(BaseModel):
     min_26w_week: int
     first_neg_week: int | None = None
     first_below_buffer_week: int | None = None
+    first_restoration_week: int | None = None
+    recurrence_flag: bool = False
     factual_deficit_26w_vnd: int
     need_with_buffer_26w_vnd: int
     recovery_week: int | None = None
     persistent_gap_flag: bool = False
+    need_date: str | None = None
+    days_until_need_date: int | None = None
 
 
 class ShapFactor(BaseModel):
@@ -127,14 +133,17 @@ class ShapFactor(BaseModel):
 
 
 class AltCreditRiskSignal(BaseModel):
+    status: Literal["not_deployed", "cold_start", "adaptive"] = "cold_start"
     risk_score: float = Field(..., ge=0.0, le=1.0)
     risk_tier: Literal["LOW", "MEDIUM", "HIGH"]
-    priority_rank_pct: float = Field(..., ge=0.0, le=100.0)
+    cashflow_health_score: float | None = Field(default=None, ge=0.0, le=100.0)
+    priority_rank_pct: float | None = Field(default=None, ge=0.0, le=100.0)
     uses_cic_or_bctc: bool = False
     top_shap_factors: list[ShapFactor] = Field(default_factory=list)
 
 
 class SeasonalOverlaySignal(BaseModel):
+    status: Literal["not_deployed", "cold_start", "adaptive"] = "cold_start"
     hidden_gap_detected: bool
     hidden_gap_weeks: list[int] = Field(default_factory=list)
     peak_to_trough_drop_pct: float
@@ -142,8 +151,9 @@ class SeasonalOverlaySignal(BaseModel):
 
 
 class AnomalySignal(BaseModel):
-    is_anomaly: bool
-    anomaly_score: float
+    status: Literal["not_deployed", "cold_start", "adaptive"] = "not_deployed"
+    is_anomaly: bool | None = None
+    anomaly_score: float | None = None
     flags: list[str] = Field(default_factory=list)
     summary_vi: str
     non_accusatory_disclaimer_vi: str = (
@@ -152,9 +162,13 @@ class AnomalySignal(BaseModel):
 
 
 class MLSignals(BaseModel):
-    """Layer B (D-10): 3 local ML models (< 3 MB .joblib)."""
+    """Layer B (D-13): Unified Cold-Start -> Adaptive ML Lifecycle (§9.3C compliant)."""
 
-    model_status: Literal["contract_mock", "trained_local_joblib"] = "contract_mock"
+    model_status: Literal[
+        "cold_start_baseline", "contract_mock", "trained_local_joblib", "not_deployed"
+    ] = "cold_start_baseline"
+    lifecycle_mode: Literal["cold_start", "adaptive_ml"] = "cold_start"
+    gate_reason_vi: str = ""
     seasonal_overlay: SeasonalOverlaySignal
     alt_credit_risk: AltCreditRiskSignal
     anomaly_detector: AnomalySignal
@@ -215,6 +229,7 @@ class GovernanceState(BaseModel):
     advice_visible: bool
     review_status: ReviewStatusEnum
     revision: int = 1
+    authority_generation: int = 1
     input_fingerprint_sha256: str
     frozen_fingerprint_sha256: str | None = None
     pinned_scenario_id: str | None = None
@@ -244,8 +259,10 @@ class WhatIfRequest(BaseModel):
     ar_delay_weeks: int = Field(default=0, ge=0, le=12)
     revenue_shock_pct: float = Field(default=0.0, ge=-50.0, le=50.0)
     supplier_extension_days: int = Field(default=0, ge=0, le=90)
-    owner_equity_vnd: int = Field(default=0, ge=0)
-    note: str = ""
+    owner_equity_vnd: int = Field(default=0, ge=0, le=500_000_000_000)
+    invoice_id: str | None = Field(default=None, max_length=64)
+    bill_id: str | None = Field(default=None, max_length=64)
+    note: str = Field(default="", max_length=2000)
 
 
 class WhatIfResponse(BaseModel):
@@ -255,6 +272,10 @@ class WhatIfResponse(BaseModel):
     adjustments: WhatIfRequest
     base_need_vnd: int
     adjusted_need_vnd: int
+    adjusted_need_date: str | None = None
+    beyond_w26_inflows_vnd: int = 0
+    beyond_w26_liabilities: list[dict[str, Any]] = Field(default_factory=list)
+    selector_warnings: list[str] = Field(default_factory=list)
     base_recommendation: RecommendationTypeEnum
     adjusted_recommendation: RecommendationTypeEnum
     cashflow_26w: list[WeeklyCashflowPoint]
@@ -306,9 +327,9 @@ class ChatTurn(BaseModel):
 class ChatRequest(BaseModel):
     role: RoleEnum = RoleEnum.RM
     persona: PersonaEnum = PersonaEnum.CREDIT_REVIEWER
-    message: str = Field(..., min_length=1)
-    history: list[ChatTurn] = Field(default_factory=list)
-    scenario_id: str | None = None
+    message: str = Field(..., min_length=1, max_length=4000)
+    history: list[ChatTurn] = Field(default_factory=list, max_length=20)
+    scenario_id: str | None = Field(default=None, max_length=64)
 
 
 class ChatResponse(BaseModel):
@@ -320,19 +341,23 @@ class ChatResponse(BaseModel):
 
 
 class SubmitReviewRequest(BaseModel):
-    maker_id: str = Field(..., min_length=1, examples=["rm_an_01"])
-    scenario_id: str | None = None
-    narrative: str = Field(..., min_length=1)
-    prompt_hash: str = Field(default="contract-prompt-v1")
-    rm_notes: str = ""
+    maker_id: str = Field(..., min_length=1, max_length=64, examples=["rm_an_01"])
+    scenario_id: str | None = Field(default=None, max_length=64)
+    narrative: str = Field(..., min_length=1, max_length=8000)
+    prompt_hash: str = Field(default="contract-prompt-v1", max_length=128)
+    rm_notes: str = Field(default="", max_length=4000)
+    r19b_a01_verified: bool = False
 
 
 class ReviewDecisionRequest(BaseModel):
-    checker_id: str = Field(..., min_length=1, examples=["checker_binh_02"])
+    checker_id: str = Field(..., min_length=1, max_length=64, examples=["checker_binh_02"])
     action: Literal["APPROVE", "REJECT", "REQUEST_CHANGES"]
-    comment: str = ""
+    comment: str = Field(default="", max_length=4000)
     override_sla_confirmed: bool = False
+    r19b_a01_verified: bool = False
+    review_date: date | None = None
     expected_fingerprint_sha256: str | None = None
+    expected_authority_generation: int | None = None
 
 
 class ReviewStateResponse(BaseModel):

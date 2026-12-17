@@ -13,8 +13,9 @@ import os
 import re
 import time
 import uuid
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any, Callable, Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -103,7 +104,7 @@ def _parse_json_object(raw_text: str) -> dict[str, Any]:
         cleaned = re.sub(r"\s*```$", "", cleaned)
     parsed = json.loads(cleaned)
     if not isinstance(parsed, dict):
-        raise ValueError("Expected JSON object at top level.")
+        raise TypeError("Expected JSON object at top level.")
     return parsed
 
 

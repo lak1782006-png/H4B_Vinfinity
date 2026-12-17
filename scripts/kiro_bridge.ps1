@@ -135,21 +135,28 @@ $logFile = Join-Path $LogDir "kiro_$stamp.log"
 
 Push-Location $WorkingDir
 try {
-    if ($UseWsl) {
-        Write-Host "Running Kiro CLI via WSL (model=$Model, effort=$Effort, tools=$effectiveTools, log=$logFile)..."
-        $output = $promptText | wsl bash -lc "kiro-cli chat --no-interactive --trust-workspace --model $Model --effort $Effort --trust-tools=$effectiveTools" 2>&1
-    } else {
-        $bin = Find-KiroBinary
-        if (-not $bin) {
-            Write-Error "kiro-cli not found on Windows. Run with -Status for setup steps, or pass -UseWsl if installed in WSL."
-            exit 2
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        if ($UseWsl) {
+            Write-Host "Running Kiro CLI via WSL (model=$Model, effort=$Effort, tools=$effectiveTools, log=$logFile)..."
+            $output = $promptText | wsl bash -lc "kiro-cli chat --no-interactive --trust-workspace --model $Model --effort $Effort --trust-tools=$effectiveTools" 2>&1
+        } else {
+            $bin = Find-KiroBinary
+            if (-not $bin) {
+                Write-Error "kiro-cli not found on Windows. Run with -Status for setup steps, or pass -UseWsl if installed in WSL."
+                exit 2
+            }
+            Write-Host "Running Kiro CLI ($bin | model=$Model | effort=$Effort | tools=$effectiveTools)..."
+            $output = $promptText | & $bin chat --no-interactive --trust-workspace --model $Model --effort $Effort "--trust-tools=$effectiveTools" 2>&1
         }
-        Write-Host "Running Kiro CLI ($bin | model=$Model | effort=$Effort | tools=$effectiveTools)..."
-        $output = $promptText | & $bin chat --no-interactive --trust-workspace --model $Model --effort $Effort "--trust-tools=$effectiveTools" 2>&1
+        $exitCode = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevPref
     }
 
-    $output | Tee-Object -FilePath $logFile
-    exit $LASTEXITCODE
+    $output | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
+    exit $exitCode
 } finally {
     Pop-Location
 }

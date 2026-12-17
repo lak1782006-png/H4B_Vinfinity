@@ -38,7 +38,10 @@ copy .env.example .env
 | 1. Shortage with several alternatives | `SME0009` | Market | Inventory build-up ahead of orders; compare >= 2 options + VPBank alternative |
 | 2. VPBank-scope advisory | `SME1091` | VPBank | Large confirmed receivables (`5.519B VND`), CIC 2, no hard collateral |
 | 3. Borrowing not appropriate | `SME0007` | Market | Structural operating loss (gross margin `15.24%` < OpEx `25.14%`) |
-| 4. Team-selected | *TBD (`O-02`)* | VPBank / Any | Household Business (`Hộ kinh doanh`) alternative data scoring |
+| 4. Team-selected HKD | `SME1338` | VPBank only | Household Business (`Hộ kinh doanh`), invoice due `2026-12-05`, `P-VPB-OD-HDDT` |
+
+> **Round 2 Security & Simulated Business Clock Disclosure:**
+> For Round 2 hackathon local/API-contract execution, `role`, `X-Actor-SME-ID`, `maker_id`, `checker_id`, and `review_date` act as **simulated UI actor claims** anchored to the dataset assessment date (`2026-12-03`). Production deployment requires binding `role`, `subject`, and tenant scope to server-verified JWT/SSO claims and using an authoritative server business clock.
 
 ## 5. Kiro CLI Automation Bridge (Optional Dev Tool)
 ```powershell

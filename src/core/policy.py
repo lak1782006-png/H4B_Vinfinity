@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import date
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 import numpy as np
@@ -16,6 +17,7 @@ from backend.schemas import (
     ProductOption,
     RecommendationTypeEnum,
 )
+from src.core.cashflow import round_half_up_int
 from src.core.data_loader import as_float, as_int
 from src.core.params import (
     CIC_RATE_COEFF,
@@ -30,15 +32,17 @@ from src.core.params import (
     NON_CREDIT_EARLY_PAY_DISCOUNT,
     PVPB_REV_UNSECURED_CAP_VND,
     PVPB_REV_UNSECURED_MIN_REV_VND,
-    R19B_DEBT_TO_REV_THRESHOLD,
+    RATE_ROUND_DECIMALS,
     REFERENCE_DATE_DEFAULT,
     SCORING_WEIGHTS_NORMAL,
     SCORING_WEIGHTS_URGENT,
+    STACKING_COVERAGE_MAX,
+    STACKING_COVERAGE_MIN,
     STRUCTURAL_MARGIN_GAP_MIN,
     TENOR_EXCLUDE_RATIO,
     TENOR_PENALTY_PTS,
     TENOR_PENALTY_RATIO,
-    URGENT_DAYS_THRESHOLD,
+    W1_TIMING_CAP_DAYS,
     YOUNG_FIRM_COEFF_ADD,
     YOUNG_FIRM_YEARS,
 )
@@ -48,10 +52,11 @@ _INV_OR_HARD_COLLATERAL_TYPES = _HARD_COLLATERAL_TYPES | {"hang_ton"}
 _AGRI_COLLATERAL_TYPES = {"dat_nong_nghiep", "kho_nong_san"}
 
 
-def check_appendix_a_eligibility(
+def evaluate_appendix_a_all(
     case_row: Mapping[str, Any], prod: Mapping[str, Any]
-) -> tuple[bool, str]:
-    """Evaluate the 10 binding Appendix A eligibility rules (R-06 / 684-684)."""
+) -> tuple[bool, list[str], list[dict[str, str]]]:
+    """Evaluate all 10 binding Appendix A rules (A1-A10) independently without short-circuiting."""
+    failures: list[dict[str, str]] = []
     scope = str(case_row["pham_vi_tu_van"])
     loai_hinh = str(case_row["loai_hinh"])
     prod_id = str(prod["ma_san_pham"])
@@ -60,22 +65,22 @@ def check_appendix_a_eligibility(
     prod_target = str(prod["doi_tuong"])
 
     # Condition 1: Advisory scope & segmentation
-    if scope == "thi_truong" and prod_scope == "tu_van_vpbank":
-        return False, "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
-    if scope == "chi_vpbank" and prod_bank != "VPBank":
-        return False, "Hồ sơ chỉ tư vấn sản phẩm VPBank"
     is_hkd = loai_hinh == "Hộ kinh doanh"
-    if is_hkd and prod_target == "doanh_nghiep":
-        return False, "Sản phẩm chỉ dành cho doanh nghiệp"
-    if not is_hkd and prod_target == "ho_kinh_doanh":
-        return False, "Sản phẩm chỉ dành cho hộ kinh doanh"
+    if scope == "thi_truong" and prod_scope == "tu_van_vpbank":
+        failures.append({"rule": "A1", "reason": "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"})
+    elif scope == "chi_vpbank" and prod_bank != "VPBank":
+        failures.append({"rule": "A1", "reason": "Hồ sơ chỉ tư vấn sản phẩm VPBank"})
+    elif is_hkd and prod_target == "doanh_nghiep":
+        failures.append({"rule": "A1", "reason": "Sản phẩm chỉ dành cho doanh nghiệp"})
+    elif not is_hkd and prod_target == "ho_kinh_doanh":
+        failures.append({"rule": "A1", "reason": "Sản phẩm chỉ dành cho hộ kinh doanh"})
 
     # Condition 2: CIC & overdue debt
     cic = as_int(case_row["nhom_no_cic"])
     overdue = as_int(case_row["no_qua_han"])
     cic_max = as_int(prod["cic_toi_da"])
     if overdue == 1 or cic > cic_max:
-        return False, "Không đạt điều kiện CIC hoặc đang có nợ quá hạn"
+        failures.append({"rule": "A2", "reason": "Không đạt điều kiện CIC hoặc đang có nợ quá hạn"})
 
     # Condition 3: Operating time
     months = as_int(case_row["so_thang_hoat_dong"])
@@ -83,31 +88,31 @@ def check_appendix_a_eligibility(
     min_months = as_int(prod["so_thang_hoat_dong_toi_thieu"])
     min_years = as_int(prod["so_nam_hoat_dong_toi_thieu"])
     if months < min_months or years < min_years:
-        return False, "Chưa đủ thời gian hoạt động tối thiểu"
+        failures.append({"rule": "A3", "reason": "Chưa đủ thời gian hoạt động tối thiểu"})
 
     # Condition 4: 12-month revenue
     rev = as_int(case_row["doanh_thu_12_thang_vnd"])
     min_rev = as_int(prod["doanh_thu_toi_thieu_vnd"])
     if rev < min_rev:
-        return False, "Doanh thu dưới mức tối thiểu của sản phẩm"
+        failures.append({"rule": "A4", "reason": "Doanh thu dưới mức tối thiểu của sản phẩm"})
 
     # Condition 5: Industry
     allowed_industries = str(prod["nganh_ap_dung"])
     if allowed_industries != "all" and str(case_row["ma_nganh"]) not in allowed_industries.split("|"):
-        return False, "Sản phẩm không áp dụng cho ngành này"
+        failures.append({"rule": "A5", "reason": "Sản phẩm không áp dụng cho ngành này"})
 
     # Condition 6: Product-specific flags
     if prod_id == "P-VPB-OD-HDDT" and as_int(case_row["co_hoa_don_dien_tu"]) == 0:
-        return False, "Chưa có hóa đơn điện tử cho thấu chi"
+        failures.append({"rule": "A6", "reason": "Chưa có hóa đơn điện tử cho thấu chi"})
     if prod_id == "P-VPB-LIMIT" and str(case_row["ngan_hang_chinh"]) != "VPBank":
-        return False, "Hạn mức hiện hữu không thuộc VPBank"
+        failures.append({"rule": "A6", "reason": "Hạn mức hiện hữu không thuộc VPBank"})
 
     # Condition 7: Supply chain program
     if (
         as_int(prod["yeu_cau_chuong_trinh_scf"]) == 1
         and as_int(case_row["co_chuong_trinh_chuoi"]) == 0
     ):
-        return False, "Người mua chưa mở chương trình tài trợ chuỗi"
+        failures.append({"rule": "A7", "reason": "Người mua chưa mở chương trình tài trợ chuỗi"})
 
     # Condition 8: Collateral type requirements (R-08 includes kho_nong_san)
     loai_tsbd = str(case_row["loai_tsbd"])
@@ -115,22 +120,27 @@ def check_appendix_a_eligibility(
     req_tsbd = str(prod["yeu_cau_tsbd"])
 
     if req_tsbd == "cung" and (loai_tsbd not in _HARD_COLLATERAL_TYPES or gia_tri_tsbd <= 0):
-        return False, "Thiếu tài sản bảo đảm cứng"
+        failures.append({"rule": "A8", "reason": "Thiếu tài sản bảo đảm cứng"})
     if req_tsbd == "hang_ton" and (
         loai_tsbd not in _INV_OR_HARD_COLLATERAL_TYPES or gia_tri_tsbd <= 0
     ):
-        return False, "Không có hàng tồn hoặc tài sản mà sản phẩm nhận"
+        failures.append({"rule": "A8", "reason": "Không có hàng tồn hoặc tài sản mà sản phẩm nhận"})
     if req_tsbd == "dat_nong_nghiep" and (
         loai_tsbd not in _AGRI_COLLATERAL_TYPES or gia_tri_tsbd <= 0
     ):
-        return False, "Thiếu tài sản nông nghiệp phù hợp"
+        failures.append({"rule": "A8", "reason": "Thiếu tài sản nông nghiệp phù hợp"})
 
-    # Condition 10: P-VPB-REV special rule
+    # Condition 10: P-VPB-REV special rule (checked independently of A9 per BRD §2.10)
     if prod_id == "P-VPB-REV":
         has_asset_for_rev = (loai_tsbd in _INV_OR_HARD_COLLATERAL_TYPES) and gia_tri_tsbd > 0
         has_unsecured_rev = cic == 1 and rev >= PVPB_REV_UNSECURED_MIN_REV_VND
         if not (has_asset_for_rev or has_unsecured_rev):
-            return False, "Chưa đủ điều kiện tín chấp hoặc chưa có tài sản cho vay tuần hoàn"
+            failures.append(
+                {
+                    "rule": "A10",
+                    "reason": "Chưa đủ điều kiện tín chấp hoặc chưa có tài sản cho vay tuần hoàn",
+                }
+            )
 
     # Condition 9: Matching funding source (R-09)
     nguon = str(prod["nguon_tai_san"])
@@ -142,32 +152,81 @@ def check_appendix_a_eligibility(
     )
     if nguon == "han_muc_hien_huu":
         if as_int(case_row["han_muc_chua_dung_vnd"]) <= 0:
-            return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+            failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
     elif nguon == "khoan_phai_thu":
         if as_int(case_row["cong_no_xac_nhan_vnd"]) <= 0:
-            return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+            failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
     elif nguon == "don_hang":
         if as_int(case_row["chi_phi_don_hang_vnd"]) <= 0:
-            return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+            failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
     elif nguon == "chuoi_cung_ung":
         if (
             as_int(case_row["cong_no_xac_nhan_vnd"]) <= 0
             and as_int(case_row["chi_phi_don_hang_vnd"]) <= 0
         ):
-            return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+            failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
     elif nguon == "chung_tu_xuat":
         if as_int(case_row["co_bo_chung_tu_xuat"]) == 0 or export_val <= 0:
-            return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+            failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
     elif nguon == "san_tmdt":
         if ecom_pending <= 0:
-            return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+            failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
     elif nguon == "tin_chap":
         if ecom_pending > 0:
-            return False, "Đang có doanh thu sàn chờ về nên không xét kênh tín chấp chung"
+            failures.append(
+                {
+                    "rule": "A9",
+                    "reason": "Đang có doanh thu sàn chờ về nên không xét kênh tín chấp chung",
+                }
+            )
     elif nguon in ("tsbd_cung", "hang_ton_hoac_tsbd", "nong_san") and gia_tri_tsbd <= 0:
-        return False, "Không có nguồn tài trợ phù hợp với sản phẩm"
+        failures.append({"rule": "A9", "reason": "Không có nguồn tài trợ phù hợp với sản phẩm"})
 
-    return True, "Đạt điều kiện hồ sơ"
+    reasons = [f["reason"] for f in failures]
+    return len(failures) == 0, reasons, failures
+
+
+def check_appendix_a_eligibility(
+    case_row: Mapping[str, Any], prod: Mapping[str, Any]
+) -> tuple[bool, str]:
+    """Evaluate the 10 binding Appendix A eligibility rules (R-06 / 684-684)."""
+    ok, reasons, _ = evaluate_appendix_a_all(case_row, prod)
+    return ok, (reasons[0] if reasons else "Đạt điều kiện hồ sơ")
+
+
+def _get_funding_pool_info(
+    case: Mapping[str, Any], prod: Mapping[str, Any]
+) -> tuple[str | None, int, float]:
+    """Return (shared_pool_key, underlying_pool_vnd, advance_rate) for R-18 MILP caps."""
+    prod_id = str(prod["ma_san_pham"])
+    nguon = str(prod["nguon_tai_san"])
+    adv = max(0.01, as_float(prod["ty_le_ung_truoc"]))
+
+    if nguon == "han_muc_hien_huu":
+        return "pool_existing_limit", as_int(case["han_muc_chua_dung_vnd"]), adv
+    if nguon == "khoan_phai_thu":
+        return "pool_ar", as_int(case["cong_no_xac_nhan_vnd"]), adv
+    if nguon == "don_hang":
+        return "pool_order", as_int(case["chi_phi_don_hang_vnd"]), adv
+    if nguon == "chuoi_cung_ung":
+        ar_val = as_int(case["cong_no_xac_nhan_vnd"])
+        ord_val = as_int(case["chi_phi_don_hang_vnd"])
+        if ar_val >= ord_val:
+            return "pool_ar", ar_val, adv
+        return "pool_order", ord_val, adv
+    if nguon == "chung_tu_xuat":
+        return "pool_export", as_int(case["chung_tu_xuat_vnd"]), adv
+    if nguon == "san_tmdt":
+        return "pool_ecom", as_int(case["doanh_thu_san_cho_ve_vnd"]), adv
+    if nguon in ("tsbd_cung", "hang_ton_hoac_tsbd", "nong_san"):
+        return "pool_collateral", as_int(case["gia_tri_tsbd_vnd"]), adv
+    if prod_id == "P-VPB-REV" or nguon == "tin_chap_co_dieu_kien":
+        loai_tsbd = str(case["loai_tsbd"])
+        gia_tri = as_int(case["gia_tri_tsbd_vnd"])
+        if loai_tsbd in _INV_OR_HARD_COLLATERAL_TYPES and gia_tri > 0:
+            return "pool_collateral", gia_tri, adv
+        return None, 0, adv
+    return None, 0, adv
 
 
 def compute_max_capacity(case: Mapping[str, Any], prod: Mapping[str, Any]) -> int:
@@ -181,28 +240,15 @@ def compute_max_capacity(case: Mapping[str, Any], prod: Mapping[str, Any]) -> in
         raw_cap = int(as_int(case["han_muc_chua_dung_vnd"]) * adv)
         return min(raw_cap, prod_cap) if prod_cap > 0 else raw_cap
 
-    if nguon == "khoan_phai_thu":
-        base = as_int(case["cong_no_xac_nhan_vnd"])
-    elif nguon == "don_hang":
-        base = as_int(case["chi_phi_don_hang_vnd"])
-    elif nguon == "chuoi_cung_ung":
-        base = max(as_int(case["cong_no_xac_nhan_vnd"]), as_int(case["chi_phi_don_hang_vnd"]))
-    elif nguon == "chung_tu_xuat":
-        base = as_int(case["chung_tu_xuat_vnd"])
-    elif nguon == "san_tmdt":
-        base = as_int(case["doanh_thu_san_cho_ve_vnd"])
-    elif nguon in ("tsbd_cung", "hang_ton_hoac_tsbd", "nong_san"):
-        base = as_int(case["gia_tri_tsbd_vnd"])
-    elif prod_id == "P-VPB-REV" or nguon == "tin_chap_co_dieu_kien":
-        loai_tsbd = str(case["loai_tsbd"])
-        gia_tri = as_int(case["gia_tri_tsbd_vnd"])
-        if loai_tsbd in _INV_OR_HARD_COLLATERAL_TYPES and gia_tri > 0:
-            base = gia_tri
+    pool_key, base, _ = _get_funding_pool_info(case, prod)
+    if prod_id == "P-VPB-REV" or nguon == "tin_chap_co_dieu_kien":
+        if pool_key == "pool_collateral":
             cap = int(base * adv)
             return min(cap, prod_cap) if prod_cap > 0 else cap
         cap = PVPB_REV_UNSECURED_CAP_VND
         return min(cap, prod_cap) if prod_cap > 0 else cap
-    else:
+
+    if pool_key is None:
         # Unsecured (`tin_chap`) bounded by product cap
         return prod_cap
 
@@ -210,36 +256,41 @@ def compute_max_capacity(case: Mapping[str, Any], prod: Mapping[str, Any]) -> in
     return min(raw_cap, prod_cap) if prod_cap > 0 else raw_cap
 
 
+def _quantize_rate(val: Decimal | float) -> float:
+    d = val if isinstance(val, Decimal) else Decimal(str(val))
+    quant = Decimal("1e-" + str(RATE_ROUND_DECIMALS))
+    return float(d.quantize(quant, rounding=ROUND_HALF_UP))
+
+
 def compute_illustrative_rate(case: Mapping[str, Any], prod: Mapping[str, Any]) -> float:
-    """Compute risk-based illustrative annual rate (R-14)."""
+    """Compute risk-based illustrative annual rate rounded half-up to 4 decimals (R-14)."""
     prod_id = str(prod["ma_san_pham"])
     existing_rate = as_float(case.get("lai_suat_han_muc_hien_huu"))
     if prod_id in ("P-EXIST", "P-VPB-LIMIT") and existing_rate > 0:
-        return existing_rate
+        return _quantize_rate(existing_rate)
 
-    r_min = as_float(prod["lai_suat_nam_toi_thieu"])
-    r_max = as_float(prod["lai_suat_nam_toi_da"])
+    r_min = Decimal(str(prod["lai_suat_nam_toi_thieu"]))
+    r_max = Decimal(str(prod["lai_suat_nam_toi_da"]))
     if r_max <= r_min:
-        return r_min
+        return _quantize_rate(r_min)
 
     cic = as_int(case["nhom_no_cic"])
     years = as_int(case["so_nam_hoat_dong"])
-    coeff = CIC_RATE_COEFF.get(cic, 1.0)
+    coeff = Decimal(str(CIC_RATE_COEFF.get(cic, 1.0)))
     if years < YOUNG_FIRM_YEARS:
-        coeff = min(1.0, coeff + YOUNG_FIRM_COEFF_ADD)
-    return round(r_min + coeff * (r_max - r_min), 6)
+        coeff = min(Decimal("1.0"), coeff + Decimal(str(YOUNG_FIRM_COEFF_ADD)))
+    return _quantize_rate(r_min + coeff * (r_max - r_min))
 
 
-def compute_days_of_use(
+def compute_repayment_target(
     case: Mapping[str, Any],
     cf: Mapping[str, Any],
     ar_rows: list[dict[str, Any]],
-) -> tuple[int, str, str]:
-    """Compute exact real cash-conversion days of use (R-12)."""
+) -> tuple[str, str]:
+    """Resolve dated repayment target (named invoice, order, or recovery week) for R-12."""
     need_date_str = str(
         cf.get("need_date") or case.get("reference_date") or REFERENCE_DATE_DEFAULT
     )
-    need_d = date.fromisoformat(need_date_str)
     points: list[dict[str, Any]] = cf["points"]
     rec_week = cf.get("recovery_week")
 
@@ -272,17 +323,49 @@ def compute_days_of_use(
                     f"Thu hồi hóa đơn {best_ar['invoice_id']} "
                     f"({as_int(best_ar['con_lai_vnd']):,} VND, dự kiến thu {repayment_date_str}, tuần {rec_week})."
                 )
+    return repayment_date_str, repayment_source
 
+
+def compute_days_of_use(
+    case: Mapping[str, Any],
+    cf: Mapping[str, Any],
+    ar_rows: list[dict[str, Any]],
+) -> tuple[int, str, str]:
+    """Compute baseline priced days of use (min 7d) and repayment source (R-12)."""
+    need_date_str = str(
+        cf.get("need_date") or case.get("reference_date") or REFERENCE_DATE_DEFAULT
+    )
+    need_d = date.fromisoformat(need_date_str)
+    repayment_date_str, repayment_source = compute_repayment_target(case, cf, ar_rows)
     rep_d = date.fromisoformat(repayment_date_str)
     days = max(MIN_DAYS_OF_USE, (rep_d - need_d).days)
     return days, repayment_date_str, repayment_source
 
 
-def compute_financing_cost(amount_vnd: int, rate: float, days_of_use: int, fee_pct: float) -> int:
-    """Compute total interest + origination fee over real days of use (R-15)."""
+def compute_financing_cost_breakdown(
+    amount_vnd: int, rate: float, days_of_use: int, fee_pct: float
+) -> dict[str, Any]:
+    """Compute separate half-up VND interest & fee components plus raw provenance (R-15 / AC-04-05a)."""
     if amount_vnd <= 0:
-        return 0
-    return round(amount_vnd * (rate * days_of_use / 365.0 + fee_pct))
+        return {"interest_vnd": 0, "fee_vnd": 0, "total_cost_vnd": 0, "raw_cost_vnd": 0.0}
+    amt_d = Decimal(amount_vnd)
+    raw_i = amt_d * Decimal(str(rate)) * Decimal(days_of_use) / Decimal(365)
+    raw_f = amt_d * Decimal(str(fee_pct))
+    i_vnd = round_half_up_int(raw_i)
+    f_vnd = round_half_up_int(raw_f)
+    return {
+        "interest_vnd": i_vnd,
+        "fee_vnd": f_vnd,
+        "total_cost_vnd": i_vnd + f_vnd,
+        "raw_cost_vnd": float(raw_i + raw_f),
+    }
+
+
+def compute_financing_cost(amount_vnd: int, rate: float, days_of_use: int, fee_pct: float) -> int:
+    """Compute total interest + origination fee using separate half-up VND rounding (R-15)."""
+    return int(
+        compute_financing_cost_breakdown(amount_vnd, rate, days_of_use, fee_pct)["total_cost_vnd"]
+    )
 
 
 def score_eligible_product(
@@ -292,28 +375,70 @@ def score_eligible_product(
     need_vnd: int,
     days_of_use: int,
     days_until_need: int | None,
+    need_date_str: str | None = None,
+    repayment_date_str: str | None = None,
+    first_below_buffer_week: int | None = None,
+    critical_bill_within_4d: bool = False,
 ) -> dict[str, Any]:
-    """Score an eligible product using R-13 tenor guardrails and R-16/R-17 weights."""
+    """Score an eligible product using exact R-11/R-12/R-13/R-15/R-16/R-17 rules."""
     max_cap = compute_max_capacity(case, prod)
     limit_vnd = min(need_vnd, max_cap) if need_vnd > 0 and max_cap > 0 else 0
     rate = compute_illustrative_rate(case, prod)
     fee_pct = as_float(prod["phi_khoan_vay_pct"])
-    cost_vnd = compute_financing_cost(limit_vnd, rate, days_of_use, fee_pct)
     disb_days = as_int(prod["so_ngay_giai_ngan"])
     max_tenor = max(1, as_int(prod["ky_han_toi_da_ngay"]))
-    tenor_ratio = days_of_use / max_tenor
 
-    excluded_by_tenor = tenor_ratio > TENOR_EXCLUDE_RATIO
-    tenor_penalty = TENOR_PENALTY_PTS if (not excluded_by_tenor and tenor_ratio > TENOR_PENALTY_RATIO) else 0.0
+    # R-12: s = max(need_date, earliest_feasible_draw); u = r - s; d = max(7, u) after valid chronology
+    invalid_chronology = False
+    actual_usage_days = days_of_use
+    if need_date_str and repayment_date_str:
+        try:
+            ref_d = date.fromisoformat(str(case.get("reference_date") or REFERENCE_DATE_DEFAULT))
+            need_d = date.fromisoformat(need_date_str)
+            rep_d = date.fromisoformat(repayment_date_str)
+            earliest_draw_d = ref_d + timedelta(days=disb_days)
+            start_d = max(need_d, earliest_draw_d)
+            actual_usage_days = (rep_d - start_d).days
+            if actual_usage_days <= 0:
+                invalid_chronology = True
+        except ValueError:
+            invalid_chronology = True
+
+    priced_days = max(MIN_DAYS_OF_USE, actual_usage_days) if not invalid_chronology else 0
+    cost_bd = compute_financing_cost_breakdown(limit_vnd, rate, priced_days, fee_pct)
+    cost_vnd = int(cost_bd["total_cost_vnd"])
+
+    below_min_facility = need_vnd >= MIN_FACILITY_VND and limit_vnd < MIN_FACILITY_VND
+    tenor_ratio = (actual_usage_days / max_tenor) if not invalid_chronology else 0.0
+    excluded_by_tenor = (not invalid_chronology) and (tenor_ratio > TENOR_EXCLUDE_RATIO)
+    tenor_penalty = (
+        TENOR_PENALTY_PTS
+        if (not invalid_chronology and not excluded_by_tenor and tenor_ratio > TENOR_PENALTY_RATIO)
+        else 0.0
+    )
+    viable = (
+        need_vnd > 0
+        and limit_vnd > 0
+        and not invalid_chronology
+        and not below_min_facility
+        and not excluded_by_tenor
+    )
 
     cov_ratio = min(1.0, limit_vnd / max(1, need_vnd))
     cost_ratio = cost_vnd / max(1, limit_vnd) if limit_vnd > 0 else 1.0
     cost_score = float(np.clip((COST_SCORE_CEILING_RATIO - cost_ratio) / COST_SCORE_CEILING_RATIO, 0.0, 1.0))
+
+    # R-17 Timing component: cap W1 days at 4 only for timing, then add owner bridge days
+    eff_days = days_until_need
+    if first_below_buffer_week == 1 and eff_days is not None:
+        eff_days = min(eff_days, W1_TIMING_CAP_DAYS)
+    bridge_days = as_int(case.get("so_ngay_co_the_tu_xoay"))
     timing_score = (
         1.0
-        if (days_until_need is None or disb_days <= days_until_need)
+        if (eff_days is None or disb_days <= eff_days + bridge_days)
         else LATE_DISBURSEMENT_TIMING_SCORE
     )
+
     if tenor_ratio <= 1.0:
         tenor_score = 1.0
     elif tenor_ratio <= TENOR_EXCLUDE_RATIO:
@@ -321,11 +446,8 @@ def score_eligible_product(
     else:
         tenor_score = 0.0
 
-    is_urgent = (
-        days_until_need is not None
-        and days_until_need <= URGENT_DAYS_THRESHOLD
-        and as_int(case.get("so_ngay_co_the_tu_xoay")) == 0
-    )
+    # R-16 Urgent Mode requires an evidenced critical bill within 4 uncapped days and 0 owner bridge
+    is_urgent = bool(critical_bill_within_4d) and bridge_days == 0
     weights = SCORING_WEIGHTS_URGENT if is_urgent else SCORING_WEIGHTS_NORMAL
     raw_score = 100.0 * (
         weights["coverage"] * cov_ratio
@@ -333,7 +455,9 @@ def score_eligible_product(
         + weights["timing"] * timing_score
         + weights["tenor"] * tenor_score
     )
-    final_score = round(max(0.0, raw_score - tenor_penalty), 2)
+    # D04 §VI / AC-04-05a: retain potentially negative penalized score without clamping; rank by exact internal score
+    exact_score = raw_score - tenor_penalty
+    final_score = round(exact_score, 2)
 
     prod_id = str(prod["ma_san_pham"])
     # R-07: P-EXIST provider is the customer's main bank
@@ -341,6 +465,7 @@ def score_eligible_product(
         str(case["ngan_hang_chinh"]) if prod_id == "P-EXIST" else str(prod["nha_cung_cap"])
     )
 
+    pool_key, pool_base_vnd, adv_rate = _get_funding_pool_info(case, prod)
     return {
         "product": prod,
         "product_id": prod_id,
@@ -352,11 +477,24 @@ def score_eligible_product(
         "interest_rate_pct": round(rate * 100.0, 2),
         "fee_pct": fee_pct,
         "cost_vnd": cost_vnd,
+        "raw_cost_vnd": cost_bd["raw_cost_vnd"],
+        "interest_vnd": cost_bd["interest_vnd"],
+        "fee_vnd": cost_bd["fee_vnd"],
+        "actual_usage_days": actual_usage_days,
+        "priced_days": priced_days,
         "disbursement_days": disb_days,
+        "coverage_ratio": cov_ratio,
         "coverage_pct": round(cov_ratio * 100.0, 2),
+        "invalid_chronology": invalid_chronology,
+        "below_min_facility": below_min_facility,
         "excluded_by_tenor": excluded_by_tenor,
+        "viable": viable,
+        "exact_score": exact_score,
         "score": final_score,
         "is_urgent_mode": is_urgent,
+        "pool_key": pool_key,
+        "pool_base_vnd": pool_base_vnd,
+        "advance_rate": adv_rate,
     }
 
 
@@ -387,7 +525,7 @@ def optimize_blended_plan_milp(
     # avoid unnecessary second-facility origination & document overhead.
     eligible_sorted = sorted(
         eligible,
-        key=lambda c: (-c["score"], c["cost_vnd"], c["disbursement_days"]),
+        key=lambda c: (-c.get("exact_score", c["score"]), c["cost_vnd"], c["disbursement_days"], c["product_id"]),
     )
     top = eligible_sorted[0]
     if top["max_capacity_vnd"] >= need_vnd:
@@ -421,8 +559,9 @@ def optimize_blended_plan_milp(
     integrality = np.zeros(total_vars, dtype=int)
 
     for i, cand in enumerate(eligible_sorted):
+        cand_days = int(cand.get("priced_days") or days_of_use)
         cap_m = min(need_m, cand["max_capacity_vnd"] / 1_000_000.0)
-        unit_cost_m = (cand["rate"] * days_of_use / 365.0 + cand["fee_pct"]) * 1_000_000.0
+        unit_cost_m = (cand["rate"] * cand_days / 365.0 + cand["fee_pct"]) * 1_000_000.0
         c_obj[i] = unit_cost_m + 1e-3 * cand["disbursement_days"]
         lb[i] = 0.0
         ub[i] = cap_m
@@ -475,6 +614,26 @@ def optimize_blended_plan_milp(
         rows_lb.append(0.0)
         rows_ub.append(np.inf)
 
+    # Constraint 5 (R-18 shared borrowing base): prevent double-financing > 100% of one pool
+    pool_groups: dict[str, tuple[int, list[int]]] = {}
+    for i, cand in enumerate(eligible_sorted):
+        p_key = cand.get("pool_key")
+        p_base = int(cand.get("pool_base_vnd") or 0)
+        if p_key and p_base > 0:
+            if p_key not in pool_groups:
+                pool_groups[p_key] = (p_base, [])
+            pool_groups[p_key][1].append(i)
+
+    for p_base, idxs in pool_groups.values():
+        if len(idxs) >= 2:
+            pool_row = np.zeros(total_vars, dtype=np.float64)
+            for idx in idxs:
+                adv_r = max(0.01, float(eligible_sorted[idx].get("advance_rate") or 1.0))
+                pool_row[idx] = 1.0 / adv_r
+            rows_a.append(pool_row)
+            rows_lb.append(-np.inf)
+            rows_ub.append(p_base / 1_000_000.0)
+
     res = milp(
         c=c_obj,
         integrality=integrality,
@@ -492,7 +651,8 @@ def optimize_blended_plan_milp(
             if idx == len(chosen) - 1:
                 amt = min(amt, max(0, need_vnd - running_total))
             running_total += amt
-            cost = compute_financing_cost(amt, cand["rate"], days_of_use, cand["fee_pct"])
+            cand_days = int(cand.get("priced_days") or days_of_use)
+            cost = compute_financing_cost(amt, cand["rate"], cand_days, cand["fee_pct"])
             facilities.append(
                 {
                     "product_id": cand["product_id"],
@@ -559,7 +719,9 @@ def _compute_vpbank_alternative(
         return None
 
     vpb = min(vpb_cands, key=lambda c: (-c["coverage_pct"], -c["score"], c["cost_vnd"]))
-    be_rate = primary["rate"] + (primary["fee_pct"] - vpb["fee_pct"]) * 365.0 / max(1, days_of_use)
+    be_rate = (
+        primary["cost_vnd"] / max(1, primary["limit_vnd"]) - vpb["fee_pct"]
+    ) * 365.0 / max(1, vpb.get("priced_days") or days_of_use)
     be_pct = round(max(0.0, be_rate * 100.0), 2)
     speed_delta = primary["disbursement_days"] - vpb["disbursement_days"]
     speed_note = (
@@ -613,14 +775,17 @@ def _build_merged_checklist(
             )
         )
 
-    if is_hkd and "DOC-UOF-SHORT" not in seen_codes:
+    if "DOC-UOF-SHORT" not in seen_codes:
+        uof_title = (
+            "Dự thảo Phương án sử dụng vốn & nguồn trả nợ "
+            "(Điều 102(1) Luật TCTD 32/2024; không miễn trừ theo TT 29/2026)"
+            if is_hkd
+            else "Dự thảo Phương án sử dụng vốn & nguồn trả nợ (Điều 102(1) Luật TCTD 32/2024)"
+        )
         items.append(
             ChecklistItem(
                 item_code="DOC-UOF-SHORT",
-                title_vi=(
-                    "Dự thảo Phương án sử dụng vốn & nguồn trả nợ "
-                    "(Điều 102(1) Luật TCTD 32/2024)"
-                ),
+                title_vi=uof_title,
                 source_product_id=primary_id,
                 mandatory=True,
                 status="missing",
@@ -698,8 +863,11 @@ def evaluate_decision(
     cf: dict[str, Any],
     wc: dict[str, Any],
     products: list[dict[str, Any]],
+    *,
+    confirmed_non_credit_relief: bool = False,
+    base_need_vnd: int | None = None,
 ) -> dict[str, Any]:
-    """Run full Appendix A screening, MILP optimization, R-19/R-19b, and compliance drafting."""
+    """Run full Appendix A screening, tiered R-18 stacking, R-19/R-19b, and compliance drafting."""
     case = bundle["case"]
     need_vnd = int(cf["need_with_buffer_26w_vnd"])
     opex_month = as_int(case["chi_phi_van_hanh_thang_vnd"])
@@ -711,12 +879,15 @@ def evaluate_decision(
         case, cf, bundle.get("ar_rows", [])
     )
     days_until_need = cf.get("days_until_need_date")
+    need_date_str = cf.get("need_date")
+    first_below_buffer_week = cf.get("first_below_buffer_week")
+    critical_bill_within_4d = bool(cf.get("critical_bill_within_4d"))
 
     scored_eligible: list[dict[str, Any]] = []
     rejected_options: list[ProductOption] = []
 
     for prod in products:
-        ok, reason = check_appendix_a_eligibility(case, prod)
+        ok, reasons, _ = evaluate_appendix_a_all(case, prod)
         if not ok:
             rate = compute_illustrative_rate(case, prod)
             rejected_options.append(
@@ -733,7 +904,7 @@ def evaluate_decision(
                     interest_rate_pct=round(rate * 100.0, 2),
                     disbursement_days=as_int(prod["so_ngay_giai_ngan"]),
                     coverage_pct=0.0,
-                    rejection_reasons=[reason],
+                    rejection_reasons=reasons,
                 )
             )
             continue
@@ -744,14 +915,40 @@ def evaluate_decision(
             need_vnd=need_vnd,
             days_of_use=days_of_use,
             days_until_need=days_until_need,
+            need_date_str=need_date_str,
+            repayment_date_str=repayment_date_str,
+            first_below_buffer_week=first_below_buffer_week,
+            critical_bill_within_4d=critical_bill_within_4d,
         )
+        if need_vnd > 0 and scored["invalid_chronology"]:
+            rejected_options.append(
+                _to_product_option(
+                    scored,
+                    eligible=False,
+                    rejection_reasons=[
+                        "Ngày trả nợ dự kiến không sau ngày giải ngân khả dụng (R-12)."
+                    ],
+                )
+            )
+            continue
         if scored["excluded_by_tenor"]:
             rejected_options.append(
                 _to_product_option(
                     scored,
                     eligible=False,
                     rejection_reasons=[
-                        f"Thời gian sử dụng {days_of_use} ngày vượt 1,5x kỳ hạn tối đa (R-13)."
+                        f"Thời gian sử dụng {scored['actual_usage_days']} ngày vượt 1,5x kỳ hạn tối đa (R-13)."
+                    ],
+                )
+            )
+            continue
+        if scored["below_min_facility"]:
+            rejected_options.append(
+                _to_product_option(
+                    scored,
+                    eligible=False,
+                    rejection_reasons=[
+                        f"Hạn mức khả dụng {scored['limit_vnd']:,} VND dưới ngưỡng tối thiểu 50,000,000 VND (R-11)."
                     ],
                 )
             )
@@ -759,7 +956,7 @@ def evaluate_decision(
         scored_eligible.append(scored)
 
     scored_eligible.sort(
-        key=lambda c: (-c["score"], c["cost_vnd"], c["disbursement_days"], c["product_id"])
+        key=lambda c: (-c["exact_score"], c["cost_vnd"], c["disbursement_days"], c["product_id"])
     )
     eligible_options = [_to_product_option(c, eligible=True) for c in scored_eligible]
 
@@ -767,18 +964,28 @@ def evaluate_decision(
         case, bundle.get("ar_rows", []), bundle.get("ap_rows", [])
     )
 
-    structural_loss = (opex_ratio - gm) > STRUCTURAL_MARGIN_GAP_MIN and need_vnd > opex_month
+    structural_loss = (
+        Decimal(str(opex_ratio)) - Decimal(str(gm))
+    ) > Decimal(str(STRUCTURAL_MARGIN_GAP_MIN)) and need_vnd > opex_month
     r19b_flag = False
     r19b_note: str | None = None
     if_borrowed_trace: dict[str, Any] | None = None
 
-    # Decision branches
+    # Ordered decision branches (BF-06 / D04 §VI: exactly 7 official outcomes)
     if need_vnd == 0:
-        rec_type = RecommendationTypeEnum.NO_NEED
-        headline = "Chưa phát sinh thiếu hụt dòng tiền dưới đệm an toàn trong 26 tuần"
-        rationale = (
-            "Số dư dự báo 26 tuần luôn duy trì trên mức đệm an toàn; không cần cấp hạn mức tín dụng mới."
-        )
+        if confirmed_non_credit_relief and (base_need_vnd or 0) > 0:
+            rec_type = RecommendationTypeEnum.NON_CREDIT
+            headline = "Đã xử lý toàn bộ thiếu hụt bằng giải pháp phi tín dụng được xác nhận"
+            rationale = (
+                f"Nhu cầu gốc {base_need_vnd:,} VND đã được đưa về 0 VND qua phương án phi tín dụng "
+                "hoặc vốn chủ sở hữu đã xác nhận; không cần vay mới."
+            )
+        else:
+            rec_type = RecommendationTypeEnum.NO_NEED
+            headline = "Chưa phát sinh thiếu hụt dòng tiền dưới đệm an toàn trong 26 tuần"
+            rationale = (
+                "Số dư dự báo 26 tuần luôn duy trì trên mức đệm an toàn; không cần cấp hạn mức tín dụng mới."
+            )
         primary_opt = None
         secondary_opt = None
         vpb_alt = None
@@ -787,9 +994,10 @@ def evaluate_decision(
         use_of_funds = "Không đề xuất giải ngân mới."
         net_benefit_vnd = 0
         primary_disb_days = None
+        secondary_disb_days = None
 
     elif structural_loss:
-        # R-19: Structural-Loss Override
+        # R-19: Structural-Loss Override (applies even if need < 50M)
         rec_type = RecommendationTypeEnum.DO_NOT_BORROW_STRUCTURAL
         headline = "Khuyến nghị KHÔNG VAY — Lỗ cấu trúc vận hành (R-19)"
         rationale = (
@@ -808,12 +1016,13 @@ def evaluate_decision(
         use_of_funds = "Không đề xuất giải ngân mới theo nguyên tắc bảo vệ khách hàng (R-19)."
         net_benefit_vnd = 0
         primary_disb_days = None
+        secondary_disb_days = None
         if scored_eligible:
             hypo = scored_eligible[0]
             w26_base = int(cf["points"][-1]["so_du_cuoi_vnd"]) if cf["points"] else int(cf["min_26w_bal_vnd"])
             if_borrowed_trace = {
                 "product_id": hypo["product_id"],
-                "days_of_use": days_of_use,
+                "days_of_use": hypo["priced_days"],
                 "cost_vnd": hypo["cost_vnd"],
                 "w26_balance_without_loan_vnd": w26_base,
                 "w26_balance_if_borrowed_vnd": w26_base - hypo["cost_vnd"],
@@ -825,32 +1034,36 @@ def evaluate_decision(
             f"Ưu tiên giải pháp phi tín dụng cho thiếu hụt nhỏ {need_vnd:,} VND (< 50 triệu, R-11)"
         )
         rationale = (
-            "Khoản thiếu hụt dưới ngưỡng 50 triệu VND không hiệu quả về chi phí khởi tạo hồ sơ vay; "
-            "khuyến nghị sử dụng nguồn tự xoay hoặc điều chỉnh lịch chi."
+            f"Khoản thiếu hụt {need_vnd:,} VND dưới ngưỡng 50 triệu VND không hiệu quả về chi phí khởi tạo hồ sơ vay; "
+            "khuyến nghị sử dụng nguồn tự xoay hoặc điều chỉnh lịch chi (khoản chưa phủ giữ nguyên minh bạch)."
         )
         primary_opt = None
         secondary_opt = None
         vpb_alt = None
-        blended = BlendedFacilityPlan(is_blended=False)
+        blended = BlendedFacilityPlan(
+            is_blended=False,
+            owner_equity_contribution_vnd=need_vnd,
+        )
         checklist = []
         use_of_funds = "Xử lý bằng điều tiết dòng tiền nội bộ, không đề xuất vay."
         net_benefit_vnd = 0
         primary_disb_days = None
+        secondary_disb_days = None
 
     else:
-        milp_res = optimize_blended_plan_milp(
-            need_vnd, scored_eligible, days_of_use=days_of_use
-        )
-        facilities = milp_res["facilities"]
-        total_covered = int(milp_res["total_covered_vnd"])
-        owner_eq = int(milp_res["owner_equity_contribution_vnd"])
-        total_cov_ratio = total_covered / max(1, need_vnd)
+        # D04 §VI / BF-06: Tier precedence — evaluate single-facility upper tier (>=70%) before partial (45%-<70%)
+        upper_tier = [c for c in scored_eligible if c["coverage_ratio"] >= COVERAGE_FINANCE_MIN]
+        partial_tier = [
+            c
+            for c in scored_eligible
+            if COVERAGE_PARTIAL_MIN <= c["coverage_ratio"] < COVERAGE_FINANCE_MIN
+        ]
 
-        if not facilities or total_cov_ratio < COVERAGE_PARTIAL_MIN:
+        if not upper_tier and not partial_tier:
             rec_type = RecommendationTypeEnum.NOT_ELIGIBLE
             headline = "Chưa đủ độ phủ tín dụng khả dụng (< 45% nhu cầu vốn)"
             rationale = (
-                "Các sản phẩm đạt điều kiện Phụ lục A chỉ phủ dưới 45% nhu cầu vốn; "
+                "Các sản phẩm đạt điều kiện Phụ lục A chỉ phủ dưới 45% nhu cầu vốn hoặc không đạt ngưỡng khả thi; "
                 "cần bổ sung TSĐB, công nợ xác nhận hoặc vốn chủ sở hữu."
             )
             primary_opt = None
@@ -858,19 +1071,120 @@ def evaluate_decision(
             vpb_alt = None
             blended = BlendedFacilityPlan(
                 is_blended=False,
-                facilities=facilities,
-                owner_equity_contribution_vnd=need_vnd - total_covered,
-                total_covered_vnd=total_covered,
-                estimated_interest_cost_vnd=int(milp_res["estimated_interest_cost_vnd"]),
+                facilities=[],
+                owner_equity_contribution_vnd=need_vnd,
+                total_covered_vnd=0,
+                estimated_interest_cost_vnd=0,
             )
             checklist = []
             use_of_funds = "Chưa đủ điều kiện cấu trúc khoản vay; ưu tiên bổ sung nguồn bảo đảm."
             net_benefit_vnd = 0
             primary_disb_days = None
+            secondary_disb_days = None
         else:
-            scored_by_id = {c["product_id"]: c for c in scored_eligible}
+            if upper_tier:
+                p1 = upper_tier[0]
+            else:
+                p1 = partial_tier[0]
+
+            p1_amt = int(p1["limit_vnd"])
+            p1_cov_ratio = p1_amt / max(1, need_vnd)
+            p1_cost = int(p1["cost_vnd"])
+            facilities: list[dict[str, Any]] = [
+                {
+                    "product_id": p1["product_id"],
+                    "provider": p1["provider"],
+                    "amount_vnd": p1_amt,
+                    "share_pct": round(p1_cov_ratio * 100.0, 2),
+                    "cost_vnd": p1_cost,
+                }
+            ]
+
+            # R-18 secondary evaluation ONLY for 70% <= c <= 99.9% inclusive (no stacking above 99.9% or below 70%)
+            residual_vnd = need_vnd - p1_amt
+            if (
+                upper_tier
+                and STACKING_COVERAGE_MIN <= p1_cov_ratio <= STACKING_COVERAGE_MAX
+                and residual_vnd >= MIN_FACILITY_VND
+            ):
+                p1_pool = p1.get("pool_key")
+                p1_pool_base = Decimal(int(p1.get("pool_base_vnd") or 0))
+                p1_adv = Decimal(str(p1.get("advance_rate") or "1"))
+                p1_pool_used = (
+                    (Decimal(p1_amt) / p1_adv)
+                    if (p1_pool and p1_adv > 0)
+                    else Decimal(0)
+                )
+                existing_alias_ids = {"P-EXIST", "P-VPB-LIMIT"}
+
+                sec_candidates: list[dict[str, Any]] = []
+                for cand in scored_eligible:
+                    if cand["product_id"] == p1["product_id"]:
+                        continue
+                    if p1["product_id"] in existing_alias_ids and cand["product_id"] in existing_alias_ids:
+                        continue
+                    cap_res = int(cand["max_capacity_vnd"])
+                    if cand.get("pool_key") and cand.get("pool_key") == p1_pool and p1_pool_base > 0:
+                        cand_adv = Decimal(str(cand.get("advance_rate") or "1"))
+                        if cand_adv <= 0:
+                            continue
+                        rem_pool = max(Decimal(0), p1_pool_base - p1_pool_used)
+                        cap_res = min(cap_res, int(rem_pool * cand_adv))
+                    sec_amt = min(residual_vnd, cap_res)
+                    if sec_amt >= MIN_FACILITY_VND:
+                        sec_bd = compute_financing_cost_breakdown(
+                            sec_amt, cand["rate"], cand["priced_days"], cand["fee_pct"]
+                        )
+                        sec_copy = dict(cand)
+                        sec_copy["max_capacity_vnd"] = sec_amt
+                        sec_copy["limit_vnd"] = sec_amt
+                        sec_copy["coverage_ratio"] = sec_amt / max(1, need_vnd)
+                        sec_copy["interest_vnd"] = sec_bd["interest_vnd"]
+                        sec_copy["fee_vnd"] = sec_bd["fee_vnd"]
+                        sec_copy["cost_vnd"] = sec_bd["total_cost_vnd"]
+                        sec_copy["raw_cost_vnd"] = sec_bd["raw_cost_vnd"]
+                        sec_candidates.append(sec_copy)
+
+                if sec_candidates:
+                    sec_milp = optimize_blended_plan_milp(
+                        residual_vnd, sec_candidates, days_of_use=days_of_use, max_facilities=1
+                    )
+                    if sec_milp["facilities"]:
+                        f2_raw = sec_milp["facilities"][0]
+                        sec_amt_final = min(residual_vnd, int(f2_raw["amount_vnd"]))
+                        if sec_amt_final >= MIN_FACILITY_VND:
+                            p2_src = dict(
+                                next(c for c in sec_candidates if c["product_id"] == f2_raw["product_id"])
+                            )
+                            sec_bd_final = compute_financing_cost_breakdown(
+                                sec_amt_final,
+                                p2_src["rate"],
+                                p2_src["priced_days"],
+                                p2_src["fee_pct"],
+                            )
+                            p2_src["limit_vnd"] = sec_amt_final
+                            p2_src["coverage_ratio"] = sec_amt_final / max(1, need_vnd)
+                            p2_src["interest_vnd"] = sec_bd_final["interest_vnd"]
+                            p2_src["fee_vnd"] = sec_bd_final["fee_vnd"]
+                            p2_src["cost_vnd"] = sec_bd_final["total_cost_vnd"]
+                            p2_src["raw_cost_vnd"] = sec_bd_final["raw_cost_vnd"]
+                            facilities.append(
+                                {
+                                    "product_id": p2_src["product_id"],
+                                    "provider": p2_src["provider"],
+                                    "amount_vnd": sec_amt_final,
+                                    "share_pct": round(sec_amt_final / max(1, need_vnd) * 100.0, 2),
+                                    "cost_vnd": int(sec_bd_final["total_cost_vnd"]),
+                                    "_rescored_cand": p2_src,
+                                }
+                            )
+
+            total_covered = sum(int(f["amount_vnd"]) for f in facilities)
+            total_cost = sum(int(f["cost_vnd"]) for f in facilities)
+            owner_eq = max(0, need_vnd - total_covered)
+            days_of_use = int(p1["priced_days"])
+
             f1 = facilities[0]
-            p1 = scored_by_id[f1["product_id"]]
             p1_cov = round(f1["amount_vnd"] / max(1, need_vnd) * 100.0, 2)
             primary_opt = _to_product_option(
                 p1,
@@ -884,33 +1198,35 @@ def evaluate_decision(
             primary_disb_days = p1["disbursement_days"]
 
             secondary_opt = None
+            secondary_disb_days = None
             if len(facilities) >= 2:
                 f2 = facilities[1]
-                p2 = scored_by_id[f2["product_id"]]
+                p2 = f2.get("_rescored_cand") or next(
+                    c for c in scored_eligible if c["product_id"] == f2["product_id"]
+                )
                 p2_cov = round(f2["amount_vnd"] / max(1, need_vnd) * 100.0, 2)
+                secondary_disb_days = p2["disbursement_days"]
                 secondary_opt = _to_product_option(
                     p2,
-                    notes=f"Kênh ghép #2 theo MILP R-18 (bù phần thiếu {f2['amount_vnd']:,} VND).",
+                    notes=f"Kênh ghép #2 theo R-18 (bù phần thiếu {f2['amount_vnd']:,} VND).",
                 ).model_copy(
                     update={
                         "recommended_limit_vnd": f2["amount_vnd"],
                         "coverage_pct": p2_cov,
                     }
                 )
+                facilities[1] = {k: v for k, v in f2.items() if k != "_rescored_cand"}
 
             blended = BlendedFacilityPlan(
-                is_blended=bool(milp_res["is_blended"]),
+                is_blended=len(facilities) >= 2,
                 facilities=facilities,
                 owner_equity_contribution_vnd=owner_eq,
                 total_covered_vnd=total_covered,
-                estimated_interest_cost_vnd=int(milp_res["estimated_interest_cost_vnd"]),
+                estimated_interest_cost_vnd=total_cost,
             )
 
-            if total_cov_ratio >= COVERAGE_FINANCE_MIN:
-                if (
-                    not blended.is_blended
-                    and p1["product_id"] in ("P-EXIST", "P-VPB-LIMIT")
-                ):
+            if upper_tier:
+                if not blended.is_blended and p1["product_id"] in ("P-EXIST", "P-VPB-LIMIT"):
                     rec_type = RecommendationTypeEnum.USE_EXISTING_LIMIT
                 else:
                     rec_type = RecommendationTypeEnum.FINANCE
@@ -926,31 +1242,30 @@ def evaluate_decision(
                 is_hkd,
             )
 
-            # R-19b Persistent-Gap & Rollover Gate (binding for persistent-gap / leveraged HKDs)
-            high_legacy_debt = is_hkd and float(wc.get("debt_to_revenue_ratio", 0.0)) >= R19B_DEBT_TO_REV_THRESHOLD
-            if is_hkd and (cf["recovery_week"] is None or high_legacy_debt):
+            # R-19b Pre-Submit Gate (D04 §VI / BF tr.9): triggers when borrowing proposed & no after-trough recovery in W1-W26.
+            # R-19b is a gate flag, NEVER an 8th recommendation_type outcome.
+            if cf["recovery_week"] is None:
                 r19b_flag = True
                 r19b_note = (
-                    "Cờ kiểm soát R-19b (CONDITIONAL_TERM_OUT_CHECK): "
-                    "Hộ kinh doanh không hồi phục trên đệm trong 26 tuần hoặc dư nợ cũ/doanh thu cao "
-                    f"({wc.get('debt_to_revenue_ratio', 0.0)}x). RM bắt buộc xác minh lịch trả gốc "
-                    "(A-01) và nguồn trả nợ sau tuần 26 / vụ mùa trước khi trình duyệt."
-                )
-                rec_type = RecommendationTypeEnum.CONDITIONAL_TERM_OUT_CHECK
-            elif cf["recovery_week"] is None:
-                r19b_flag = True
-                r19b_note = (
-                    "Cảnh báo persistent-gap: Dòng tiền chưa hồi phục hoàn toàn trên đệm trong 26 tuần; "
-                    "cần xác minh nguồn trả nợ bổ sung hoặc vốn chủ sở hữu đối ứng."
+                    "Cổng kiểm soát R-19b (CONDITIONAL_TERM_OUT_CHECK): "
+                    "Không ghi nhận dòng tiền hồi phục trên đệm sau đáy toàn cục trong 26 tuần. "
+                    "RM bắt buộc xác minh lịch trả gốc nợ cũ (A-01), khả năng đảo nợ/tất toán "
+                    "và nguồn thu sau tuần 26 / vụ mùa trước khi trình duyệt."
                 )
 
-            # R-20 Conservative Net Benefit
-            linked_rev = max(
+            # R-20 Conservative Net Benefit (bounded by evidenced AR/e-com or prorated operating sales)
+            open_ar_total = sum(as_int(a.get("con_lai_vnd")) for a in bundle.get("ar_rows", []))
+            evidenced_rev = max(
                 as_int(case.get("cong_no_xac_nhan_vnd")),
                 as_int(case.get("doanh_thu_san_cho_ve_vnd")),
-                round(total_covered / max(0.05, 1.0 - gm)),
+                open_ar_total,
             )
-            protected_rev = min(linked_rev, round(total_covered / max(0.05, 1.0 - gm)))
+            if evidenced_rev <= 0:
+                evidenced_rev = round(
+                    as_int(case.get("doanh_thu_12_thang_vnd")) * days_of_use / 365.0
+                )
+            cost_backed_sales = round(total_covered / max(0.05, 1.0 - gm))
+            protected_rev = min(evidenced_rev, cost_backed_sales)
             net_benefit_vnd = round(gm * protected_rev) - blended.estimated_interest_cost_vnd
 
             # Build concise headline & rationale + compliant Use-of-Funds draft
@@ -962,10 +1277,6 @@ def evaluate_decision(
             if rec_type == RecommendationTypeEnum.PARTIAL_PLUS_OWNER:
                 headline = (
                     f"Tài trợ {total_covered:,} VND ({stack_txt}) + Vốn chủ {owner_eq:,} VND"
-                )
-            elif rec_type == RecommendationTypeEnum.CONDITIONAL_TERM_OUT_CHECK:
-                headline = (
-                    f"Thẩm định có điều kiện (R-19b) {total_covered:,} VND qua {stack_txt}"
                 )
             else:
                 headline = f"Đề xuất tài trợ {total_covered:,} VND qua {stack_txt}"
@@ -1014,4 +1325,5 @@ def evaluate_decision(
         "non_credit_levers": non_credit_levers,
         "if_borrowed": if_borrowed_trace,
         "primary_disbursement_days": primary_disb_days,
+        "secondary_disbursement_days": secondary_disb_days,
     }

@@ -9,7 +9,7 @@
 | **1. API Contract & Governance** *(Đã xong khung)* | `backend/schemas.py`, `mock_data.py`, `state.py`, `main.py` | 11 endpoints `/api/v1/*`, Swagger `/docs`, Consent C1/C2, Re-Masking, `HTTP 403/409/422`, Audit SHA-256. |
 | **2. Lõi Tài chính (`17/12`)** | `src/core/` (`cashflow.py`, `policy.py`, `governance.py`) | `verify_practice_set.py` **50/50 & 684/684**, SciPy MILP `R-18`, Monte Carlo CFaR, `R-19/R-19b`. |
 | **3. AI Flow & Legal RAG (`18/12`)** | `knowledge/legal_corpus.json`, `src/agent/` (8 tools, Advisory, Critic) | Chạy thật qua `LLMGateway` (Gemini→OpenAI→Deterministic), `< 3s`/lượt, **0% bịa số**. |
-| **4. 3 Model ML Local (`19/12`)** | `src/ml/train_models.py`, `predictor.py`, `*.joblib` | `< 3 MB`, `< 50ms`/lần gọi, có số liệu CV AUC / MAE mùa vụ / Anomaly hit-rate. |
+| **4. `D-13` Cold-Start ML & Adaptive Gates (`19/12`)** | `src/ml/` (Seasonal Profile Preset, Cashflow Health Scorecard, Isolation Forest/MAD, Adaptive Gate interfaces) | `< 50ms`/lần gọi, test bất biến P0 (`50/50`, `684/684`), kiểm tra độ nhạy `±20%`, 0 nhãn giả/0 AUC giả (§9.3C). |
 | **5. QA, PR & 4 Tech Docs (`20–23/12`)** | Review PR `frontend/`, test 1.350 hồ sơ, `#6 Sequence`, `#7 API Spec`, `#8 Prompt`, `#10 README`, `#11 Video` | 0 lỗi `pytest`, đồng nhất commit hash, nộp `.zip` trước `23:59 23/12`. |
 
 **Ngoài phạm vi (Không làm để giữ tiến độ):** Không code giao diện UI trong `frontend/` (đội làm qua PR), không tự phê duyệt/giải ngân tín dụng, không fine-tune LLM học thuộc luật.

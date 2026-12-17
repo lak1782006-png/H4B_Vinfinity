@@ -6,15 +6,15 @@
 
 ## 1. Snapshot Hiện tại (Đọc 10 giây khi mở phiên chat mới)
 
-- **Ngày cập nhật gần nhất:** `2026-12-17`
-- **Giai đoạn hiện tại:** `Ngày 2 (17/12 — Đã xong src/core/ Layer A + Layer C) → Chuẩn bị Ngày 3 (18/12): AI Flow (src/agent/ + knowledge/legal_corpus.json) (Còn 6 ngày tới deadline 23/12)`
+- **Ngày cập nhật gần nhất:** `2026-12-18`
+- **Giai đoạn hiện tại:** `Hoàn tất đồng bộ Engine + Backend + API theo BRD v2.9 / BF v3.2 / D04 & chốt D-13 + Vá xong Tri-Agent Red-Team Audit → Sẵn sàng Ngày 3 (18/12): AI Flow (src/agent/ + knowledge/legal_corpus.json) (Còn 5 ngày tới deadline 23/12)`
 - **Việc ưu tiên kế tiếp:**
   1. Mời 3 thành viên (quyền Write) và bật branch ruleset **`Frontend Scope Guard`** trên `https://github.com/lak1782006-png/H4B_Vinfinity` để team Frontend làm `frontend/` song song từ Swagger `/docs`.
   2. Xây dựng **AI Flow (`src/agent/` + `knowledge/legal_corpus.json`)** trong Ngày 3 (`18/12`).
   3. Huấn luyện & cắm **3 Model ML local (`src/ml/`)** trong Ngày 4 (`19/12`), rồi tích hợp PR `frontend/` & UAT 4 ca demo trong Ngày 5 (`20/12`).
 - **Chỉ số hiện tại:**
   - `practice_set`: Cashflow **50/50 (100%)** | Eligibility **684/684 (100%)** *(chạy trực tiếp trên `src/core/`)*
-  - Unit tests (`test_llm_gateway.py` + `test_api_contract.py` + `test_core_engine.py`): **23/23 passed** | `ruff`: **0 lỗi** | Batch 1.350 hồ sơ: **6,30s (0 lỗi)**
+  - Unit & API tests (`test_llm_gateway.py` + `test_api_contract.py` + `test_core_engine.py`): **30/30 passed** | `ruff`: **0 lỗi** | Batch 1.350 hồ sơ: **5,67s (0 lỗi; khớp chuẩn BRD v2.9 Figure 1A: `FINANCE=1025, USE_EXISTING_LIMIT=130, NO_NEED=120, NOT_ELIGIBLE=50, DO_NOT_BORROW_STRUCTURAL=25, r19b=20`)**
   - Repo GitHub Private: `https://github.com/lak1782006-png/H4B_Vinfinity` (nhánh `main`, `hybrid_live`)
   - Tri-Agent (`D-12`): **Antigravity** (Đội trưởng) + **Codex CLI** (`codex-cli 0.178.0`, `gpt-6.3-astra`, ChatGPT) + **Kiro Pro** (`kiro-cli 3.10.0`, `KiroProfile-us-east-1`, `claude-opus-5.5`/`claude-sonnet-5.5`) — đã nối qua `codex_bridge.ps1` & `kiro_bridge.ps1`
   - Tài liệu đã vào workspace: **BRD v2.4 (32 trang)**, **Red-Team Audit B1–B5**, **Theme Kit v1.0**
@@ -46,7 +46,7 @@
 - [x] Triển khai `src/core/` theo `R-01..R-25` (bao gồm `R-19b`, `R-18` SciPy MILP blended optimizer, Monte Carlo CFaR, CCC/WC turnover, VPBank Alt, Circular 39 checklist & Use-of-Funds draft) + test **50/50 & 684/684** (`2026-12-17`).
 - [x] Nối `src/core/` + **Layer C** (Consent C1/C2, Right-to-Withdraw, Monotonic Re-Masking, HTTP 409 Lock, Maker-Checker HTTP 403, Audit SHA-256) thay thế phần mock trong `backend/` (`2026-12-17`).
 - [ ] Xây `knowledge/legal_corpus.json` (Versioned Legal RAG: Luật 32/2024, TT 39/29, TT 31/2024, PDPL 91/2025, NĐ 70/2025), **Financial Advisory Agent** (8 read-only tools + What-If + RM Call-Note Parser + Dual-Persona) và **Legal & Compliance Critic** + B5 Guardrails.
-- [ ] Huấn luyện & kiểm định `src/ml/` (3 checkpoint local `.joblib`: Seasonal Cashflow Forecaster, Alternative Credit Risk `LightGBM` + SHAP, `Isolation Forest` Anomaly Detector) + benchmark CV/MAE/Anomaly + cắm vào slot `ml_signals` của `backend/`.
+- [ ] Triển khai `src/ml/` theo kiến trúc **`D-13` (Unified Cold-Start → Adaptive ML Lifecycle, tuân thủ BRD v2.9 §9.3C)**: Data Sufficiency Gate (`<24 tháng` / chưa có nhãn độc lập -> Cold-Start Empirical Seasonal Preset + Thẻ điểm Sức khỏe Dòng tiền HKD minh bạch, ≥24 tháng -> Adaptive Rolling-Origin Training + Baseline Gate); xử lý Bộ lọc Bất thường Sao kê Quá khứ (`Isolation Forest` nếu PO duyệt `O-11` hoặc `median/MAD` fallback), cắm vào `ml_signals` của `backend/` và kiểm định bất biến `P0`.
 
 ### Ngày 5 (`20/12/2026`): Tích hợp Frontend Team & UAT 4 Ca Demo
 - [ ] Review & merge PR `frontend/` của team qua `Frontend Scope Guard`.
@@ -76,7 +76,7 @@
 | 6 | `VINfinity_Sequence Diagram.png` | `.png` (`deliverables/`) | **Main Dev** | `20/12` | Chưa làm |
 | 7 | `VINfinity_API Specification.pdf` (+ `.yaml`) | `.pdf` / OpenAPI (`deliverables/`) | **Main Dev** | `20/12` | Chưa làm |
 | 8 | `VINfinity_Prompt Engineering.pdf` (khớp 100% code) | `.pdf` (`deliverables/`) | **Main Dev** | `21/12` | Chưa làm |
-| 9 | Source Code (GitHub Private + commit hash) | Repo GitHub | **Main Dev** | `22/12` | **Đang làm (Xong Ngày 2 `src/core/` + `backend/` `hybrid_live` — 23/23 pytest)** |
+| 9 | Source Code (GitHub Private + commit hash) | Repo GitHub | **Main Dev** | `22/12` | **Đang làm (Xong BRD v2.9/D04 alignment + D-13 + Tri-Agent Red-Team fixes — 30/30 pytest, batch 1.350 chuẩn 100%)** |
 | 10 | `README.md` (Setup + Testing 4 tình huống + Edge cases) | `README.md` | **Main Dev** | `22/12` | Đã có khung |
 | 11 | Video Demo (3–5 phút từ submitted commit hash) | `.mp4` | Cả nhóm (**Dev** demo) | `22/12` | Chưa làm |
 
@@ -93,3 +93,4 @@
 | `2026-12-17` | Đẩy repo lên GitHub Private | Commit khung API Contract + Frontend scaffold (`288ed99`, 16/16 pytest) và AI Flow docs/webinar (`ba4efea`); tạo Private repo `lak1782006-png/H4B_Vinfinity` & push `main` lên `origin/main`. | Cập nhật theo lệnh người dùng |
 | `2026-12-17` | Hoàn thành Ngày 2: Lõi `src/core/` (A) + nối `backend/` (C) | Triển khai `src/core/` (`params.py`, `data_loader.py`, `fallback_fixtures.py`, `cashflow.py`, `policy.py`, `governance.py`), nối `backend/` sang `hybrid_live`, bổ sung `tests/test_core_engine.py` (**50/50**, **684/684**, **23/23 pytest**, **0 lỗi ruff**, batch 1.350 hồ sơ 6,30s). | Cập nhật theo lệnh người dùng |
 | `2026-12-17` | Kích hoạt Kiro Pro (đóng `O-05`) & chốt luồng Tri-Agent `D-12` | Đăng nhập thành công Kiro Pro (`kiro-cli 3.10.0`, `KiroProfile-us-east-1`) và Codex CLI (`codex-cli 0.178.0`, `gpt-6.3-astra`); tạo `scripts/codex_bridge.ps1` + nâng cấp `scripts/kiro_bridge.ps1`, chốt điều phối Tri-Agent `D-12` (Antigravity + Codex `gpt-6.3-astra` + Kiro `claude-opus-5.5`/`sonnet-5.5`). | Cập nhật theo lệnh người dùng |
+| `2026-12-18` | Chốt `D-13`, đồng bộ Engine/API với BRD v2.9 / BF v3.2 / D04 & vá Tri-Agent Red-Team | Ghi nhận `D-13` (Cold-Start → Adaptive ML) + `O-11/O-12` vào `DECISIONS.md`/`PLAN.md`/`docs/ai_flow/*`; căn chỉnh `src/core/` (`R-02` half-up, `R-05` calendar, `R-11..R-19b`, 7 outcomes, `invoice_id`/`bill_id` What-If) và `backend/`/`cashcompassApi.ts` khớp 100% BRD v2.9; chạy Tri-Agent Red-Team Audit (`Codex gpt-6.3-astra` + `Kiro claude-opus-5.5`) và vá toàn bộ P0/P1 (SLA fail-closed + chặn backdate, chống lộ pre-approval, cổng R-19b pre-submit, `verify_numbers` phân lớp đơn vị, firewall duyệt vay, What-If ledger đồng bộ) (**50/50**, **684/684**, **30/30 pytest**, **0 lỗi ruff**, batch 1.350 hồ sơ **5,67s** khớp 100% `1025/130/120/50/25/r19b=20`). | Cập nhật theo lệnh người dùng |

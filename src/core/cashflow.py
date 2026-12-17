@@ -5,7 +5,8 @@ from __future__ import annotations
 import hashlib
 import math
 import statistics
-from datetime import date
+from datetime import date, timedelta
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 import numpy as np
@@ -18,7 +19,20 @@ from src.core.params import (
     REFERENCE_DATE_DEFAULT,
     SAFETY_BUFFER_DAYS,
     SAFETY_BUFFER_FLOOR_VND,
+    URGENT_DAYS_THRESHOLD,
 )
+
+
+def round_half_up_int(value: Decimal | float) -> int:
+    """Round a scalar to the nearest integer using standard half-up rounding."""
+    d = value if isinstance(value, Decimal) else Decimal(str(value))
+    return int(d.quantize(Decimal(1), rounding=ROUND_HALF_UP))
+
+
+def round_half_up_1000(value: Decimal | float) -> int:
+    """Round a VND amount to the nearest 1,000 VND using half-up rounding (R-02)."""
+    d = value if isinstance(value, Decimal) else Decimal(str(value))
+    return int((d / Decimal(1000)).quantize(Decimal(1), rounding=ROUND_HALF_UP) * Decimal(1000))
 
 
 def ceil_million(value: float) -> int:
@@ -30,8 +44,10 @@ def ceil_million(value: float) -> int:
 
 def compute_safety_buffer(opex_month_vnd: int) -> int:
     """Maintain 14 days of operating runway with a 30M VND floor (R-02)."""
-    raw = round((SAFETY_BUFFER_DAYS / DAYS_IN_MONTH) * opex_month_vnd / 1000) * 1000
-    return max(int(raw), SAFETY_BUFFER_FLOOR_VND)
+    raw = round_half_up_1000(
+        (Decimal(SAFETY_BUFFER_DAYS) / Decimal(DAYS_IN_MONTH)) * Decimal(opex_month_vnd)
+    )
+    return max(raw, SAFETY_BUFFER_FLOOR_VND)
 
 
 def _parse_iso_date(val: str | None) -> date | None:
@@ -153,8 +169,8 @@ def compute_cashflow_26w(
         ):
             lumpy_spike_weeks.append(tuan)
 
-        # Deterministic seasonal placeholder until Layer B (src/ml/) attaches live overlay
-        overlay = round(b * (0.94 if 5 <= tuan <= 8 else 1.0))
+        # Neutral baseline overlay (D-13 / BRD §9.3C: no fabricated 0.94 overlay onto B(k))
+        overlay = b
         cfar = cfar_series[idx]
         point = {
             "tuan": tuan,
@@ -172,40 +188,69 @@ def compute_cashflow_26w(
         points.append(point)
         week_map[tuan] = point
 
+    if not points:
+        raise ValueError("Thiếu dữ liệu dự báo dòng tiền 26 tuần hợp lệ (R-01/R-03).")
+
     min_bal_final = int(min_26w_bal or 0)
     min_13_final = int(min_13w_bal or 0)
     factual_deficit_26w = max(0, -min_bal_final)
     need_26w = ceil_million(max(0, safety_buffer - min_bal_final))
     need_13w = ceil_million(max(0, safety_buffer - min_13_final))
 
-    # Sustained recovery week: first week after all below-buffer weeks have cleared
+    # D04 UC-02 / Appendix D.1: Distinguish first-episode restoration, recurrence, and after-global-trough recovery
+    first_restoration_week: int | None = None
+    recurrence_flag = False
+    if first_below_buffer_week is not None:
+        first_restoration_week = next(
+            (
+                p["tuan"]
+                for p in points
+                if p["tuan"] > first_below_buffer_week and p["so_du_cuoi_vnd"] >= safety_buffer
+            ),
+            None,
+        )
+        if first_restoration_week is not None:
+            recurrence_flag = any(
+                p["tuan"] > first_restoration_week and p["so_du_cuoi_vnd"] < safety_buffer
+                for p in points
+            )
+
+    # After-global-trough recovery week: strictly after earliest global trough (min_26w_week) with B(k) >= S
     recovery_week: int | None = None
     if need_26w > 0 and points:
-        last_below = max((p["tuan"] for p in points if p["so_du_cuoi_vnd"] < safety_buffer), default=0)
-        if last_below < points[-1]["tuan"]:
-            recovery_week = last_below + 1
+        recovery_week = next(
+            (
+                p["tuan"]
+                for p in points
+                if p["tuan"] > min_26w_week and p["so_du_cuoi_vnd"] >= safety_buffer
+            ),
+            None,
+        )
 
     persistent_gap_flag = need_26w > 0 and recovery_week is None
 
-    # R-05: Need date alignment
+    # R-05: Need date alignment (assessment date inclusive through first below-buffer week end inclusive)
     need_date: str | None = None
+    need_date_from_critical_bill = False
     days_until_need_date: int | None = None
     explicit_critical_days: int | None = None
     ref_d = _parse_iso_date(reference_date) or date.fromisoformat(REFERENCE_DATE_DEFAULT)
     crit_d = _parse_iso_date(critical_payment_date)
     if crit_d is not None:
         explicit_critical_days = (crit_d - ref_d).days
+    critical_bill_within_4d = bool(
+        explicit_critical_days is not None and 0 <= explicit_critical_days <= URGENT_DAYS_THRESHOLD
+    )
 
     if need_26w > 0 and first_below_buffer_week is not None and first_below_buffer_week in week_map:
         w_row = week_map[first_below_buffer_week]
         w_start = _parse_iso_date(w_row["ngay_bat_dau"])
         w_end = _parse_iso_date(w_row["ngay_ket_thuc"])
-        if crit_d is not None and w_start is not None and w_end is not None and w_start <= crit_d <= w_end:
+        if crit_d is not None and w_end is not None and ref_d <= crit_d <= w_end:
             need_date = crit_d.isoformat()
+            need_date_from_critical_bill = True
         elif w_start is not None:
-            need_date = w_start.isoformat()
-        elif crit_d is not None:
-            need_date = crit_d.isoformat()
+            need_date = max(w_start, ref_d).isoformat()
 
         if need_date is not None:
             need_d = _parse_iso_date(need_date)
@@ -220,14 +265,18 @@ def compute_cashflow_26w(
         "min_13w_week": min_13w_week,
         "first_neg_week": first_neg_week,
         "first_below_buffer_week": first_below_buffer_week,
+        "first_restoration_week": first_restoration_week,
+        "recurrence_flag": recurrence_flag,
         "factual_deficit_26w_vnd": factual_deficit_26w,
         "need_with_buffer_26w_vnd": need_26w,
         "need_with_buffer_13w_vnd": need_13w,
         "recovery_week": recovery_week,
         "persistent_gap_flag": persistent_gap_flag,
         "need_date": need_date,
+        "need_date_from_critical_bill": need_date_from_critical_bill,
         "days_until_need_date": days_until_need_date,
         "explicit_critical_days": explicit_critical_days,
+        "critical_bill_within_4d": critical_bill_within_4d,
         "lumpy_spike_weeks": lumpy_spike_weeks,
         "points": points,
     }
@@ -239,7 +288,7 @@ def compute_working_capital_metrics(
     ap_rows: list[dict[str, Any]],
     bank_inflows_12m_vnd: int | None = None,
 ) -> dict[str, Any]:
-    """Compute DSO, DPO, DIO, CCC, cash runway, debt/revenue, and HKD DQ06 (R-23)."""
+    """Compute DSO, DPO, DIO (proxy disclosure), CCC, turnover (365/CCC), and HKD DQ06 (R-23)."""
     rev_12m = max(1, int(case.get("doanh_thu_12_thang_vnd", 0)))
     gm = float(case.get("loi_nhuan_gop_pct", 0.0))
     opex_month = max(1, int(case.get("chi_phi_van_hanh_thang_vnd", 0)))
@@ -254,14 +303,17 @@ def compute_working_capital_metrics(
         if case.get("loai_tsbd") == "hang_ton"
         else 0
     )
+    inventory_data_available = inv_vnd > 0
 
     dso_days = round((open_ar / rev_12m) * 365.0, 1)
     dpo_days = round((open_ap / cogs_12m) * 365.0, 1)
-    dio_days = round((inv_vnd / cogs_12m) * 365.0, 1) if inv_vnd > 0 else 0.0
-    ccc_days = round(dso_days + dio_days - dpo_days, 1)
+    dio_days: float | None = (
+        round((inv_vnd / cogs_12m) * 365.0, 1) if inventory_data_available else None
+    )
+    ccc_days = round(dso_days + (dio_days or 0.0) - dpo_days, 1)
 
-    net_wc = max(1, open_ar + inv_vnd - open_ap)
-    wc_turnover = round(rev_12m / net_wc, 2)
+    # BRD §9.1 / D04 UC-02: turnover = 365 / CCC when positive; unavailable when CCC <= 0
+    wc_turnover: float | None = round(365.0 / ccc_days, 2) if ccc_days > 0 else None
     cash_runway_months = round(cash / opex_month, 2)
     debt_to_revenue_ratio = round(debt / rev_12m, 2)
 
@@ -276,13 +328,26 @@ def compute_working_capital_metrics(
         "dso_days": dso_days,
         "dpo_days": dpo_days,
         "dio_days": dio_days,
+        "dio_is_proxy": inventory_data_available,
+        "inventory_data_available": inventory_data_available,
         "ccc_days": ccc_days,
+        "ccc_incomplete_inventory": not inventory_data_available,
         "wc_turnover": wc_turnover,
         "cash_runway_months": cash_runway_months,
         "debt_to_revenue_ratio": debt_to_revenue_ratio,
         "hkd_inflow_to_revenue_ratio": inflow_ratio,
         "dq06_passed": dq06_passed,
     }
+
+
+def _find_week_index_for_date(base_rows: list[dict[str, Any]], target_d: date) -> int | None:
+    target_iso = target_d.isoformat()
+    for idx, row in enumerate(base_rows):
+        w_start = str(row.get("ngay_bat_dau", ""))
+        w_end = str(row.get("ngay_ket_thuc", ""))
+        if w_start and w_end and w_start <= target_iso <= w_end:
+            return idx
+    return None
 
 
 def simulate_what_if_cashflow(
@@ -292,8 +357,15 @@ def simulate_what_if_cashflow(
     revenue_shock_pct: float = 0.0,
     supplier_extension_days: int = 0,
     owner_equity_vnd: int = 0,
+    invoice_id: str | None = None,
+    bill_id: str | None = None,
+    with_cfar: bool = True,
 ) -> dict[str, Any]:
-    """Re-run full deterministic B(k) + CFaR engine under What-If parameters."""
+    """Re-run full deterministic B(k) + CFaR engine under What-If parameters.
+
+    Supports both aggregate weekly shocks and targeted single-invoice AR delay (`invoice_id`)
+    or exact-calendar AP extension (`bill_id`) per BRD §9.4B/D and D04 UC-03 (AC-03-01, AC-03-04).
+    """
     case = bundle["case"]
     base_rows = bundle["weekly_rows"]
     n = len(base_rows)
@@ -301,26 +373,158 @@ def simulate_what_if_cashflow(
     base_in = [int(r["thu_ky_vong_vnd"]) for r in base_rows]
     base_out = [int(r["chi_ky_vong_vnd"]) for r in base_rows]
 
-    # 1. Revenue shock scaling
-    scale = max(0.0, 1.0 + revenue_shock_pct / 100.0)
-    scaled_in = [max(0, round(v * scale)) for v in base_in]
+    # 1. Revenue shock scaling (Decimal half-up R-02)
+    scale_dec = max(Decimal(0), Decimal(1) + Decimal(str(revenue_shock_pct)) / Decimal(100))
+    scaled_in = [max(0, round_half_up_int(Decimal(v) * scale_dec)) for v in base_in]
 
-    # 2. AR delay shift (shifts inflows forward by `ar_delay_weeks`)
+    # 2. AR delay shift: single named invoice vs aggregate weekly inflows
     d_in = max(0, int(ar_delay_weeks))
-    adj_in = [0 if i < d_in else scaled_in[i - d_in] for i in range(n)]
+    beyond_w26_inflows_vnd = 0
+    selector_warnings: list[str] = []
+    selector_error: str | None = None
+    adjusted_ar_rows = [dict(r) for r in bundle.get("ar_rows", [])]
+    adjusted_ap_rows = [dict(r) for r in bundle.get("ap_rows", [])]
 
-    # 3. Supplier extension (shifts outflows forward by days // 7 + fractional days)
+    if invoice_id is not None:
+        clean_inv = invoice_id.strip()
+        adj_in = list(scaled_in)
+        if not clean_inv:
+            selector_error = "Mã hóa đơn AR (invoice_id) không được để trống."
+        elif d_in <= 0:
+            selector_error = f"Cần chọn ar_delay_weeks > 0 khi chỉ định hóa đơn '{clean_inv}'."
+        else:
+            target_idx = next(
+                (
+                    idx
+                    for idx, r in enumerate(adjusted_ar_rows)
+                    if str(r.get("invoice_id")) == clean_inv
+                ),
+                None,
+            )
+            if target_idx is None:
+                selector_error = f"Không tìm thấy hóa đơn AR '{clean_inv}' trong danh mục mở."
+                selector_warnings.append(selector_error)
+            else:
+                target_ar = adjusted_ar_rows[target_idx]
+                ar_amt = int(target_ar.get("con_lai_vnd", 0))
+                ar_amt_eff = round_half_up_int(Decimal(ar_amt) * scale_dec)
+                ar_d = _parse_iso_date(str(target_ar.get("ngay_thu_du_kien", "")))
+                src_idx = _find_week_index_for_date(base_rows, ar_d) if ar_d else None
+                if ar_d is None or src_idx is None:
+                    selector_error = (
+                        f"Hóa đơn '{clean_inv}' có ngày dự kiến thu ngoài khung W1–W26."
+                    )
+                    selector_warnings.append(selector_error)
+                elif ar_amt_eff > 0:
+                    removable = min(adj_in[src_idx], ar_amt_eff)
+                    if removable < ar_amt_eff:
+                        selector_warnings.append(
+                            f"Dòng thu tuần nguồn nhỏ hơn giá trị hóa đơn '{clean_inv}'; chỉ dịch {removable:,} VND."
+                        )
+                    adj_in[src_idx] -= removable
+                    dst_idx = src_idx + d_in
+                    target_ar["ngay_thu_du_kien"] = (ar_d + timedelta(weeks=d_in)).isoformat()
+                    if dst_idx < n:
+                        adj_in[dst_idx] += removable
+                    else:
+                        beyond_w26_inflows_vnd += removable
+    elif d_in > 0:
+        adj_in = [0 if i < d_in else scaled_in[i - d_in] for i in range(n)]
+        beyond_w26_inflows_vnd = sum(scaled_in[max(0, n - d_in) :])
+    else:
+        adj_in = scaled_in
+
+    # 3. Supplier extension: exact calendar-date move on named AP bill vs aggregate weekly shift
     ext_days = max(0, int(supplier_extension_days))
-    full_w = ext_days // 7
-    frac = (ext_days % 7) / 7.0
-    adj_out = [0] * n
-    for i, val in enumerate(base_out):
-        dst = i + full_w
-        if dst < n:
-            stay = round(val * (1.0 - frac))
-            adj_out[dst] += stay
-            if dst + 1 < n:
-                adj_out[dst + 1] += val - stay
+    beyond_w26_liabilities: list[dict[str, Any]] = []
+    effective_critical_date = str(case.get("ngay_chi_trong_yeu") or "")
+
+    if bill_id is not None:
+        clean_bill = bill_id.strip()
+        adj_out = list(base_out)
+        if not clean_bill:
+            selector_error = selector_error or "Mã hóa đơn NCC (bill_id) không được để trống."
+        elif ext_days <= 0:
+            selector_error = (
+                selector_error
+                or f"Cần chọn supplier_extension_days > 0 khi chỉ định hóa đơn NCC '{clean_bill}'."
+            )
+        else:
+            target_idx = next(
+                (
+                    idx
+                    for idx, r in enumerate(adjusted_ap_rows)
+                    if str(r.get("bill_id")) == clean_bill
+                ),
+                None,
+            )
+            if target_idx is None:
+                selector_error = (
+                    selector_error or f"Không tìm thấy hóa đơn NCC '{clean_bill}' trong danh mục mở."
+                )
+                selector_warnings.append(selector_error)
+            else:
+                target_ap = adjusted_ap_rows[target_idx]
+                ap_amt = int(target_ap.get("con_lai_vnd", 0))
+                orig_d = _parse_iso_date(str(target_ap.get("han_thanh_toan", "")))
+                src_idx = _find_week_index_for_date(base_rows, orig_d) if orig_d else None
+                if orig_d is None or src_idx is None:
+                    selector_error = (
+                        selector_error
+                        or f"Hóa đơn NCC '{clean_bill}' có hạn thanh toán ngoài khung W1–W26."
+                    )
+                    selector_warnings.append(selector_error)
+                elif ap_amt > 0:
+                    removable = min(adj_out[src_idx], ap_amt)
+                    if removable < ap_amt:
+                        selector_warnings.append(
+                            f"Dòng chi tuần nguồn nhỏ hơn hóa đơn '{clean_bill}'; chỉ dời {removable:,} VND."
+                        )
+                    adj_out[src_idx] -= removable
+                    new_d = orig_d + timedelta(days=ext_days)
+                    target_ap["han_thanh_toan"] = new_d.isoformat()
+                    dst_idx = _find_week_index_for_date(base_rows, new_d)
+                    if dst_idx is not None:
+                        adj_out[dst_idx] += removable
+                    else:
+                        beyond_w26_liabilities.append(
+                            {
+                                "bill_id": clean_bill,
+                                "amount_vnd": removable,
+                                "original_due_date": orig_d.isoformat(),
+                                "revised_due_date": new_d.isoformat(),
+                            }
+                        )
+                    other_same_day_bill = any(
+                        idx != target_idx
+                        and str(r.get("han_thanh_toan", "")) == orig_d.isoformat()
+                        and int(r.get("con_lai_vnd", 0)) >= ap_amt
+                        for idx, r in enumerate(adjusted_ap_rows)
+                    )
+                    if effective_critical_date == orig_d.isoformat() and not other_same_day_bill:
+                        effective_critical_date = new_d.isoformat() if dst_idx is not None else ""
+    elif ext_days > 0:
+        full_w = ext_days // 7
+        frac_dec = Decimal(ext_days % 7) / Decimal(7)
+        adj_out = [0] * n
+        for i, val in enumerate(base_out):
+            dst = i + full_w
+            if dst < n:
+                stay = round_half_up_int(Decimal(val) * (Decimal(1) - frac_dec))
+                adj_out[dst] += stay
+                if dst + 1 < n:
+                    adj_out[dst + 1] += val - stay
+                elif val - stay > 0:
+                    beyond_w26_liabilities.append(
+                        {"bill_id": "AGGREGATE_OUTFLOW", "amount_vnd": val - stay}
+                    )
+            elif val > 0:
+                beyond_w26_liabilities.append({"bill_id": "AGGREGATE_OUTFLOW", "amount_vnd": val})
+        selector_warnings.append(
+            "Gia hạn NCC tổng hợp dịch chuyển toàn bộ dòng chi kỳ vọng (kể cả lương/thuê)."
+        )
+    else:
+        adj_out = base_out
 
     adj_rows: list[dict[str, Any]] = []
     for i, r in enumerate(base_rows):
@@ -335,12 +539,20 @@ def simulate_what_if_cashflow(
         )
 
     adj_opening = int(case["tien_kha_dung_vnd"]) + max(0, int(owner_equity_vnd))
-    return compute_cashflow_26w(
+    res = compute_cashflow_26w(
         opening_balance_vnd=adj_opening,
         weekly_rows=adj_rows,
         opex_month_vnd=int(case["chi_phi_van_hanh_thang_vnd"]),
         sme_id=str(case["sme_id"]),
         reference_date=str(case.get("reference_date") or REFERENCE_DATE_DEFAULT),
-        critical_payment_date=str(case.get("ngay_chi_trong_yeu") or ""),
-        with_cfar=True,
+        critical_payment_date=effective_critical_date,
+        with_cfar=with_cfar,
     )
+    res["beyond_w26_inflows_vnd"] = beyond_w26_inflows_vnd
+    res["beyond_w26_liabilities"] = beyond_w26_liabilities
+    res["selector_warnings"] = selector_warnings
+    res["selector_error"] = selector_error
+    res["adjusted_ar_rows"] = adjusted_ar_rows
+    res["adjusted_ap_rows"] = adjusted_ap_rows
+    res["effective_critical_date"] = effective_critical_date
+    return res

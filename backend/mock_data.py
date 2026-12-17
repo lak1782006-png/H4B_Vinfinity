@@ -13,18 +13,13 @@ from pathlib import Path
 from typing import Any
 
 from backend.schemas import (
-    AltCreditRiskSignal,
-    AnomalySignal,
     BlendedFacilityPlan,
     ChecklistItem,
     DecisionPackage,
     GapMetrics,
     LegalCitation,
-    MLSignals,
     ProductOption,
     RecommendationTypeEnum,
-    SeasonalOverlaySignal,
-    ShapFactor,
     WeeklyCashflowPoint,
 )
 
@@ -129,43 +124,6 @@ DEMO_CASE_SPECS: dict[str, dict[str, Any]] = {
         ),
         "disbursement_days": 5,
         "days_until_need_date": 22,
-        "ml_signals": MLSignals(
-            model_status="contract_mock",
-            seasonal_overlay=SeasonalOverlaySignal(
-                hidden_gap_detected=True,
-                hidden_gap_weeks=[5, 6, 7],
-                peak_to_trough_drop_pct=-14.8,
-                summary_vi=(
-                    "Lớp phủ mùa vụ ML phát hiện áp lực nhập hàng sau đỉnh T12 kéo dài sang tuần 5–7."
-                ),
-            ),
-            alt_credit_risk=AltCreditRiskSignal(
-                risk_score=0.18,
-                risk_tier="LOW",
-                priority_rank_pct=86.0,
-                uses_cic_or_bctc=False,
-                top_shap_factors=[
-                    ShapFactor(
-                        feature="gross_margin_buffer",
-                        label_vi="Biên lợi nhuận gộp 22,82% vượt xa chi phí vận hành 14,8%",
-                        impact=-0.14,
-                        direction="reduces_risk",
-                    ),
-                    ShapFactor(
-                        feature="cash_runway_months",
-                        label_vi="Dòng tiền thu FMCG quay vòng nhanh (hồi phục tuần 9)",
-                        impact=-0.09,
-                        direction="reduces_risk",
-                    ),
-                ],
-            ),
-            anomaly_detector=AnomalySignal(
-                is_anomaly=False,
-                anomaly_score=0.08,
-                flags=[],
-                summary_vi="Không phát hiện bất thường dòng tiền hay rút vốn chủ.",
-            ),
-        ),
         "decision": DecisionPackage(
             recommendation_type=RecommendationTypeEnum.FINANCE,
             headline_vi="Đề xuất tài trợ 5,306 tỷ VND (kèm thẻ VPBank Alternative đứng #2)",
@@ -276,41 +234,6 @@ DEMO_CASE_SPECS: dict[str, dict[str, Any]] = {
         ),
         "disbursement_days": 4,
         "days_until_need_date": 16,
-        "ml_signals": MLSignals(
-            model_status="contract_mock",
-            seasonal_overlay=SeasonalOverlaySignal(
-                hidden_gap_detected=True,
-                hidden_gap_weeks=[3, 4, 5],
-                peak_to_trough_drop_pct=-12.4,
-                summary_vi="Cảnh báo rủi ro kéo dài thời gian thu công nợ từ chuỗi đối tác cơ khí.",
-            ),
-            alt_credit_risk=AltCreditRiskSignal(
-                risk_score=0.46,
-                risk_tier="MEDIUM",
-                priority_rank_pct=58.0,
-                uses_cic_or_bctc=False,
-                top_shap_factors=[
-                    ShapFactor(
-                        feature="ar_overdue_ratio",
-                        label_vi="Công nợ quá hạn 5,129 tỷ gây căng thẳng thanh khoản ngắn hạn",
-                        impact=0.22,
-                        direction="increases_risk",
-                    ),
-                    ShapFactor(
-                        feature="confirmed_receivables",
-                        label_vi="Công nợ xác nhận 5,519 tỷ đủ làm tài sản bao thanh toán",
-                        impact=-0.16,
-                        direction="reduces_risk",
-                    ),
-                ],
-            ),
-            anomaly_detector=AnomalySignal(
-                is_anomaly=False,
-                anomaly_score=0.29,
-                flags=["AR_CONCENTRATION_HIGH"],
-                summary_vi="Công nợ phải thu tập trung cao nhưng khớp chu kỳ sản xuất cơ khí.",
-            ),
-        ),
         "decision": DecisionPackage(
             recommendation_type=RecommendationTypeEnum.FINANCE,
             headline_vi="Tài trợ 4,035 tỷ VND qua Bao thanh toán Khoản phải thu VPBank",
@@ -413,41 +336,6 @@ DEMO_CASE_SPECS: dict[str, dict[str, Any]] = {
         ),
         "disbursement_days": 5,
         "days_until_need_date": None,
-        "ml_signals": MLSignals(
-            model_status="contract_mock",
-            seasonal_overlay=SeasonalOverlaySignal(
-                hidden_gap_detected=True,
-                hidden_gap_weeks=list(range(4, 27)),
-                peak_to_trough_drop_pct=-18.2,
-                summary_vi="Số dư âm tăng dần đều tới tuần 26 (-3,077 tỷ), không có điểm hồi phục.",
-            ),
-            alt_credit_risk=AltCreditRiskSignal(
-                risk_score=0.84,
-                risk_tier="HIGH",
-                priority_rank_pct=9.0,
-                uses_cic_or_bctc=False,
-                top_shap_factors=[
-                    ShapFactor(
-                        feature="operating_margin_gap",
-                        label_vi="Biên gộp 15,24% < Chi phí vận hành 25,14% (âm 9,90 điểm %)",
-                        impact=0.41,
-                        direction="increases_risk",
-                    ),
-                    ShapFactor(
-                        feature="persistent_negative_slope",
-                        label_vi="Dòng tiền âm lũy tiến suốt 23 tuần không tự trả được nợ",
-                        impact=0.27,
-                        direction="increases_risk",
-                    ),
-                ],
-            ),
-            anomaly_detector=AnomalySignal(
-                is_anomaly=True,
-                anomaly_score=0.79,
-                flags=["STRUCTURAL_OPERATING_LOSS", "PERSISTENT_DEFICIT_W26"],
-                summary_vi="Bất thường lỗ cấu trúc R-19: vay thêm sẽ làm tăng gánh nặng lãi vay.",
-            ),
-        ),
         "decision": DecisionPackage(
             recommendation_type=RecommendationTypeEnum.DO_NOT_BORROW_STRUCTURAL,
             headline_vi="Khuyến nghị KHÔNG VAY — Lỗ cấu trúc vận hành (R-19)",
@@ -508,41 +396,6 @@ DEMO_CASE_SPECS: dict[str, dict[str, Any]] = {
         ),
         "disbursement_days": 3,
         "days_until_need_date": 2,
-        "ml_signals": MLSignals(
-            model_status="contract_mock",
-            seasonal_overlay=SeasonalOverlaySignal(
-                hidden_gap_detected=False,
-                hidden_gap_weeks=[],
-                peak_to_trough_drop_pct=-6.5,
-                summary_vi="Thiếu hụt tập trung ngay tuần 1 do lịch chi 05/12, phục hồi nhanh từ tuần 4.",
-            ),
-            alt_credit_risk=AltCreditRiskSignal(
-                risk_score=0.22,
-                risk_tier="LOW",
-                priority_rank_pct=81.0,
-                uses_cic_or_bctc=False,
-                top_shap_factors=[
-                    ShapFactor(
-                        feature="gross_margin_buffer",
-                        label_vi="Biên lợi nhuận dịch vụ B2B rất cao (52,19% vs OpEx 22,72%)",
-                        impact=-0.19,
-                        direction="reduces_risk",
-                    ),
-                    ShapFactor(
-                        feature="einvoice_history_months",
-                        label_vi="Có hóa đơn điện tử đều 30 tháng hoạt động",
-                        impact=-0.11,
-                        direction="reduces_risk",
-                    ),
-                ],
-            ),
-            anomaly_detector=AnomalySignal(
-                is_anomaly=False,
-                anomaly_score=0.11,
-                flags=["SLA_URGENT_2_DAYS"],
-                summary_vi="Cảnh báo tiến độ: ngày chi trọng yếu 2026-12-05 chỉ còn 2 ngày (cần xác nhận SLA).",
-            ),
-        ),
         "decision": DecisionPackage(
             recommendation_type=RecommendationTypeEnum.FINANCE,
             headline_vi="Tài trợ nhanh 368 triệu VND qua Gói VPBank Hộ kinh doanh (P-VPB-HKD)",
@@ -636,7 +489,7 @@ def _synthesize_26w_curve(spec: dict[str, Any]) -> list[WeeklyCashflowPoint]:
         chi = max(0, thu - net)
         if thu - chi != net:
             thu = chi + net
-        overlay = int(target_bal * (0.94 if 5 <= w <= 8 else 1.0))
+        overlay = target_bal
         spread = max(15_000_000, abs(target_bal) // 10)
         points.append(
             WeeklyCashflowPoint(
@@ -677,7 +530,7 @@ def load_26w_cashflow(sme_id: str) -> list[WeeklyCashflowPoint]:
             if len(rows) == 26:
                 points: list[WeeklyCashflowPoint] = []
                 for tuan, thu, chi, bal in rows:
-                    overlay = int(bal * (0.94 if 5 <= tuan <= 8 else 1.0))
+                    overlay = bal
                     spread = max(15_000_000, abs(bal) // 10)
                     points.append(
                         WeeklyCashflowPoint(

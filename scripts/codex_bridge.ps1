@@ -121,23 +121,33 @@ Write-Host "[DISPATCH] CLI=Codex CLI | Model=$Model (effort=$Effort) | Sandbox=$
 
 Push-Location $WorkingDir
 try {
+    $prevPref = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     $prevEncoding = [Console]::InputEncoding
+    $prevOutEncoding = [Console]::OutputEncoding
+    $prevPsOutEncoding = $OutputEncoding
     [Console]::InputEncoding = [System.Text.Encoding]::UTF8
+    [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+    $OutputEncoding = [System.Text.Encoding]::UTF8
     try {
-        $output = $promptText | & $bin exec `
+        $promptText | & $bin exec `
             -m $Model `
             -c "model_reasoning_effort=$Effort" `
+            -c 'approval_policy="never"' `
             -s $effectiveSandbox `
             -C $WorkingDir `
+            --ignore-user-config `
             --ephemeral `
             -o $lastMsgFile `
-            - 2>&1
+            - 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $logFile
+        $code = $LASTEXITCODE
     } finally {
         [Console]::InputEncoding = $prevEncoding
+        [Console]::OutputEncoding = $prevOutEncoding
+        $OutputEncoding = $prevPsOutEncoding
+        $ErrorActionPreference = $prevPref
     }
 
-    $output | Tee-Object -FilePath $logFile
-    $code = $LASTEXITCODE
     if (Test-Path $lastMsgFile) {
         Write-Host "[LAST_MESSAGE_SAVED] $lastMsgFile"
     }

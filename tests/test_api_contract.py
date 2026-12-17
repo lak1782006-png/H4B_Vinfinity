@@ -27,7 +27,14 @@ def test_health_and_cases_list_all_four_demo_cases() -> None:
     body = c.json()
     assert body["total"] == 4
     ids = [item["sme_id"] for item in body["cases"]]
-    assert ids == ["SME0009", "SME1091", "SME0007", "SME1338"]
+    # UC-01 urgency sort: SME1338 (2d) -> SME0007 (7d/W2) -> SME1091 (16d) -> SME0009 (22d)
+    assert ids == ["SME1338", "SME0007", "SME1091", "SME0009"]
+    # Portfolio masking hides raw legal company names by default
+    assert "Việt An Đồng Bằng" not in body["cases"][-1]["display_name"]
+
+    rm_data = client.get("/api/v1/cases/SME0009/analyze", params={"role": "rm"}).json()
+    assert rm_data["ml_signals"]["model_status"] == "cold_start_baseline"
+    assert rm_data["ml_signals"]["alt_credit_risk"]["top_shap_factors"] == []
 
 
 def test_analyze_includes_layers_a_b_c_and_pre_approval_firewall() -> None:
@@ -79,10 +86,17 @@ def test_b2_consent_maker_checker_re_masking_and_locks() -> None:
     )
     assert bad_nar.status_code == 422
 
+    # Narrative with hallucinated figure rejected (AC-08-04a Server-Side Numeric Verification)
+    hallucinated_nar = client.post(
+        "/api/v1/cases/SME1338/review/submit",
+        json={"maker_id": "rm_01", "narrative": "Đề xuất xem xét gói P-VPB-OD-HDDT 999 triệu VND."},
+    )
+    assert hallucinated_nar.status_code == 422
+
     # Valid submit
     sub = client.post(
         "/api/v1/cases/SME1338/review/submit",
-        json={"maker_id": "rm_01", "narrative": "Đề xuất xem xét gói P-VPB-HKD 368 triệu VND."},
+        json={"maker_id": "rm_01", "narrative": "Đề xuất xem xét gói P-VPB-OD-HDDT 368 triệu VND."},
     )
     assert sub.status_code == 200
     fp = sub.json()["governance"]["frozen_fingerprint_sha256"]
@@ -91,7 +105,7 @@ def test_b2_consent_maker_checker_re_masking_and_locks() -> None:
     # Maker == Checker blocked (HTTP 403)
     same_actor = client.post(
         "/api/v1/cases/SME1338/review/decide",
-        json={"checker_id": "rm_01", "action": "APPROVE", "override_sla_confirmed": True},
+        json={"checker_id": "rm_01", "action": "APPROVE"},
     )
     assert same_actor.status_code == 403
 
@@ -101,26 +115,38 @@ def test_b2_consent_maker_checker_re_masking_and_locks() -> None:
         json={
             "checker_id": "checker_02",
             "action": "APPROVE",
-            "override_sla_confirmed": True,
             "expected_fingerprint_sha256": "deadbeef",
         },
     )
     assert stale_fp.status_code == 409
 
-    # SME1338 SLA lock (3 days > 2 days until 2026-12-05) without confirmation -> HTTP 409
-    sla_block = client.post(
+    # AC-08-01b: REJECT without comment blocked with HTTP 409
+    blank_reject = client.post(
         "/api/v1/cases/SME1338/review/decide",
-        json={"checker_id": "checker_02", "action": "APPROVE", "override_sla_confirmed": False},
+        json={"checker_id": "checker_02", "action": "REJECT", "comment": "   "},
     )
-    assert sla_block.status_code == 409
+    assert blank_reject.status_code == 409
 
-    # Valid approval unlocks SME report
+    # AC-08-03: Late review_date=2026-12-04 (+2d = Dec 6 > Dec 5) blocked unconditionally (no override bypass)
+    late_sla = client.post(
+        "/api/v1/cases/SME1338/review/decide",
+        json={
+            "checker_id": "checker_02",
+            "action": "APPROVE",
+            "review_date": "2026-12-04",
+            "override_sla_confirmed": True,
+            "expected_fingerprint_sha256": fp,
+        },
+    )
+    assert late_sla.status_code == 409
+
+    # AC-08-03: On-time review_date=2026-12-03 (+2d = Dec 5 == Dec 5) PASSES and unlocks SME report
     approve = client.post(
         "/api/v1/cases/SME1338/review/decide",
         json={
             "checker_id": "checker_02",
             "action": "APPROVE",
-            "override_sla_confirmed": True,
+            "review_date": "2026-12-03",
             "expected_fingerprint_sha256": fp,
         },
     )
@@ -128,13 +154,23 @@ def test_b2_consent_maker_checker_re_masking_and_locks() -> None:
     assert approve.json()["governance"]["advice_visible"] is True
     assert client.get("/api/v1/cases/SME1338/report", params={"role": "sme"}).status_code == 200
 
-    # Right-to-Withdraw immediately triggers Monotonic Re-Masking
+    # Right-to-Withdraw immediately triggers Monotonic Re-Masking and bumps authority_generation
     withdraw = client.post(
         "/api/v1/cases/SME1338/consent",
         json={"consent_type": "customer_data", "granted": False, "actor_id": "sme_1338"},
     )
     assert withdraw.status_code == 200
     assert withdraw.json()["governance"]["advice_visible"] is False
+    assert withdraw.json()["governance"]["authority_generation"] >= 2
+    assert client.get("/api/v1/cases/SME1338/report", params={"role": "sme"}).status_code == 403
+
+    # AC-08-05 / UC-11: Regrant alone MUST NOT revive prior approval
+    regrant = client.post(
+        "/api/v1/cases/SME1338/consent",
+        json={"consent_type": "customer_data", "granted": True, "actor_id": "sme_1338"},
+    )
+    assert regrant.status_code == 200
+    assert regrant.json()["governance"]["advice_visible"] is False
     assert client.get("/api/v1/cases/SME1338/report", params={"role": "sme"}).status_code == 403
 
 
@@ -207,6 +243,7 @@ def test_b3_what_if_scenario_pinning_and_call_note_pii_masking() -> None:
             "maker_id": "rm_01",
             "scenario_id": scenario_id,
             "narrative": "Đóng băng kịch bản What-If +2 tuần với nhu cầu 8,001 tỷ VND.",
+            "r19b_a01_verified": True,
         },
     )
     assert sub.status_code == 200
@@ -305,10 +342,13 @@ def test_webinar_sme_raroc_pricing_firewall_and_missing_data_disclosure() -> Non
     sme_analyze = client.get("/api/v1/cases/SME0009/analyze", params={"role": "sme"}).json()
     sme_report = client.get("/api/v1/cases/SME0009/report", params={"role": "sme"}).json()
 
-    # RM sees internal RAROC break-even rate; SME never sees it (Analyze + Report)
+    # RM sees internal RAROC break-even rate; SME never sees it (Analyze + Report, incl. notes)
     assert rm_analyze["decision"]["vpbank_alternative"]["break_even_rate_pct"] == 9.77
     assert sme_analyze["decision"]["vpbank_alternative"]["break_even_rate_pct"] is None
     assert sme_report["decision"]["vpbank_alternative"]["break_even_rate_pct"] is None
+    assert "9.77" not in sme_analyze["decision"]["vpbank_alternative"]["notes"]
+    assert "9,77" not in sme_analyze["decision"]["vpbank_alternative"]["notes"]
+    assert "hòa vốn" not in sme_report["decision"]["vpbank_alternative"]["notes"].lower()
 
     # SoR missing-data disclosure & Red Line #3 non-accusatory anomaly disclaimer
     assert len(sme_analyze["missing_data_notices"]) >= 1
@@ -397,3 +437,104 @@ def test_webinar_nfr_idempotency_request_headers_and_rate_limit(
     assert limited.status_code == 429
     assert "X-Request-ID" in limited.headers
     assert "X-Process-Time-Ms" in limited.headers
+
+
+def test_audit_p0_pinned_scenario_casefold_maker_idor_and_ghost_guard() -> None:
+    # Unconditional IDOR: X-Actor-SME-ID mismatch blocked even when ?role=rm
+    idor_rm = client.get(
+        "/api/v1/cases/SME0009/analyze",
+        params={"role": "rm"},
+        headers={"X-Actor-SME-ID": "SME0007"},
+    )
+    assert idor_rm.status_code == 403
+
+    # Simulate SME1091 +2w AR delay (8,001,000,000, need_date=2026-12-03, PARTIAL_PLUS_OWNER) -> SLA lock 409
+    scn_2w = client.post("/api/v1/cases/SME1091/what-if", json={"ar_delay_weeks": 2}).json()
+    assert scn_2w["adjusted_need_vnd"] == 8_001_000_000
+    assert scn_2w["adjusted_need_date"] == "2026-12-03"
+    assert scn_2w["adjusted_recommendation"] == "PARTIAL_PLUS_OWNER"
+
+    # Pin SME0009 Seasonal Preset (-14.8% -> 7,784,000,000, need_date=2026-12-25) vs -5% -> verify pinned scenario & ghost guard
+    scn_s1 = client.post(
+        "/api/v1/cases/SME0009/what-if",
+        json={"revenue_shock_pct": -14.8, "note": "Kịch bản mùa vụ ngành FMCG -14,8%"},
+    ).json()
+    scn_s2 = client.post(
+        "/api/v1/cases/SME0009/what-if",
+        json={"revenue_shock_pct": -5.0, "note": "Kịch bản nhẹ -5%"},
+    ).json()
+    sid_s1 = scn_s1["scenario_id"]
+    sid_s2 = scn_s2["scenario_id"]
+    expected_s1_need = scn_s1["adjusted_need_vnd"]
+    expected_s1_rec = scn_s1["adjusted_recommendation"]
+
+    for ctype in ("customer_data", "cic_app_c1"):
+        assert (
+            client.post(
+                "/api/v1/cases/SME0009/consent",
+                json={"consent_type": ctype, "granted": True, "actor_id": "sme_0009"},
+            ).status_code
+            == 200
+        )
+
+    sub = client.post(
+        "/api/v1/cases/SME0009/review/submit",
+        json={
+            "maker_id": "rm_01",
+            "scenario_id": sid_s1,
+            "narrative": f"Đóng băng kịch bản mùa vụ với nhu cầu {expected_s1_need:,} VND.",
+            "r19b_a01_verified": True,
+        },
+    )
+    assert sub.status_code == 200
+    fp_s1 = sub.json()["governance"]["frozen_fingerprint_sha256"]
+
+    # Case/whitespace variation of same Maker blocked with HTTP 403
+    bad_checker = client.post(
+        "/api/v1/cases/SME0009/review/decide",
+        json={
+            "checker_id": " RM_01 ",
+            "action": "APPROVE",
+            "expected_fingerprint_sha256": fp_s1,
+            "r19b_a01_verified": True,
+        },
+    )
+    assert bad_checker.status_code == 403
+
+    # Valid Checker approves with PII in comment (must be masked in audit)
+    ok_dec = client.post(
+        "/api/v1/cases/SME0009/review/decide",
+        json={
+            "checker_id": "checker_02",
+            "action": "APPROVE",
+            "expected_fingerprint_sha256": fp_s1,
+            "r19b_a01_verified": True,
+            "comment": "Đã đối chiếu với khách hàng SĐT 0912 345 678.",
+        },
+    )
+    assert ok_dec.status_code == 200
+
+    # Pinned scenario actually drives /analyze and /report output
+    sme_an = client.get("/api/v1/cases/SME0009/analyze", params={"role": "sme"}).json()
+    sme_rep = client.get("/api/v1/cases/SME0009/report", params={"role": "sme"}).json()
+    assert sme_an["gap_metrics"]["need_with_buffer_26w_vnd"] == expected_s1_need
+    assert sme_an["decision"]["recommendation_type"] == expected_s1_rec
+    assert sme_rep["gap_metrics"]["need_with_buffer_26w_vnd"] == expected_s1_need
+    assert sme_rep["decision"]["recommendation_type"] == expected_s1_rec
+
+    # Ghost approval guard: unapproved ?scenario_id=sid_s2 hides SME advice immediately
+    ghost_an = client.get(
+        "/api/v1/cases/SME0009/analyze",
+        params={"role": "sme", "scenario_id": sid_s2},
+    ).json()
+    assert ghost_an["governance"]["fingerprint_matches"] is False
+    assert ghost_an["governance"]["advice_visible"] is False
+    assert ghost_an["decision"] is None
+
+    # Audit log masks PII in checker comment and records fingerprint
+    audit = client.get("/api/v1/cases/SME0009/audit").json()
+    assert audit["chain_valid"] is True
+    approve_entry = [e for e in audit["entries"] if e["action"] == "REVIEW_APPROVE"][-1]
+    assert "0912 345 678" not in approve_entry["payload_summary"]["comment"]
+    assert "[MASKED_PHONE]" in approve_entry["payload_summary"]["comment"]
+    assert approve_entry["payload_summary"]["frozen_fingerprint_sha256"] == fp_s1

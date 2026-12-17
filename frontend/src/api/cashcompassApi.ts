@@ -7,11 +7,13 @@ export type Role = "rm" | "sme" | "credit_checker";
 export type Persona = "hkd_owner" | "credit_reviewer";
 export type ConsentType = "customer_data" | "cic_app_c1" | "cic_legal_c2";
 export type RecommendationType =
+  | "NO_NEED"
+  | "NON_CREDIT"
   | "FINANCE"
   | "USE_EXISTING_LIMIT"
   | "PARTIAL_PLUS_OWNER"
-  | "DO_NOT_BORROW_STRUCTURAL"
-  | "CONDITIONAL_TERM_OUT_CHECK";
+  | "NOT_ELIGIBLE"
+  | "DO_NOT_BORROW_STRUCTURAL";
 export type ReviewStatus =
   | "DRAFT"
   | "PENDING_REVIEW"
@@ -37,6 +39,8 @@ export interface CaseListItem {
   is_demo_case: boolean;
   demo_label: string;
   need_with_buffer_26w_vnd: number;
+  days_until_need_date?: number | null;
+  recommendation_type?: RecommendationType | null;
   review_status: ReviewStatus;
   advice_visible: boolean;
 }
@@ -81,10 +85,14 @@ export interface GapMetrics {
   min_26w_week: number;
   first_neg_week: number | null;
   first_below_buffer_week: number | null;
+  first_restoration_week: number | null;
+  recurrence_flag: boolean;
   factual_deficit_26w_vnd: number;
   need_with_buffer_26w_vnd: number;
   recovery_week: number | null;
   persistent_gap_flag: boolean;
+  need_date: string | null;
+  days_until_need_date: number | null;
 }
 
 export interface ShapFactor {
@@ -95,25 +103,32 @@ export interface ShapFactor {
 }
 
 export interface MLSignals {
-  model_status: "contract_mock" | "trained_local_joblib";
+  model_status: "cold_start_baseline" | "contract_mock" | "trained_local_joblib" | "not_deployed";
+  lifecycle_mode?: "cold_start" | "adaptive_ml";
+  gate_reason_vi?: string;
   seasonal_overlay: {
+    status: "not_deployed" | "cold_start" | "adaptive";
     hidden_gap_detected: boolean;
     hidden_gap_weeks: number[];
     peak_to_trough_drop_pct: number;
     summary_vi: string;
   };
   alt_credit_risk: {
+    status: "not_deployed" | "cold_start" | "adaptive";
     risk_score: number;
     risk_tier: "LOW" | "MEDIUM" | "HIGH";
-    priority_rank_pct: number;
+    cashflow_health_score: number | null;
+    priority_rank_pct: number | null;
     uses_cic_or_bctc: boolean;
     top_shap_factors: ShapFactor[];
   };
   anomaly_detector: {
-    is_anomaly: boolean;
-    anomaly_score: number;
+    status: "not_deployed" | "cold_start" | "adaptive";
+    is_anomaly: boolean | null;
+    anomaly_score: number | null;
     flags: string[];
     summary_vi: string;
+    non_accusatory_disclaimer_vi?: string;
   };
 }
 
@@ -166,6 +181,7 @@ export interface GovernanceState {
   advice_visible: boolean;
   review_status: ReviewStatus;
   revision: number;
+  authority_generation: number;
   input_fingerprint_sha256: string;
   frozen_fingerprint_sha256: string | null;
   pinned_scenario_id: string | null;
@@ -186,6 +202,7 @@ export interface AnalyzeResponse {
   gap_metrics: GapMetrics;
   ml_signals: MLSignals;
   decision: DecisionPackage | null;
+  missing_data_notices: string[];
   trace: Record<string, unknown>;
   governance: GovernanceState;
 }
@@ -195,6 +212,8 @@ export interface WhatIfRequest {
   revenue_shock_pct?: number;
   supplier_extension_days?: number;
   owner_equity_vnd?: number;
+  invoice_id?: string | null;
+  bill_id?: string | null;
   note?: string;
 }
 
@@ -205,6 +224,10 @@ export interface WhatIfResponse {
   adjustments: Required<WhatIfRequest>;
   base_need_vnd: number;
   adjusted_need_vnd: number;
+  adjusted_need_date?: string | null;
+  beyond_w26_inflows_vnd?: number;
+  beyond_w26_liabilities?: Array<Record<string, unknown>>;
+  selector_warnings?: string[];
   base_recommendation: RecommendationType;
   adjusted_recommendation: RecommendationType;
   cashflow_26w: WeeklyCashflowPoint[];
@@ -247,6 +270,9 @@ export interface ChatResponse {
     hypothetical_quarantined: boolean;
     numbers_verified: boolean;
     pre_approval_firewall_applied: boolean;
+    cross_tenant_blocked: boolean;
+    missing_data_disclosed: boolean;
+    unanswered_logged: boolean;
     provider_used: string;
   };
   used_tools: string[];
@@ -291,14 +317,45 @@ const API_BASE =
   (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
   "http://localhost:8000";
 
+export interface ApiRequestOptions {
+  actorSmeId?: string;
+  idempotencyKey?: string;
+}
+
+function buildHeaders(opts?: ApiRequestOptions): Record<string, string> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (opts?.actorSmeId) headers["X-Actor-SME-ID"] = opts.actorSmeId;
+  if (opts?.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
+  return headers;
+}
+
+function formatErrorDetail(detail: unknown, status: number): string {
+  if (typeof detail === "string" && detail.trim()) return detail;
+  if (Array.isArray(detail)) {
+    const msgs = detail
+      .map((item) =>
+        item && typeof item === "object" && "msg" in item
+          ? String((item as { msg: unknown }).msg)
+          : JSON.stringify(item)
+      )
+      .filter(Boolean);
+    if (msgs.length > 0) return msgs.join("; ");
+  }
+  return `HTTP ${status}`;
+}
+
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const mergedHeaders = {
+    "Content-Type": "application/json",
+    ...(init?.headers ?? {}),
+  };
   const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     ...init,
+    headers: mergedHeaders,
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(body.detail || `HTTP ${res.status}`);
+    throw new Error(formatErrorDetail(body?.detail, res.status));
   }
   return (await res.json()) as T;
 }
@@ -306,33 +363,55 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
 export const cashcompassApi = {
   baseUrl: API_BASE,
   getHealth: () => requestJson<HealthResponse>("/api/v1/health"),
-  listCases: (onlyDemo = true) =>
-    requestJson<CaseListResponse>(`/api/v1/cases?only_demo=${onlyDemo}`),
-  analyzeCase: (smeId: string, role: Role = "rm", scenarioId?: string) => {
+  listCases: (onlyDemo = true, role: Role = "rm", opts?: ApiRequestOptions) =>
+    requestJson<CaseListResponse>(
+      `/api/v1/cases?only_demo=${onlyDemo}&role=${encodeURIComponent(role)}`,
+      { headers: buildHeaders(opts) }
+    ),
+  analyzeCase: (smeId: string, role: Role = "rm", scenarioId?: string, opts?: ApiRequestOptions) => {
     const params = new URLSearchParams({ role });
     if (scenarioId) params.set("scenario_id", scenarioId);
-    return requestJson<AnalyzeResponse>(`/api/v1/cases/${smeId}/analyze?${params}`);
+    return requestJson<AnalyzeResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/analyze?${params}`,
+      { headers: buildHeaders(opts) }
+    );
   },
-  updateConsent: (smeId: string, payload: ConsentUpdateRequest) =>
-    requestJson<ReviewStateResponse>(`/api/v1/cases/${smeId}/consent`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  simulateWhatIf: (smeId: string, payload: WhatIfRequest) =>
-    requestJson<WhatIfResponse>(`/api/v1/cases/${smeId}/what-if`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  parseCallNote: (smeId: string, rawNote: string, actorId = "rm_01") =>
-    requestJson<CallNoteParseResponse>(`/api/v1/cases/${smeId}/call-note`, {
-      method: "POST",
-      body: JSON.stringify({ raw_note: rawNote, actor_id: actorId }),
-    }),
-  chatWithAgent: (smeId: string, payload: ChatRequest) =>
-    requestJson<ChatResponse>(`/api/v1/cases/${smeId}/chat`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+  updateConsent: (smeId: string, payload: ConsentUpdateRequest, opts?: ApiRequestOptions) =>
+    requestJson<ReviewStateResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/consent`,
+      {
+        method: "POST",
+        headers: buildHeaders(opts),
+        body: JSON.stringify(payload),
+      }
+    ),
+  simulateWhatIf: (smeId: string, payload: WhatIfRequest, opts?: ApiRequestOptions) =>
+    requestJson<WhatIfResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/what-if`,
+      {
+        method: "POST",
+        headers: buildHeaders(opts),
+        body: JSON.stringify(payload),
+      }
+    ),
+  parseCallNote: (smeId: string, rawNote: string, actorId = "rm_01", opts?: ApiRequestOptions) =>
+    requestJson<CallNoteParseResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/call-note`,
+      {
+        method: "POST",
+        headers: buildHeaders(opts),
+        body: JSON.stringify({ raw_note: rawNote, actor_id: actorId }),
+      }
+    ),
+  chatWithAgent: (smeId: string, payload: ChatRequest, opts?: ApiRequestOptions) =>
+    requestJson<ChatResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/chat`,
+      {
+        method: "POST",
+        headers: buildHeaders(opts),
+        body: JSON.stringify(payload),
+      }
+    ),
   submitReview: (
     smeId: string,
     payload: {
@@ -341,12 +420,18 @@ export const cashcompassApi = {
       scenario_id?: string | null;
       prompt_hash?: string;
       rm_notes?: string;
-    }
+      r19b_a01_verified?: boolean;
+    },
+    opts?: ApiRequestOptions
   ) =>
-    requestJson<ReviewStateResponse>(`/api/v1/cases/${smeId}/review/submit`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
+    requestJson<ReviewStateResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/review/submit`,
+      {
+        method: "POST",
+        headers: buildHeaders(opts),
+        body: JSON.stringify(payload),
+      }
+    ),
   decideReview: (
     smeId: string,
     payload: {
@@ -354,15 +439,29 @@ export const cashcompassApi = {
       action: "APPROVE" | "REJECT" | "REQUEST_CHANGES";
       comment?: string;
       override_sla_confirmed?: boolean;
+      r19b_a01_verified?: boolean;
+      review_date?: string | null;
       expected_fingerprint_sha256?: string | null;
-    }
+      expected_authority_generation?: number | null;
+    },
+    opts?: ApiRequestOptions
   ) =>
-    requestJson<ReviewStateResponse>(`/api/v1/cases/${smeId}/review/decide`, {
-      method: "POST",
-      body: JSON.stringify(payload),
-    }),
-  getAuditLog: (smeId: string) =>
-    requestJson<AuditLogResponse>(`/api/v1/cases/${smeId}/audit`),
-  getReport: (smeId: string, role: Role = "rm") =>
-    requestJson<ReportResponse>(`/api/v1/cases/${smeId}/report?role=${role}`),
+    requestJson<ReviewStateResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/review/decide`,
+      {
+        method: "POST",
+        headers: buildHeaders(opts),
+        body: JSON.stringify(payload),
+      }
+    ),
+  getAuditLog: (smeId: string, role: Role = "rm", opts?: ApiRequestOptions) =>
+    requestJson<AuditLogResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/audit?role=${encodeURIComponent(role)}`,
+      { headers: buildHeaders(opts) }
+    ),
+  getReport: (smeId: string, role: Role = "rm", opts?: ApiRequestOptions) =>
+    requestJson<ReportResponse>(
+      `/api/v1/cases/${encodeURIComponent(smeId)}/report?role=${encodeURIComponent(role)}`,
+      { headers: buildHeaders(opts) }
+    ),
 };

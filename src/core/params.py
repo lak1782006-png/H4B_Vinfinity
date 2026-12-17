@@ -1,6 +1,6 @@
 """Master Business Rules & Parameters Register (R-01 to R-25, incl. R-19b).
 
-Every constant carries its BRD v2.4 §9.2 provenance tag (OFFICIAL, REFERENCE, TEAM)
+Every constant carries its BRD v2.9 §9.2 / D04 §VI provenance tag (OFFICIAL, REFERENCE, TEAM)
 so methodology metadata can be exposed cleanly in `/api/v1/cases/{sme_id}/analyze`.
 """
 
@@ -26,7 +26,9 @@ TENOR_PENALTY_RATIO = 1.25
 TENOR_PENALTY_PTS = 25.0
 TENOR_EXCLUDE_RATIO = 1.50
 
-# R-14: Illustrative risk-based pricing
+# R-14 / R-16 / R-17: Illustrative risk-based pricing & scoring weights
+RATE_ROUND_DECIMALS = 4
+W1_TIMING_CAP_DAYS = 4
 CIC_RATE_COEFF: dict[int, float] = {
     1: 0.15,
     2: 0.55,
@@ -56,14 +58,16 @@ SCORING_WEIGHTS_URGENT: dict[str, float] = {
 COST_SCORE_CEILING_RATIO = 0.10
 LATE_DISBURSEMENT_TIMING_SCORE = 0.15
 
-# R-18: Coverage thresholds & blended stacking
+# R-18: Coverage thresholds & blended stacking (BRD v2.9 / D04 §VI)
 COVERAGE_FINANCE_MIN = 0.70
 COVERAGE_PARTIAL_MIN = 0.45
+STACKING_COVERAGE_MIN = 0.70
+STACKING_COVERAGE_MAX = 0.999
 MAX_BLENDED_FACILITIES = 2
 
-# R-19 / R-19b: Structural-loss override & persistent-gap rollover gate
+# R-19 / R-19b: Structural-loss override & post-trough non-recovery gate
+# Note: Per D04 §VI & Appendix D.1, DQ11 / debt-to-revenue are independent debt checks, NOT an R-19b trigger.
 STRUCTURAL_MARGIN_GAP_MIN = 0.005  # 0.5 percentage points
-R19B_DEBT_TO_REV_THRESHOLD = 1.5
 
 # R-21 / R-22 / R-23: Non-credit levers, lumpy spike, HKD alternative-data check
 NON_CREDIT_EARLY_PAY_DISCOUNT = 0.015
