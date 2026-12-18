@@ -11,6 +11,7 @@ type Version = {
   submitted: string;
   comment?: string;
   decided?: string;
+  released?: string;
   withdrawn?: string;
 };
 export type ReviewState = { versions: Version[]; consent: boolean };
@@ -20,9 +21,10 @@ type Props = {
   save: (state: ReviewState) => void;
   draft: { note: string; done: boolean[] };
   back: () => void;
+  toggleConsent: () => void;
 };
 
-export function Review({ id, state, save, draft, back }: Props) {
+export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
   const t = useCopy(),
     s = samples[id];
   const [actor, switchActor] = useState("rm");
@@ -87,27 +89,20 @@ export function Review({ id, state, save, draft, back }: Props) {
     });
     clear();
   }
-  function toggleConsent() {
-    if (actor !== "owner") return;
-    const when = stamp();
+  function release() {
+    if (
+      actor !== "checker" ||
+      !consent ||
+      last?.status !== "approved" ||
+      last.withdrawn ||
+      last.released ||
+      s.repaymentBlocked
+    )
+      return;
     save({
-      consent: !consent,
-      versions: consent
-        ? versions.map((v) =>
-            v.withdrawn
-              ? v
-              : {
-                  ...v,
-                  withdrawn: when,
-                  status:
-                    v === last && v.status !== "rejected"
-                      ? "withdrawn"
-                      : v.status,
-                },
-          )
-        : versions,
+      consent,
+      versions: [...versions.slice(0, -1), { ...last, released: stamp() }],
     });
-    clear();
   }
   return (
     <div className="review">
@@ -154,6 +149,11 @@ export function Review({ id, state, save, draft, back }: Props) {
               ? t("Rút đồng ý", "Withdraw consent")
               : t("Đồng ý sử dụng dữ liệu", "Grant consent")}
           </button>
+          <p>
+            <a className="back" href={"#/owner/" + id}>
+              {t("Mở cổng chủ doanh nghiệp", "Open owner portal")} ↗
+            </a>
+          </p>
         </article>
       ) : (
         <div className="advice-grid">
@@ -214,6 +214,11 @@ export function Review({ id, state, save, draft, back }: Props) {
                     {v.decided && !v.withdrawn && (
                       <p>
                         {roles.checker} · {v.decided} · {v.comment}
+                      </p>
+                    )}
+                    {v.released && (
+                      <p>
+                        {t("Đã phát hành", "Released")} · {v.released}
                       </p>
                     )}
                     {v.withdrawn && (
@@ -287,6 +292,36 @@ export function Review({ id, state, save, draft, back }: Props) {
                   {t("Gửi kiểm soát", "Submit for review")} · V
                   {versions.length + 1}
                 </button>
+              </>
+            ) : last?.status === "approved" && consent ? (
+              <>
+                {last.released ? (
+                  <p>
+                    {t("Đã phát hành", "Released")} · {last.released}
+                  </p>
+                ) : actor === "checker" ? (
+                  <>
+                    <p>
+                      {t(
+                        "Đã duyệt nội dung. Xác nhận phát hành phiên bản này cho chủ doanh nghiệp trong bản mô phỏng.",
+                        "Content approved. Release this exact version to the simulated owner.",
+                      )}
+                    </p>
+                    <button className="button" onClick={release}>
+                      {t("Phát hành", "Release")} · V{versions.length}
+                    </button>
+                  </>
+                ) : (
+                  <p>
+                    {t(
+                      "Chờ người kiểm soát phát hành.",
+                      "Awaiting checker release.",
+                    )}
+                  </p>
+                )}
+                <a className="back" href={"#/owner/" + id}>
+                  {t("Mở cổng chủ doanh nghiệp", "Open owner portal")} ↗
+                </a>
               </>
             ) : actor === "checker" && status === "pending" && consent ? (
               <>

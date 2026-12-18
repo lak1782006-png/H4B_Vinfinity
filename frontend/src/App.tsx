@@ -18,6 +18,7 @@ export default function App() {
   const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
   const [hash, setHash] = useState(location.hash);
   const advice = /^#\/advice\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
+  const owner = /^#\/owner(?:\/(SME0009|SME1091|SME0007|SME1338))?$/.exec(hash);
   const demo = hash === "#/demo";
   const tour = /^#\/demo\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const match =
@@ -52,13 +53,13 @@ export default function App() {
   return (
     <Language.Provider value={en}>
       <Header
-        workspace={!!advice || demo || !!match}
+        workspace={!!owner || !!advice || demo || !!match}
         dark={dark}
         toggle={() => setDark(!dark)}
         switchLang={() => setEn(!en)}
       />
-      {advice ? (
-        <Advice id={advice[1]} />
+      {advice || owner ? (
+        <Advice owner={!!owner} id={advice?.[1] || owner?.[1] || "SME1091"} />
       ) : demo ? (
         <Demo />
       ) : match ? (

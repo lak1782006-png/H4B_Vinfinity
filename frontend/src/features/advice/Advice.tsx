@@ -1,3 +1,4 @@
+import { Owner } from "../owner/Owner";
 import { Review, type ReviewState } from "./Review";
 import { Assistant } from "./Assistant";
 import { useState } from "react";
@@ -15,9 +16,14 @@ import { samples } from "./samples";
 import "../../styles/advice.css";
 
 type Draft = { done: boolean[]; note: string };
-export function Advice({ id }: { id: string }) {
+export function Advice({ id, owner }: { id: string; owner: boolean }) {
   const t = useCopy(),
     { short } = useMoney();
+  const [evidence, record] = useState<Record<string, string[]>>({});
+  const sent = evidence[id] ?? [];
+  function mark(files: string[]) {
+    record({ ...evidence, [id]: files });
+  }
   const [drafts, save] = useState<Record<string, Draft>>({});
   const [view, changeView] = useState<"edit" | "preview" | "review">("edit");
   const [states, setStates] = useState<Record<string, ReviewState>>({});
@@ -34,6 +40,59 @@ export function Advice({ id }: { id: string }) {
   function edit(change: Partial<Draft>) {
     save({ ...drafts, [id]: { ...draft, ...change } });
   }
+  function saveReview(next: ReviewState) {
+    setStates({ ...states, [id]: next });
+  }
+  function toggleConsent() {
+    const when = new Date().toLocaleString("vi-VN", {
+      timeZone: "Asia/Ho_Chi_Minh",
+    });
+    if (state.consent) {
+      edit(initial);
+      mark([]);
+    }
+    saveReview({
+      consent: !state.consent,
+      versions: state.consent
+        ? state.versions.map((v) =>
+            v.withdrawn
+              ? v
+              : {
+                  ...v,
+                  withdrawn: when,
+                  status:
+                    v === last && v.status !== "rejected"
+                      ? "withdrawn"
+                      : v.status,
+                },
+          )
+        : state.versions,
+    });
+  }
+  if (owner)
+    return (
+      <Owner
+        key={id}
+        id={id}
+        consent={state.consent}
+        sent={sent}
+        mark={mark}
+        locked={locked}
+        toggleConsent={toggleConsent}
+        report={
+          state.consent &&
+          last?.status === "approved" &&
+          last.released &&
+          !last.withdrawn
+            ? {
+                text: last.text,
+                version: state.versions.length,
+                when: last.released,
+              }
+            : undefined
+        }
+      />
+    );
   const list = credit
     ? t("Chứng từ", "Documents")
     : t("Kế hoạch hành động", "Action plan");
@@ -59,6 +118,9 @@ export function Advice({ id }: { id: string }) {
           </h1>
         </div>
         <div className="draft-actions">
+          <a className="back" href={"#/owner/" + id}>
+            {t("Cổng chủ doanh nghiệp", "Owner portal")} ↗
+          </a>
           <button
             className="review-toggle"
             onClick={() => changeView(checking ? "edit" : "review")}
@@ -107,10 +169,8 @@ export function Advice({ id }: { id: string }) {
           key={id}
           id={id}
           state={state}
-          save={(next) => {
-            if (!next.consent) edit(initial);
-            setStates({ ...states, [id]: next });
-          }}
+          save={saveReview}
+          toggleConsent={toggleConsent}
           draft={draft}
           back={() => changeView("edit")}
         />
@@ -198,6 +258,16 @@ export function Advice({ id }: { id: string }) {
                   />
                   <span>
                     {t(...label)}
+                    {state.consent && sent.includes(label[0]) && (
+                      <small className="evidence">
+                        {draft.done[i]
+                          ? t("Đã đối chiếu bản mẫu", "Sample checked")
+                          : t(
+                              "Đã nhận mẫu · Chờ đối chiếu",
+                              "Sample received · Awaiting review",
+                            )}
+                      </small>
+                    )}
                     <small>
                       {owner} · {date}
                     </small>

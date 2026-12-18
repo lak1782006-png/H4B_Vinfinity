@@ -136,3 +136,14 @@ Mở `#/advice/SME1091`. Dùng **Trợ lý AI → Soạn bản nháp → Thêm v
 - SME0007 minh họa tư vấn không vay. SME0009 và SME1338 vẫn bị chặn do chưa xác minh nguồn trả.
 
 Vai trò được chuyển thủ công trong một trình duyệt. Xác thực danh tính, phân quyền thật, đối chiếu CIC, lưu nhật ký trên máy chủ và phát hành chưa tích hợp. Lịch sử chỉ ở bộ nhớ, mất khi rời màn hồ sơ mẫu hoặc tải lại. Kiểm thử riêng bằng `npm run test:e2e -- tests/review.spec.ts`.
+
+## Cổng chủ doanh nghiệp
+
+Chọn **Mở demo → Chủ doanh nghiệp** hoặc mở `#/owner/SME1091`. Từ một hồ sơ mẫu, dùng **Cổng chủ doanh nghiệp** và **Về bản demo RM** để chuyển vai trò trong cùng phiên. Bản này chỉ mô phỏng giao diện, không dùng URL để phân quyền thật. Chỉ sử dụng dữ liệu giả định.
+
+- **Dòng tiền** hiển thị số dư theo tuần, tuần đầu âm, tuần chạm đáy và phần dự phòng. Mở bảng để xem đủ 26 tuần.
+- **Thử kịch bản** cộng vốn một lần từ tuần đầu, không thay đổi hồ sơ gốc. Riêng SME1091 cho thử thêm hai phạm vi chậm thu từ các kết quả mẫu của Phase 3.
+- **Hồ sơ và quyền** cho phép cấp hoặc rút đồng ý. Đánh dấu nộp mẫu chỉ ghi trạng thái trong phiên, không tải tệp. RM đối chiếu riêng, các mục chưa kiểm tra không tự động được duyệt.
+- **Tư vấn** chỉ hiển thị văn bản của phiên bản hiện hành đã được Checker duyệt rồi bấm **Phát hành** khi quyền còn hiệu lực. Mở **In hoặc lưu PDF** để dùng hộp thoại in của trình duyệt. Rút quyền sẽ khóa báo cáo. Cấp lại không mở phiên bản cũ. Không thể thu hồi bản đã xuất.
+
+Chạy `npm run test:e2e -- tests/owner.spec.ts` không cần FastAPI. Các vai trò và dữ liệu dùng chung bản frontend mẫu, chưa có đăng nhập riêng, API phân quyền hay lưu trữ lâu dài. Rời nhóm màn hình hồ sơ và cổng chủ doanh nghiệp hoặc tải lại sẽ xóa phiên.

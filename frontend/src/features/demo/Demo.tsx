@@ -78,6 +78,9 @@ export function Demo() {
         <a className="button" href="#/advice/SME1091">
           {t("Hồ sơ mẫu", "Sample advice")} <ArrowRight />
         </a>
+        <a className="button" href="#/owner">
+          {t("Chủ doanh nghiệp", "Business owner")} <ArrowRight />
+        </a>
         <a href="#/forecast">
           {t("Mở dự báo tự do", "Explore forecasts freely")}
         </a>
