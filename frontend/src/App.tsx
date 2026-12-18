@@ -1,3 +1,4 @@
+import { Advice } from "./features/advice/Advice";
 import { Demo } from "./features/demo/Demo";
 import "./styles/demo.css";
 import { useState, useEffect } from "react";
@@ -16,6 +17,7 @@ export default function App() {
   );
   const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
   const [hash, setHash] = useState(location.hash);
+  const advice = /^#\/advice\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const demo = hash === "#/demo";
   const tour = /^#\/demo\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const match =
@@ -50,12 +52,14 @@ export default function App() {
   return (
     <Language.Provider value={en}>
       <Header
-        workspace={demo || !!match}
+        workspace={!!advice || demo || !!match}
         dark={dark}
         toggle={() => setDark(!dark)}
         switchLang={() => setEn(!en)}
       />
-      {demo ? (
+      {advice ? (
+        <Advice id={advice[1]} />
+      ) : demo ? (
         <Demo />
       ) : match ? (
         <Forecast

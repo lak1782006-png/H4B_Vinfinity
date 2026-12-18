@@ -49,6 +49,15 @@ export function Options({ data }: { data: AnalyzeResponse }) {
           · {t("Phân tích nội bộ", "Internal analysis")}
         </div>
         <h2 lang="vi">{d.headline_vi}</h2>
+        <p>
+          <a className="button" href={"#/advice/" + data.sme_id}>
+            {t(
+              "Mở hồ sơ mẫu · số liệu giả định",
+              "Open sample advice · illustrative figures",
+            )}{" "}
+            ↗
+          </a>
+        </p>
         <div className="option-stats">
           <div>
             {t("Nhu cầu kèm đệm", "Need incl. buffer")}

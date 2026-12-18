@@ -1,0 +1,149 @@
+.advice svg {
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.advice .back,
+.advice h2,
+.advice .button,
+.advice .risk,
+.task {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.advice .back {
+  border: none;
+  background: none;
+  padding: 10px 0;
+  color: var(--accent);
+  font-size: 14px;
+  width: fit-content;
+}
+.advice-heading {
+  margin-top: 18px;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.advice .tabs a {
+  border-radius: 30px;
+  padding: 11px 17px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.advice .tabs a[aria-current] {
+  color: var(--on);
+  background: var(--action);
+}
+.advice-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.advice-grid .card {
+  padding: clamp(17px, 2vw, 30px);
+  overflow-wrap: anywhere;
+}
+.advice-stamp {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+.advice h2 {
+  font-size: 22px;
+  margin: 12px 0 18px;
+}
+.advice article h2 {
+  font-size: clamp(23px, 2vw, 31px);
+}
+.advice h3 {
+  font-size: 16px;
+  margin: 22px 0 7px;
+}
+.advice p,
+.advice small {
+  line-height: 1.55;
+  color: var(--muted);
+  margin: 0;
+}
+.advice .option-stats {
+  grid-template-columns: repeat(auto-fit, minmax(min(138px, 100%), 1fr));
+}
+.advice .risk {
+  align-items: start;
+  border-left: 3px solid var(--gold);
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 6px;
+  margin: 16px 0;
+  line-height: 1.5;
+  font-size: 15px;
+}
+.advice .risk svg {
+  color: var(--gold);
+}
+.advice progress {
+  display: block;
+  appearance: none;
+  accent-color: var(--accent);
+  width: 100%;
+  height: 7px;
+  border: none;
+  background: var(--border);
+  border-radius: 9px;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.advice progress::-webkit-progress-bar {
+  background: var(--border);
+}
+.advice progress::-webkit-progress-value {
+  background: var(--line);
+}
+.task {
+  padding: 15px 0;
+  border-bottom: 1px solid var(--border);
+  cursor: pointer;
+  font-weight: 650;
+}
+.task small {
+  display: block;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.task input {
+  accent-color: var(--accent);
+  width: 19px;
+  height: 19px;
+  flex: none;
+}
+.advice textarea {
+  font: inherit;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--ink);
+  border-radius: 12px;
+  padding: 12px;
+  width: 100%;
+  min-height: 114px;
+  resize: vertical;
+}
+.advice .draft-info {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.draft-note {
+  white-space: pre-wrap;
+}
+@media (max-width: 820px) {
+  .advice-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .advice .tabs a {
+    font-size: 14px;
+    padding: 10px 12px;
+    text-align: center;
+    flex: 1;
+  }
+}

@@ -75,6 +75,9 @@ export function Demo() {
         <a className="button" href="#try">
           {t("Tự thử với dữ liệu mẫu", "Try a sample scenario")} <ArrowRight />
         </a>
+        <a className="button" href="#/advice/SME1091">
+          {t("Hồ sơ mẫu", "Sample advice")} <ArrowRight />
+        </a>
         <a href="#/forecast">
           {t("Mở dự báo tự do", "Explore forecasts freely")}
         </a>

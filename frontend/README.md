@@ -111,3 +111,9 @@ Mở `#/forecast/SME1091/compare` hoặc chọn **So sánh** trên màn dự bá
 Chạy `npm run test:e2e -- tests/options.spec.ts` cùng FastAPI và SQLite giả lập. Kiểm tra SME0009 có đối chứng VPBank, SME1091 tách chiết khấu thu sớm khỏi bao thanh toán, SME0007 có mức vay đề xuất bằng 0 và đối chiếu W26, SME1338 thiếu hai chứng từ và cần một bản dự thảo. Hai hồ sơ chỉ xét VPBank vẫn nhận sản phẩm ngoài phạm vi trong danh sách bị loại của API. Bộ lọc giao diện không thay thế việc giới hạn phản hồi tại máy chủ.
 
 Màn này dành cho RM trong sandbox. Không dùng làm báo giá, phê duyệt khoản vay hoặc phát hành tư vấn. Trường mô tả từ backend giữ nguyên tiếng Việt.
+
+## Mẫu tư vấn và hồ sơ độc lập
+
+Mở **Mở demo → Hồ sơ mẫu** hoặc `#/advice/SME1091`. Có thể đi từ trang So sánh của RM sang hồ sơ mẫu tương ứng. Đây là bản minh họa frontend bằng dữ liệu giả định theo đề bài. Thay đổi trên màn này không tác động lên API, dữ liệu phân tích, phê duyệt hoặc quyền đồng ý. Màn hình không sao chép số liệu từ mô phỏng đang chạy.
+
+Đánh dấu công việc, ghi chú, xem trước, chuyển giữa bốn ca và đặt lại từng ca. SME0007 dùng kế hoạch hành động thay hồ sơ vay. Bản nháp ở trong bộ nhớ, tự xóa khi rời màn hoặc tải lại. Chạy `npm run test:e2e -- tests/advice.spec.ts` để kiểm thử riêng mà không cần FastAPI.

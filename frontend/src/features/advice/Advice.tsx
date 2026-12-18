@@ -1,0 +1,192 @@
+import { useState } from "react";
+import {
+  ArrowLeft,
+  ClipboardList,
+  Eye,
+  FilePenLine,
+  RotateCcw,
+  TriangleAlert,
+} from "lucide-react";
+import { useCopy } from "../../lib/language";
+import { useMoney } from "../../lib/money";
+import { samples } from "./samples";
+import "../../styles/advice.css";
+
+type Draft = { done: boolean[]; note: string };
+export function Advice({ id }: { id: string }) {
+  const t = useCopy(),
+    { short } = useMoney();
+  const [drafts, save] = useState<Record<string, Draft>>({});
+  const [preview, show] = useState(false);
+  const s = samples[id],
+    credit = s.loan > 0;
+  const initial = { done: s.items.map((row) => row[3]), note: "" };
+  const draft = drafts[id] ?? initial;
+  const count = draft.done.filter(Boolean).length;
+  function edit(change: Partial<Draft>) {
+    save({ ...drafts, [id]: { ...draft, ...change } });
+  }
+  const list = credit
+    ? t("Chứng từ", "Documents")
+    : t("Kế hoạch hành động", "Action plan");
+  return (
+    <main className="wrap workspace advice">
+      <a className="back" href="#/demo">
+        <ArrowLeft />
+        {t("Chọn tình huống", "Case menu")}
+      </a>
+      <div className="row advice-heading">
+        <div>
+          <div className="kicker">
+            {t(
+              "RM mô phỏng · Số liệu giả định",
+              "Simulated RM · Illustrative data",
+            )}
+          </div>
+          <h1>
+            {preview
+              ? t("Xem trước bản nháp", "Draft preview")
+              : t("Tư vấn và hồ sơ", "Advice and documents")}
+          </h1>
+        </div>
+        <button
+          className="button"
+          aria-pressed={preview}
+          onClick={() => show(!preview)}
+        >
+          {preview ? <FilePenLine /> : <Eye />}
+          {preview
+            ? t("Tiếp tục chỉnh sửa", "Continue editing")
+            : t("Xem trước", "Preview")}
+        </button>
+      </div>
+      <nav className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
+        {Object.keys(samples).map((key) => (
+          <a
+            href={"#/advice/" + key}
+            key={key}
+            aria-current={key === id ? "page" : undefined}
+            onClick={() => show(false)}
+          >
+            {key}
+          </a>
+        ))}
+      </nav>
+      <div className="advice-grid">
+        <article className="card">
+          <div className="advice-stamp">
+            {id} · {t("Bản nháp nội bộ", "Internal draft")}
+          </div>
+          <h2>{t(...s.title)}</h2>
+          <div className="option-stats">
+            <div>
+              {t("Nhu cầu", "Funding need")}
+              <strong>{short(s.need)}</strong>
+            </div>
+            <div>
+              {t("Đề xuất vay", "Borrowing")}
+              <strong>{short(s.loan)}</strong>
+            </div>
+            <div>
+              {t("Ngày cần vốn", "Need date")}
+              <strong>{s.due}</strong>
+            </div>
+          </div>
+          <h3>
+            {credit
+              ? t("Mục đích sử dụng vốn", "Use of funds")
+              : t("Lý do không vay", "Why avoid borrowing")}
+          </h3>
+          <p>{t(...s.purpose)}</p>
+          <h3>
+            {credit
+              ? t("Nguồn trả dự kiến", "Repayment source")
+              : t("So sánh cuối tuần 26", "End of week 26")}
+          </h3>
+          <p>{t(...s.source)}</p>
+          <div className="risk">
+            <TriangleAlert />
+            <span>{t(...s.warning)}</span>
+          </div>
+          <h3>
+            {credit
+              ? t("Phương án thay thế", "Alternative")
+              : t("Việc ưu tiên", "Priorities")}
+          </h3>
+          <p>{t(...s.alternative)}</p>
+        </article>
+        <aside className="card">
+          <div className="row">
+            <h2>
+              <ClipboardList />
+              {list}
+            </h2>
+            <b aria-live="polite">
+              {count}/{s.items.length}
+            </b>
+          </div>
+          <progress value={count} max={s.items.length} aria-label={list} />
+          <small>
+            {t("Phụ trách · hạn dự kiến năm 2026", "Assigned to · due in 2026")}
+          </small>
+          {s.items.map(([label, owner, date], i) => (
+            <label className="task" key={i}>
+              <input
+                type="checkbox"
+                disabled={preview}
+                checked={draft.done[i]}
+                onChange={() =>
+                  edit({ done: draft.done.map((v, j) => (j === i ? !v : v)) })
+                }
+              />
+              <span>
+                {t(...label)}
+                <small>
+                  {owner} · {date}
+                </small>
+              </span>
+            </label>
+          ))}
+          <h3>
+            <label htmlFor="rm-note">
+              {credit
+                ? t("Dự thảo của RM", "RM draft")
+                : t("Ghi chú theo dõi", "Follow-up note")}
+            </label>
+          </h3>
+          {preview ? (
+            <p className="draft-note">
+              {draft.note.trim() || t("Chưa ghi chú", "No notes yet")}
+            </p>
+          ) : (
+            <>
+              <textarea
+                id="rm-note"
+                maxLength={1200}
+                value={draft.note}
+                onChange={(e) => edit({ note: e.target.value })}
+                placeholder={t(
+                  "Ghi nội dung cần xác minh và bước tiếp theo…",
+                  "Record evidence to verify and next steps…",
+                )}
+              />
+              <div className="row">
+                <button className="back" onClick={() => edit(initial)}>
+                  <RotateCcw />
+                  {t("Đặt lại hồ sơ", "Reset case")}
+                </button>
+                <small>{draft.note.length}/1200</small>
+              </div>
+            </>
+          )}
+          <p className="draft-info">
+            {t(
+              "Chỉ lưu tạm khi chuyển giữa bốn hồ sơ mẫu. Rời màn hình hoặc tải lại sẽ xóa thay đổi. Đánh dấu không xác minh chứng từ hay gửi duyệt.",
+              "Changes stay while switching sample cases and clear on exit or reload. Ticks do not verify evidence or submit a review.",
+            )}
+          </p>
+        </aside>
+      </div>
+    </main>
+  );
+}
