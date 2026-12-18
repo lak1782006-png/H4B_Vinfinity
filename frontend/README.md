@@ -1,4 +1,4 @@
-# Frontend Workspace — CashCompass (React + Vite + Tailwind)
+# Frontend Workspace — CashCompass (React + Vite + CSS)
 
 > **Quy tắc GitHub (`CONTRIBUTING.md`):** Thành viên Frontend **chỉ tạo/sửa file trong thư mục `frontend/`** và gửi Pull Request (PR) vào nhánh `main` để kiểm tra tự động qua `Frontend Scope Guard`.
 
@@ -22,7 +22,7 @@ uv run uvicorn backend.main:app --reload --port 8000
 ```powershell
 cd frontend
 copy .env.example .env.local
-npm install
+npm ci
 npm run dev
 ```
 - Giao diện starter mở tại `http://localhost:5173`.
@@ -56,3 +56,19 @@ npm run dev
   2. Step 2: Analyze & 26-Week Cashflow Forecast (kèm ML Seasonal Overlay & CFaR P50/P90/P95)
   3. Step 3: Compare Alternatives + Mandatory VPBank Alternative Card + ML SHAP Risk Signal
   4. Step 4: Recommendation, Repayment Source, Merged Document Checklist, What-If Chat & Visible Maker–Checker Gate
+
+## Phase 1 • Trang chủ và dự báo
+
+Trang /#/ chỉ dùng tổng số dư tuần của SME1091 đã lọc từ dữ liệu giả lập ngày 03/12/2026. Trang /#/forecast gọi health, cases và analyze. Các thẻ trên màn hình này luôn tính theo 26 tuần. Dùng phím mũi tên để xem từng tuần hoặc mở bảng số liệu. Đổi vai trò chỉ mô phỏng người dùng trong sandbox. Không triển khai bộ chọn vai trò như cơ chế xác thực.
+
+Sau khi khởi động FastAPI ở cổng 8000, mở terminal tại frontend và chạy các lệnh sau. Kiểm thử trình duyệt dùng bốn hồ sơ demo của đề bài, không yêu cầu API AI bên ngoài.
+
+```sh
+npm ci
+npm run typecheck
+npm run build
+npx playwright install chromium
+npm run test:e2e
+```
+
+Kiểm thử tự chạy Vite trên cổng 5173 khi cổng trống. Có thể đặt CC_CHROMIUM_PATH để dùng trình duyệt Chromium đã cài. Giữ cổng 5173 khi chạy thủ công để phù hợp CORS của backend.
