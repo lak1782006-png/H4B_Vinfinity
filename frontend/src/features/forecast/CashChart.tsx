@@ -10,7 +10,7 @@ export function CashChart({ points, buffer, compact }: Props) {
   const t = useCopy();
   const { amount, short } = useMoney();
   const id = useId().replace(/:/g, "");
-  const [count, setCount] = useState(compact ? 13 : 26);
+  const [count, setCount] = useState(26);
   const data = points.slice(0, count);
   const balances = data.map((d) => d.so_du_cuoi_vnd);
   const [selected, select] = useState<number | null>(null);

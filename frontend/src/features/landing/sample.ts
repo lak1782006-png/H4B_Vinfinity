@@ -28,8 +28,9 @@ export const series = {
     234456000, 233735000, 245041000, 250180000, 264139000, 280610000,
   ],
 };
-export const points = series.SME1091.map((so_du_cuoi_vnd, i) => ({
-  tuan: i + 1,
-  so_du_cuoi_vnd,
-}));
-export const buffer = 877044000;
+export const buffers = {
+  SME1091: 877044000,
+  SME0007: 271922000,
+  SME0009: 345848000,
+  SME1338: 30000000,
+};

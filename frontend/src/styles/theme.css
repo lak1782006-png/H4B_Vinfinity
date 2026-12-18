@@ -93,8 +93,6 @@ nav,
 .source span,
 .legend,
 .legend span,
-.alert,
-.guide > div,
 footer {
   display: flex;
   align-items: center;
@@ -229,7 +227,6 @@ p {
   margin-top: 18px;
 }
 .trust svg,
-.guide svg,
 .source svg,
 footer svg {
   color: var(--accent);
@@ -263,55 +260,15 @@ footer svg {
   border-radius: 24px;
   padding: 6px 12px;
 }
-.alert {
-  position: absolute;
-  right: -16px;
-  bottom: -54px;
-  background: var(--surface);
-  padding: 13px 20px;
-  border-radius: 17px;
-  box-shadow: 0 14px 38px #05291b18;
-  border: 1px solid var(--border);
-  font-size: 14px;
-}
-.alert svg {
-  color: var(--red);
-  background: color-mix(in srgb, var(--red) 9%, var(--surface));
-  padding: 9px;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-}
 small {
   display: block;
   color: var(--muted);
   font-size: 12px;
 }
-.guide,
 .metrics,
 .figures {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-}
-.guide {
-  border-block: 1px solid var(--border);
-  padding: 26px 0;
-  font-size: 15px;
-}
-.guide > div {
-  justify-content: center;
-}
-.guide span {
-  color: var(--accent);
-  font: 600 13px monospace;
-}
-.guide > div + div {
-  border-left: 1px solid var(--border);
-}
-.guide svg {
-  width: 24px;
-  height: 24px;
-  margin-right: 6px;
 }
 footer.wrap {
   padding: 28px 0;
@@ -580,12 +537,6 @@ aside p {
   .columns {
     grid-template-columns: 1fr;
   }
-  .guide {
-    font-size: 13px;
-  }
-  .guide svg {
-    display: none;
-  }
   .metric strong {
     font-size: 23px;
   }
@@ -605,24 +556,6 @@ aside p {
   .preview {
     max-width: 570px;
     margin: auto;
-  }
-  .alert {
-    position: static;
-    margin-top: 16px;
-    box-shadow: none;
-  }
-  .guide {
-    grid-template-columns: 1fr;
-    gap: 16px;
-  }
-  .guide > div {
-    justify-content: start;
-  }
-  .guide > div + div {
-    border: 0;
-  }
-  .guide svg {
-    display: block;
   }
   footer small {
     margin: 0;

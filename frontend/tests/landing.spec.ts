@@ -49,3 +49,33 @@ test("Full landing fits desktop and mobile in both languages", async ({
     }
   }
 });
+test("Hero, story and forecast links share the selected sample offline", async ({
+  page,
+}) => {
+  const requests: string[] = [];
+  page.on("request", (r) => {
+    if (r.url().includes("/api/v1")) requests.push(r.url());
+  });
+  await page.goto("/");
+  for (const [id, week] of [
+    ["SME0007", "26"],
+    ["SME1338", "1"],
+    ["SME0009", "4"],
+    ["SME1091", "4"],
+  ]) {
+    await page.locator(".story-switch button").filter({ hasText: id }).click();
+    await expect(page.locator(".preview input")).toHaveValue(week);
+    for (const link of [".hero .primary", ".source a", ".board a", ".end a"])
+      await expect(page.locator(link)).toHaveAttribute(
+        "href",
+        "#/forecast/" + id,
+      );
+  }
+  await page.locator(".choices button").last().click();
+  await expect(page.locator(".hero .source")).toContainText("SME1338");
+  await page.reload();
+  await expect(page.locator(".story-switch [aria-pressed=true]")).toContainText(
+    "SME1338",
+  );
+  expect(requests).toEqual([]);
+});

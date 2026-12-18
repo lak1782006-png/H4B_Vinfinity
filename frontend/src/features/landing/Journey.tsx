@@ -1,3 +1,5 @@
+import { Hero } from "./Hero";
+import { Try } from "../simulation/Try";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -16,14 +18,14 @@ import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
 import { series } from "./sample";
 
-function Stories() {
+export type StoryPicker = {
+  cases: ReturnType<typeof useStories>;
+  active: number;
+  pick: (i: number) => void;
+};
+function Stories({ cases, active, pick }: StoryPicker) {
   const t = useCopy(),
     { short } = useMoney();
-  const [active, pick] = useState(() => {
-    const saved = Number(sessionStorage.getItem("cc.story"));
-    return Number.isInteger(saved) && saved >= 0 && saved < 4 ? saved : 0;
-  });
-  const cases = useStories();
   const story = cases[active],
     values = series[story.id];
   const min = Math.min(...values),
@@ -34,7 +36,7 @@ function Stories() {
     <section id="stories" className="chapter wrap">
       <div className="kicker">01 / {t("Hồ sơ giả lập", "Synthetic cases")}</div>
       <h2>{t("Bốn bài toán dòng tiền", "Four cash flow challenges")}</h2>
-      <div className="case-layout">
+      <div className="story-layout">
         <div
           role="group"
           aria-label={t("Chọn tình huống", "Select a case")}
@@ -44,10 +46,7 @@ function Stories() {
             <button
               key={id}
               aria-pressed={i === active}
-              onClick={() => {
-                pick(i);
-                sessionStorage.setItem("cc.story", String(i));
-              }}
+              onClick={() => pick(i)}
             >
               <Icon />
               <span>
@@ -178,6 +177,11 @@ function Process() {
             ))}
           </div>
           <div className="proof" aria-live="polite">
+            <div className="progress-track" aria-hidden="true">
+              {stages.map((_, i) => (
+                <i key={i} className={i <= active ? "filled" : ""} />
+              ))}
+            </div>
             <Icon />
             <small>
               {t("Minh họa quy trình", "Process illustration")} · 0{active + 1}
@@ -189,6 +193,27 @@ function Process() {
               <span>{stage[3]}</span>
               <span>{stage[4]}</span>
             </div>
+            <a
+              className="stage-link"
+              href={
+                [
+                  "#/forecast/SME1091",
+                  "#/forecast/SME1091/compare",
+                  "#/advice/SME1091",
+                  "#/owner/SME1091",
+                ][active]
+              }
+            >
+              {
+                [
+                  t("Xem dự báo", "View forecast"),
+                  t("So sánh chi phí", "Compare costs"),
+                  t("Mở bản nháp", "Open draft"),
+                  t("Xem từ phía chủ doanh nghiệp", "View owner portal"),
+                ][active]
+              }{" "}
+              · SME1091 <ArrowUpRight />
+            </a>
           </div>
         </div>
       </div>
@@ -292,10 +317,25 @@ function Compare() {
 }
 
 export function Journey() {
+  const cases = useStories();
+  const [active, choose] = useState(() => {
+    const index = Number(sessionStorage.getItem("cc.story") ?? 1);
+    return cases[index] ? index : 1;
+  });
+  const picker = {
+    cases,
+    active,
+    pick: (i: number) => {
+      choose(i);
+      sessionStorage.setItem("cc.story", String(i));
+    },
+  };
   const t = useCopy();
   return (
     <>
-      <Stories />
+      <Hero {...picker} />
+      <Try />
+      <Stories {...picker} />
       <Process />
       <Compare />
       <section id="trust" className="trust-panel">
@@ -345,7 +385,7 @@ export function Journey() {
                 "Explore synthetic data without sharing personal details.",
               )}
             </span>
-            <a className="button" href="#/forecast">
+            <a className="button" href={"#/forecast/" + cases[active].id}>
               {t("Mở dự báo", "Open forecast")}
               <ArrowRight />
             </a>

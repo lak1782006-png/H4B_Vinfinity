@@ -5,9 +5,7 @@ import { Demo } from "./features/demo/Demo";
 import "./styles/demo.css";
 import { useState, useEffect } from "react";
 import { Header, Disclaimer } from "./components/UI";
-import { Try } from "./features/simulation/Try";
 import "./styles/simulation.css";
-import { Hero } from "./features/landing/Hero";
 import { Journey } from "./features/landing/Journey";
 import { Forecast } from "./features/forecast/Forecast";
 import { Language } from "./lib/language";
@@ -83,8 +81,6 @@ export default function App() {
         />
       ) : (
         <main>
-          <Hero />
-          <Try />
           <Journey />
         </main>
       )}

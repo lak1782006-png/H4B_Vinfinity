@@ -27,9 +27,6 @@ header {
 .hero .preview {
   animation: enter 0.65s ease-out both;
 }
-.hero .alert {
-  animation: enter 0.48s 0.6s ease-out both;
-}
 .hero .waves {
   animation: swell 2s ease-out;
 }
@@ -68,7 +65,7 @@ header {
 .chapter p {
   max-width: 65ch;
 }
-.case-layout,
+.story-layout,
 .process-grid {
   display: grid;
   grid-template-columns: 2fr 3fr;
@@ -338,7 +335,7 @@ footer.wrap .brand svg {
     display: flex;
     margin: 15px 0 0;
   }
-  .case-layout,
+  .story-layout,
   .process-grid {
     gap: 20px;
   }
@@ -355,7 +352,7 @@ footer.wrap .brand svg {
   }
 }
 @media (max-width: 800px) {
-  .case-layout,
+  .story-layout,
   .process-grid,
   .principles {
     grid-template-columns: 1fr;
@@ -465,4 +462,187 @@ footer.wrap .brand svg {
       animation-range: entry 0% entry 75%;
     }
   }
+}
+.hero .wrap.split {
+  padding-block: clamp(44px, 4vw, 72px) 38px;
+}
+.hero .source span {
+  gap: 7px;
+}
+.hero-numbers {
+  background: linear-gradient(120deg, #042f25, #085842);
+  color: #d0f7e3;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr;
+  border-radius: 16px;
+  padding: 16px 0;
+  margin-top: 16px;
+  font-size: 12px;
+  text-align: center;
+}
+.hero-numbers div + div {
+  border-left: 1px solid #ffffff35;
+}
+.hero-numbers strong {
+  display: block;
+  color: #fff;
+  font-size: clamp(15px, 1.2vw, 19px);
+  margin-top: 4px;
+  letter-spacing: -0.04em;
+}
+.hero-numbers div:nth-child(2) strong {
+  color: #ffb7b4;
+}
+.story-switch {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding-bottom: 32px;
+}
+.story-switch button {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  border-radius: 18px;
+  text-align: left;
+  font-size: 14px;
+  padding: 17px 14px;
+}
+.story-switch svg {
+  background: var(--soft);
+  color: var(--accent);
+  width: 42px;
+  height: 42px;
+  padding: 10px;
+  border-radius: 14px;
+}
+.story-switch small {
+  display: block;
+  font: 600 12px/1.6 monospace;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+}
+.story-switch button[aria-pressed="true"] {
+  background: var(--wash);
+  color: var(--ink);
+  border-color: var(--line);
+  box-shadow: 0 5px 20px #07533210;
+}
+.story-switch button[aria-pressed="true"] svg {
+  background: #07533b;
+  color: #b4ffd9;
+}
+.progress-track {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 22px;
+}
+.progress-track i {
+  flex: 1;
+  height: 5px;
+  border-radius: 6px;
+  background: var(--border);
+}
+.progress-track .filled {
+  background: var(--line);
+}
+.stage-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--accent);
+}
+.stage-link:hover {
+  text-decoration: underline;
+}
+@media (max-width: 1100px) {
+  .story-switch {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .story-switch {
+    max-width: 570px;
+  }
+  .hero .wrap.split {
+    padding-bottom: 18px;
+  }
+}
+@media (max-width: 580px) {
+  .hero .wrap.split {
+    padding-top: 26px;
+  }
+  .story-switch {
+    gap: 8px;
+  }
+  .story-switch button {
+    align-items: start;
+    gap: 6px;
+    padding: 12px 10px;
+    font-size: 12px;
+  }
+  .story-switch svg {
+    width: 24px;
+    height: 24px;
+    padding: 4px;
+    border-radius: 6px;
+  }
+  .hero-numbers {
+    font-size: 10px;
+    grid-template-columns: 1fr 1fr 1.2fr;
+    padding: 11px 0;
+  }
+  .hero-numbers strong {
+    font-size: 12px;
+  }
+  .hero .source {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .hero .source small {
+    font-size: 10px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .progress-track i,
+  .story-switch button {
+    transition:
+      background-color 0.25s,
+      border-color 0.25s,
+      transform 0.2s;
+  }
+  .story-switch button:hover {
+    transform: translateY(-3px);
+  }
+  @supports (animation-timeline: view()) {
+    .story-switch,
+    .process-grid,
+    .try .sim-layout {
+      animation: enter both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+
+.hero .source a {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  color: var(--accent);
+  border-radius: 20px;
+  background: var(--soft);
+  padding-right: 10px;
+}
+.hero .source a:hover {
+  text-decoration: underline;
+}
+.hero .source a svg {
+  width: 15px;
+  height: 15px;
+}
+.hero .source small {
+  padding-right: 0;
 }
