@@ -1,3 +1,4 @@
+import { useCopy } from "../../lib/language";
 import { useEffect, useState } from "react";
 import {
   cashcompassApi,
@@ -9,12 +10,14 @@ import {
 
 import { CashChart } from "./CashChart";
 import { Metric } from "../../components/UI";
-import { amount } from "../../lib/money";
+import { useMoney } from "../../lib/money";
 
-export function Forecast() {
+export function Forecast({ initialId }: { initialId: string }) {
+  const { amount } = useMoney();
+  const t = useCopy();
   const [retry, reload] = useState(0);
   const [role, setRole] = useState<Role>("rm");
-  const [selectedId, setSelectedId] = useState("SME1091");
+  const [selectedId, setSelectedId] = useState(initialId);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [cases, setCases] = useState<CaseListItem[]>([]);
 
@@ -81,17 +84,17 @@ export function Forecast() {
       <div className="row title">
         <div>
           <div className="kicker">
-            Hồ sơ giả lập ·{" "}
+            {t("Hồ sơ giả lập", "Demo case")} ·{" "}
             {health?.sqlite_available
               ? "SQLite"
               : health
-                ? "Dữ liệu dự phòng"
-                : "Kết nối API"}
+                ? t("Dữ liệu dự phòng", "Fallback data")
+                : t("Kết nối API", "Connecting")}
           </div>
-          <h1>Dự báo dòng tiền</h1>
+          <h1>{t("Dự báo dòng tiền", "Cash flow forecast")}</h1>
         </div>
         <label>
-          Vai trò mô phỏng
+          {t("Vai trò mô phỏng", "Simulated role")}
           <select
             value={role}
             onChange={(e) => {
@@ -100,18 +103,27 @@ export function Forecast() {
               setRole(e.target.value as Role);
             }}
           >
-            <option value="rm">Chuyên viên RM</option>
-            <option value="sme">Chủ doanh nghiệp</option>
-            <option value="credit_checker">Người kiểm soát</option>
+            <option value="rm">
+              {t("Chuyên viên RM", "Relationship manager")}
+            </option>
+            <option value="sme">
+              {t("Chủ doanh nghiệp", "Business owner")}
+            </option>
+            <option value="credit_checker">
+              {t("Người kiểm soát", "Independent reviewer")}
+            </option>
           </select>
         </label>
       </div>
-      <div className="tabs" aria-label="Hồ sơ mẫu">
+      <div className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
         {cases.map((c) => (
           <button
             key={c.sme_id}
             aria-pressed={c.sme_id === selectedId}
-            onClick={() => setSelectedId(c.sme_id)}
+            onClick={() => {
+              window.history.replaceState(null, "", "#/forecast/" + c.sme_id);
+              setSelectedId(c.sme_id);
+            }}
           >
             {c.sme_id}
           </button>
@@ -119,26 +131,35 @@ export function Forecast() {
       </div>
       {(error || listError) && (
         <div role="alert" className="card">
-          Không tải được dữ liệu. {error || listError}{" "}
-          <button onClick={() => reload(retry + 1)}>Thử lại</button>
+          {t("Không tải được dữ liệu.", "Unable to load data.")}{" "}
+          {error || listError}{" "}
+          <button onClick={() => reload(retry + 1)}>
+            {t("Thử lại", "Retry")}
+          </button>
         </div>
       )}
-      {!error && !current && <p role="status">Đang tải dòng tiền…</p>}
+      {!error && !current && (
+        <p role="status">{t("Đang tải dòng tiền…", "Loading cash flow…")}</p>
+      )}
       {current && gap && (
         <section key={selectedId + role}>
           <h2>
             {selectedId} ·{" "}
-            {cases.find((c) => c.sme_id === selectedId)?.nganh || "Dữ liệu mẫu"}
+            {cases.find((c) => c.sme_id === selectedId)?.nganh ||
+              t("Dữ liệu mẫu", "Sample data")}
           </h2>
           <div className="metrics">
             <Metric
-              label="Thiếu hụt lớn nhất"
+              label={t("Thiếu hụt lớn nhất", "Peak shortfall")}
               value={gap.factual_deficit_26w_vnd}
               tone="loss"
             />
-            <Metric label="Dự phòng an toàn" value={gap.safety_buffer_vnd} />
             <Metric
-              label="Nhu cầu vốn 26 tuần"
+              label={t("Dự phòng an toàn", "Safety buffer")}
+              value={gap.safety_buffer_vnd}
+            />
+            <Metric
+              label={t("Nhu cầu vốn 26 tuần", "26-week funding need")}
               value={gap.need_with_buffer_26w_vnd}
             />
           </div>
@@ -150,48 +171,75 @@ export function Forecast() {
                   buffer={gap.safety_buffer_vnd}
                 />
               ) : (
-                <p>Chưa đủ dữ liệu 26 tuần.</p>
+                <p>
+                  {t("Chưa đủ dữ liệu 26 tuần.", "Incomplete 26-week series.")}
+                </p>
               )}
             </div>
             <aside className="card">
-              <h2>Mốc trong 26 tuần</h2>
+              <h2>{t("Mốc trong 26 tuần", "26-week milestones")}</h2>
               <dl>
                 {[
-                  ["Lần đầu âm", gap.first_neg_week],
-                  ["Số dư thấp nhất", gap.min_26w_week],
-                  ["Phục hồi", gap.recovery_week],
+                  [
+                    t("Lần đầu âm", "First negative balance"),
+                    gap.first_neg_week,
+                  ],
+                  [t("Số dư thấp nhất", "Lowest balance"), gap.min_26w_week],
+                  [t("Phục hồi", "Recovery"), gap.recovery_week],
                 ].map(([k, w]) => (
                   <div key={k} className="row">
                     <dt>{k}</dt>
-                    <dd>{w ? "Tuần " + w : "Không có"}</dd>
+                    <dd>
+                      {w ? t("Tuần ", "Week ") + w : t("Không có", "None")}
+                    </dd>
                   </div>
                 ))}
               </dl>
               <details>
-                <summary>Nguồn và cách tính</summary>
+                <summary>
+                  {t("Nguồn và cách tính", "Sources and calculations")}
+                </summary>
                 <p>
-                  Dữ liệu giả lập ·{" "}
+                  {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
                   {health?.sqlite_available
                     ? "weekly_cashflow_forecast"
-                    : "Bộ dữ liệu demo"}{" "}
-                  · {selectedId}. Số dư thấp nhất là{" "}
+                    : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
+                  · {selectedId}. {t("Số dư thấp nhất là", "Lowest balance")}{" "}
                   {amount(gap.min_26w_bal_vnd)}.
                 </p>
                 <p>
-                  Thiếu hụt là phần dưới 0. Nhu cầu tính từ mức dự phòng trừ số
-                  dư thấp nhất, tối thiểu 0, sau đó làm tròn theo bộ quy tắc.
-                  Các thẻ luôn tính theo 26 tuần.
+                  {t(
+                    "Thiếu hụt là phần dưới 0. Nhu cầu bằng mức dự phòng trừ số dư thấp nhất, tối thiểu 0, rồi làm tròn theo quy tắc. Các thẻ luôn tính theo 26 tuần.",
+                    "The deficit is the amount below zero. Funding need is the buffer minus the lowest balance, floored at zero and rounded by the engine. Cards always use 26 weeks.",
+                  )}
                 </p>
               </details>
               <div className="note">
-                <b>{role === "sme" ? "Thông tin tư vấn" : "Góc nhìn nội bộ"}</b>
+                <b>
+                  {role === "sme"
+                    ? t("Thông tin tư vấn", "Advisory")
+                    : t("Góc nhìn nội bộ", "Staff view")}
+                </b>
                 <p>
                   {current.decision &&
-                  (role !== "sme" || current.governance.advice_visible)
-                    ? current.decision.headline_vi
-                    : "Chưa có nội dung tư vấn được phép hiển thị."}
+                  (role !== "sme" || current.governance.advice_visible) ? (
+                    <span lang="vi">
+                      {t("", "VI · ")}
+                      {current.decision.headline_vi}
+                    </span>
+                  ) : (
+                    t(
+                      "Chưa có nội dung tư vấn được phép hiển thị.",
+                      "No advice available to display.",
+                    )
+                  )}
                 </p>
-                <small>Nhu cầu vốn không phải số tiền được duyệt vay.</small>
+                <small>
+                  {t(
+                    "Nhu cầu vốn không phải số tiền được duyệt vay.",
+                    "Funding need is not an approved loan amount.",
+                  )}
+                </small>
               </div>
             </aside>
           </div>

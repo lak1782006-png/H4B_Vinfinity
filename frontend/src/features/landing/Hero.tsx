@@ -1,3 +1,5 @@
+import { useContext } from "react";
+import { Language, useCopy } from "../../lib/language";
 import {
   ArrowRight,
   CalendarDays,
@@ -9,8 +11,10 @@ import { CashChart } from "../forecast/CashChart";
 import { points, buffer } from "./sample";
 
 export function Hero() {
+  const t = useCopy();
+  const en = useContext(Language);
   return (
-    <main className="hero">
+    <section className="hero" id="overview">
       <svg
         viewBox="0 0 1500 740"
         preserveAspectRatio="none"
@@ -36,28 +40,46 @@ export function Hero() {
       <div className="wrap split">
         <section>
           <div className="kicker">
-            <i /> Dự báo vốn lưu động
+            <i /> {t("Dự báo vốn lưu động", "Working capital forecast")}
           </div>
           <h1>
-            Tuần nào <br />
-            doanh nghiệp sẽ <br />
-            <em>thiếu tiền?</em>
+            {en ? (
+              <>
+                When will your <br /> business <br />
+                <em>run short?</em>
+              </>
+            ) : (
+              <>
+                Tuần nào <br />
+                doanh nghiệp sẽ <br />
+                <em>thiếu tiền?</em>
+              </>
+            )}
           </h1>
           <p>
-            Theo dõi dòng tiền trong 26 tuần, xác định khoản thiếu và chuẩn bị
-            trước khi đến hạn thanh toán.
+            {t(
+              "Theo dõi dòng tiền trong 26 tuần, xác định khoản thiếu và chuẩn bị trước khi đến hạn thanh toán.",
+              "Track 26 weeks of cash flow, measure the gap and plan ahead before bills fall due.",
+            )}
           </p>
-          <a className="button primary" href="#/forecast">
-            Khám phá dự báo <ArrowRight />
+          <a className="button primary" href="#/forecast/SME1091">
+            {t("Khám phá dự báo", "Explore forecast")} <ArrowRight />
+          </a>
+          <a className="jump" href="#stories">
+            {t("Xem 4 tình huống", "See all four cases")} ↓
           </a>
           <div className="trust">
-            <ShieldCheck /> Trải nghiệm với 4 hồ sơ giả lập
+            <ShieldCheck />{" "}
+            {t(
+              "Trải nghiệm với 4 hồ sơ giả lập",
+              "Explore four synthetic cases",
+            )}
           </div>
         </section>
         <article className="card preview">
           <div className="row source">
             <span>
-              <ChartNoAxesCombined /> Dòng tiền mẫu
+              <ChartNoAxesCombined /> {t("Dòng tiền mẫu", "Sample cash flow")}
             </span>
             <small>SME1091</small>
           </div>
@@ -65,8 +87,10 @@ export function Hero() {
           <div className="alert">
             <CircleAlert />
             <div>
-              <b>Tuần 3 bắt đầu âm</b>
-              <small>Số dư thấp nhất vào tuần 4</small>
+              <b>{t("Tuần 3 bắt đầu âm", "First shortfall in week 3")}</b>
+              <small>
+                {t("Số dư thấp nhất vào tuần 4", "Lowest balance in week 4")}
+              </small>
             </div>
           </div>
         </article>
@@ -75,19 +99,19 @@ export function Hero() {
         <div>
           <CalendarDays />
           <span>01</span>
-          <b>Xác định tuần thiếu</b>
+          <b>{t("Xác định tuần thiếu", "Find the first shortfall")}</b>
         </div>
         <div>
           <ChartNoAxesCombined />
           <span>02</span>
-          <b>Đo mức thiếu hụt</b>
+          <b>{t("Đo mức thiếu hụt", "Measure the deficit")}</b>
         </div>
         <div>
           <ShieldCheck />
           <span>03</span>
-          <b>Tách khoản dự phòng</b>
+          <b>{t("Tách khoản dự phòng", "Separate the buffer")}</b>
         </div>
       </div>
-    </main>
+    </section>
   );
 }

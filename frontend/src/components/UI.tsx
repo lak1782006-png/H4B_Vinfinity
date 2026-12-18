@@ -1,42 +1,96 @@
-import { Compass, Moon, Sun, ArrowUpRight, ShieldCheck } from "lucide-react";
-import { amount, short } from "../lib/money";
+import {
+  Compass,
+  Moon,
+  Sun,
+  ArrowUpRight,
+  ShieldCheck,
+  Menu,
+  X,
+  ArrowUp,
+} from "lucide-react";
+import { useState, useRef } from "react";
+import { useMoney } from "../lib/money";
+import { useCopy } from "../lib/language";
 
 export function Header({
   dark,
   toggle,
   workspace,
+  switchLang,
 }: {
   dark: boolean;
   toggle: () => void;
   workspace: boolean;
+  switchLang: () => void;
 }) {
+  const t = useCopy();
+  const [open, expand] = useState(false);
+  const trigger = useRef<HTMLButtonElement>(null);
   return (
-    <header>
+    <header
+      onKeyDown={(e) => {
+        if (e.key === "Escape") {
+          expand(false);
+          trigger.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) expand(false);
+      }}
+    >
       <div className="wrap bar">
-        <a className="brand" href="#/">
-          <Compass size={32} strokeWidth={2.2} />
+        <a className="brand" href="#overview" onClick={() => expand(false)}>
+          <Compass />
           CashCompass
         </a>
-        <nav aria-label="Điều hướng chính">
-          <a href="#/" aria-current={!workspace ? "page" : undefined}>
-            Tổng quan
-          </a>
-          <a href="#/forecast" aria-current={workspace ? "page" : undefined}>
-            Dự báo
-          </a>
+        <nav
+          id="links"
+          className={open ? "expanded" : ""}
+          onClick={() => expand(false)}
+          aria-label={t("Điều hướng chính", "Main navigation")}
+        >
+          <a href="#overview">{t("Tổng quan", "Overview")}</a>
+          <a href="#stories">{t("Tình huống", "Cases")}</a>
+          <a href="#process">{t("Cách hoạt động", "How it works")}</a>
+          <a href="#trust">{t("Quyền riêng tư", "Privacy")}</a>
         </nav>
         <div className="actions">
           <button
+            className="icon lang"
+            aria-label={t("Switch to English", "Chuyển sang tiếng Việt")}
+            onClick={switchLang}
+          >
+            {t("EN", "VI")}
+          </button>
+          <button
             className="icon"
-            aria-label={dark ? "Bật nền sáng" : "Bật nền tối"}
+            aria-label={
+              dark
+                ? t("Bật nền sáng", "Light mode")
+                : t("Bật nền tối", "Dark mode")
+            }
             onClick={toggle}
           >
             {dark ? <Sun /> : <Moon />}
           </button>
-          <a className="button" href={workspace ? "#/" : "#/forecast"}>
-            {workspace ? "Trang chủ" : "Mở demo"}
+          <a
+            className="button"
+            onClick={() => expand(false)}
+            href={workspace ? "#overview" : "#/forecast"}
+          >
+            {workspace ? t("Trang chủ", "Home") : t("Mở demo", "Demo")}
             <ArrowUpRight />
           </a>
+          <button
+            ref={trigger}
+            className="icon menu"
+            aria-controls="links"
+            aria-expanded={open}
+            aria-label="Menu"
+            onClick={() => expand(!open)}
+          >
+            {open ? <X /> : <Menu />}
+          </button>
         </div>
       </div>
     </header>
@@ -51,6 +105,7 @@ export function Metric({
   value: number;
   tone?: string;
 }) {
+  const { short, amount } = useMoney();
   return (
     <div className={"metric " + tone}>
       <span>{label}</span>
@@ -59,13 +114,34 @@ export function Metric({
   );
 }
 export function Disclaimer() {
+  const t = useCopy();
   return (
     <footer className="wrap">
-      <ShieldCheck /> Dữ liệu giả lập · Chỉ dùng để tư vấn · Không phải quyết
-      định tín dụng
-      <small lang="en">
-        Advisory Only · Synthetic Data · Not a Credit Decision
-      </small>
+      <div className="row">
+        <a href="#overview" className="brand">
+          <Compass />
+          CashCompass
+        </a>
+        <a href="#stories">{t("Bốn tình huống", "Four cases")}</a>
+        <a href="#/forecast">{t("Dự báo", "Forecast")}</a>
+        <button
+          className="icon"
+          aria-label={t("Về đầu trang", "Back to top")}
+          onClick={() => window.scrollTo(0, 0)}
+        >
+          <ArrowUp />
+        </button>
+      </div>
+      <div className="row">
+        <b>VINfinity · Hack4Biz</b>
+        <span>
+          <ShieldCheck />{" "}
+          {t(
+            "Dữ liệu giả lập · Chỉ dùng để tư vấn · Không phải quyết định tín dụng",
+            "Advisory Only · Synthetic Data · Not a Credit Decision",
+          )}
+        </span>
+      </div>
     </footer>
   );
 }

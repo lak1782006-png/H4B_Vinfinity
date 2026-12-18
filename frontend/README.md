@@ -59,7 +59,7 @@ npm run dev
 
 ## Phase 1 • Trang chủ và dự báo
 
-Trang /#/ chỉ dùng tổng số dư tuần của SME1091 đã lọc từ dữ liệu giả lập ngày 03/12/2026. Trang /#/forecast gọi health, cases và analyze. Các thẻ trên màn hình này luôn tính theo 26 tuần. Dùng phím mũi tên để xem từng tuần hoặc mở bảng số liệu. Đổi vai trò chỉ mô phỏng người dùng trong sandbox. Không triển khai bộ chọn vai trò như cơ chế xác thực.
+Trang /#/ dùng tổng số dư tuần của các hồ sơ demo đã lọc từ dữ liệu giả lập ngày 03/12/2026. Trang /#/forecast gọi health, cases và analyze. Các thẻ trên màn hình này luôn tính theo 26 tuần. Dùng phím mũi tên để xem từng tuần hoặc mở bảng số liệu. Đổi vai trò chỉ mô phỏng người dùng trong sandbox. Không triển khai bộ chọn vai trò như cơ chế xác thực.
 
 Sau khi khởi động FastAPI ở cổng 8000, mở terminal tại frontend và chạy các lệnh sau. Kiểm thử trình duyệt dùng bốn hồ sơ demo của đề bài, không yêu cầu API AI bên ngoài.
 
@@ -72,3 +72,9 @@ npm run test:e2e
 ```
 
 Kiểm thử tự chạy Vite trên cổng 5173 khi cổng trống. Có thể đặt CC_CHROMIUM_PATH để dùng trình duyệt Chromium đã cài. Giữ cổng 5173 khi chạy thủ công để phù hợp CORS của backend.
+
+## Phase 2 • Tình huống và quy trình
+
+Trang giới thiệu dùng số dư tổng hợp của bốn hồ sơ giả lập từ kết quả Phase 0. Không gọi API nhân viên cho đến khi người xem mở màn hình dự báo. Các đường dẫn #stories, #process và #trust dẫn đến từng phần. Mỗi thẻ mở #/forecast/{mã hồ sơ} trong sandbox. Phần minh họa bốn bước mô tả quy trình mục tiêu, không gửi hồ sơ hay duyệt tư vấn.
+
+Lựa chọn VI/EN và sáng/tối được lưu trong trình duyệt. Các trường văn bản do API trả về giữ ngôn ngữ gốc. Kiểm thử landing.spec.ts kiểm tra liên kết của cả bốn hồ sơ, chuyển ngôn ngữ, điều hướng di động và tràn ngang từ 320 đến 1440 px.

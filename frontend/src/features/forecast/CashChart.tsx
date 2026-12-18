@@ -1,11 +1,14 @@
+import { useCopy } from "../../lib/language";
 import { useId, useState } from "react";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import { amount, short } from "../../lib/money";
+import { useMoney } from "../../lib/money";
 import type { WeeklyCashflowPoint } from "../../api/cashcompassApi";
 
 type Point = Pick<WeeklyCashflowPoint, "tuan" | "so_du_cuoi_vnd">;
 type Props = { points: Point[]; buffer: number; compact?: boolean };
 export function CashChart({ points, buffer, compact }: Props) {
+  const t = useCopy();
+  const { amount, short } = useMoney();
   const id = useId().replace(/:/g, "");
   const [count, setCount] = useState(compact ? 13 : 26);
   const data = points.slice(0, count);
@@ -33,10 +36,18 @@ export function CashChart({ points, buffer, compact }: Props) {
     <div className="chart">
       <div className="row charthead">
         <div>
-          <b>Số dư cuối tuần</b>
-          <small>{unit === 1e9 ? "Tỷ" : "Triệu"} đồng</small>
+          <b>{t("Số dư cuối tuần", "Closing balance")}</b>
+          <small>
+            {unit === 1e9
+              ? t("Tỷ đồng", "VND billion")
+              : t("Triệu đồng", "VND million")}
+          </small>
         </div>
-        <div className="switch" role="group" aria-label="Kỳ hiển thị">
+        <div
+          className="switch"
+          role="group"
+          aria-label={t("Kỳ hiển thị", "Forecast horizon")}
+        >
           {[13, 26].map((n) => (
             <button
               key={n}
@@ -46,7 +57,7 @@ export function CashChart({ points, buffer, compact }: Props) {
                 select(null);
               }}
             >
-              {n} tuần
+              {n} {t("tuần", "weeks")}
             </button>
           ))}
         </div>
@@ -109,7 +120,8 @@ export function CashChart({ points, buffer, compact }: Props) {
             (d, i) =>
               i % (count === 13 ? 3 : 5) === 0 && (
                 <text key={i} x={x(i)} y="229" textAnchor="middle">
-                  T{d.tuan}
+                  {t("T", "W")}
+                  {d.tuan}
                 </text>
               ),
           )}
@@ -123,37 +135,37 @@ export function CashChart({ points, buffer, compact }: Props) {
         />
         <input
           type="range"
-          aria-label="Chọn tuần"
+          aria-label={t("Chọn tuần", "Choose week")}
           min="1"
           max={count}
           value={index + 1}
-          aria-valuetext={"Tuần " + p.tuan + ", " + amount(v)}
+          aria-valuetext={t("Tuần ", "Week ") + p.tuan + ", " + amount(v)}
           onChange={(e) => select(+e.target.value - 1)}
         />
       </div>
       <div className="legend">
-        <span>Số dư</span>
-        <span>Âm</span>
-        <span>Mức dự phòng</span>
+        <span>{t("Số dư", "Balance")}</span>
+        <span>{t("Âm", "Negative")}</span>
+        <span>{t("Mức dự phòng", "Safety buffer")}</span>
       </div>
       <div className="row reading">
         <button
           className="icon"
-          aria-label="Tuần trước"
+          aria-label={t("Tuần trước", "Previous week")}
           disabled={!index}
           onClick={() => select(index - 1)}
         >
           <ArrowLeft />
         </button>
         <div aria-live="polite">
-          Tuần {p.tuan} ·{" "}
+          {t("Tuần", "Week")} {p.tuan} ·{" "}
           <strong className={v < 0 ? "loss" : ""} title={amount(v)}>
             {compact ? short(v) : amount(v)}
           </strong>
         </div>
         <button
           className="icon"
-          aria-label="Tuần sau"
+          aria-label={t("Tuần sau", "Next week")}
           disabled={index === data.length - 1}
           onClick={() => select(index + 1)}
         >
@@ -174,6 +186,8 @@ function Flows({
   data: WeeklyCashflowPoint[];
   index: number;
 }) {
+  const t = useCopy();
+  const { amount } = useMoney();
   const w = data[index];
   const opening = (d: WeeklyCashflowPoint) =>
     d.so_du_cuoi_vnd - d.thu_ky_vong_vnd + d.chi_ky_vong_vnd;
@@ -181,9 +195,9 @@ function Flows({
     <>
       <div className="figures">
         {[
-          ["Đầu tuần", opening(w)],
-          ["Thu dự kiến", w.thu_ky_vong_vnd],
-          ["Chi dự kiến", w.chi_ky_vong_vnd],
+          [t("Đầu tuần", "Opening"), opening(w)],
+          [t("Thu dự kiến", "Inflows"), w.thu_ky_vong_vnd],
+          [t("Chi dự kiến", "Outflows"), w.chi_ky_vong_vnd],
         ].map(([k, a]) => (
           <div key={k}>
             {k}
@@ -192,13 +206,27 @@ function Flows({
         ))}
       </div>
       <details>
-        <summary>Bảng dòng tiền {data.length} tuần</summary>
+        <summary>
+          {t("Bảng dòng tiền", "Cash flow table")} · {data.length}{" "}
+          {t("tuần", "weeks")}
+        </summary>
         <div className="scroll" tabIndex={0}>
           <table>
-            <caption>Đơn vị đồng · Số dư cuối = đầu tuần + thu − chi</caption>
+            <caption>
+              {t(
+                "Đơn vị đồng · Số dư cuối = đầu tuần + thu − chi",
+                "VND · Closing balance = opening balance + inflows − outflows",
+              )}
+            </caption>
             <thead>
               <tr>
-                {["Tuần", "Đầu tuần", "Thu", "Chi", "Cuối tuần"].map((t) => (
+                {[
+                  t("Tuần", "Week"),
+                  t("Đầu tuần", "Opening"),
+                  t("Thu", "In"),
+                  t("Chi", "Out"),
+                  t("Cuối tuần", "Closing"),
+                ].map((t) => (
                   <th key={t}>{t}</th>
                 ))}
               </tr>
