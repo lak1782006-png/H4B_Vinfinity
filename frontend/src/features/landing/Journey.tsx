@@ -23,60 +23,7 @@ function Stories() {
     const saved = Number(sessionStorage.getItem("cc.story"));
     return Number.isInteger(saved) && saved >= 0 && saved < 4 ? saved : 0;
   });
-  const cases = [
-    {
-      id: "SME0009",
-      icon: PackageOpen,
-      label: t("Nhập hàng trước mùa bán", "Seasonal inventory"),
-      question: t(
-        "Tiền nhập hàng đến hạn trước khi bán được hàng?",
-        "What if inventory comes due before sales arrive?",
-      ),
-      desc: t(
-        "Nhà phân phối phải trả tiền hàng ngày 25/12. Hãy nhìn vào tuần 4 và kiểm tra khi nào dòng tiền trở lại dương.",
-        "The distributor must pay its supplier on 25 December. Look at week 4, then find when the balance turns positive again.",
-      ),
-    },
-    {
-      id: "SME1091",
-      icon: Factory,
-      label: t("Khách hàng trả chậm", "Late customer payments"),
-      question: t(
-        "Một hóa đơn trễ hay mọi khoản thu đều trễ?",
-        "One late invoice or every receipt delayed?",
-      ),
-      desc: t(
-        "Công ty cơ khí bắt đầu âm tiền ở tuần 3. Hãy phân biệt thời điểm bắt đầu thiếu với tuần cần bù nhiều nhất.",
-        "This manufacturer first runs short in week 3. Compare the first week below zero with the week of greatest need.",
-      ),
-    },
-    {
-      id: "SME0007",
-      icon: Truck,
-      label: t("Chi phí vượt lợi nhuận gộp", "Persistent operating losses"),
-      question: t(
-        "Có tài sản thế chấp thì có nên vay?",
-        "Does having collateral make borrowing sensible?",
-      ),
-      desc: t(
-        "Doanh nghiệp vận tải có tài sản bảo đảm nhưng số dư tiếp tục giảm. So sánh tuần 13 và tuần 26 để thấy khoản thiếu kéo dài.",
-        "This transport firm has collateral but its balance keeps falling. Compare weeks 13 and 26 to see how long the shortfall lasts.",
-      ),
-    },
-    {
-      id: "SME1338",
-      icon: Store,
-      label: t("Hộ kinh doanh cần vốn gấp", "An urgent supplier bill"),
-      question: t(
-        "Còn hai ngày để thanh toán, cần kiểm tra gì?",
-        "What must be checked with two days left?",
-      ),
-      desc: t(
-        "Hóa đơn đến hạn vào thứ Bảy. Hãy kiểm tra số tiền thiếu ở tuần 1 và thời gian bổ sung hai giấy tờ còn thiếu.",
-        "Payment falls on Saturday. Check the week 1 shortfall and how much time remains to supply two missing documents.",
-      ),
-    },
-  ] as const;
+  const cases = useStories();
   const story = cases[active],
     values = series[story.id];
   const min = Math.min(...values),
@@ -407,4 +354,62 @@ export function Journey() {
       </section>
     </>
   );
+}
+
+export function useStories() {
+  const t = useCopy();
+  return [
+    {
+      id: "SME0009",
+      icon: PackageOpen,
+      label: t("Nhập hàng trước mùa bán", "Seasonal inventory"),
+      question: t(
+        "Tiền nhập hàng đến hạn trước khi bán được hàng?",
+        "What if inventory comes due before sales arrive?",
+      ),
+      desc: t(
+        "Nhà phân phối phải trả tiền hàng ngày 25/12. Hãy nhìn vào tuần 4 và kiểm tra khi nào dòng tiền trở lại dương.",
+        "The distributor must pay its supplier on 25 December. Look at week 4, then find when the balance turns positive again.",
+      ),
+    },
+    {
+      id: "SME1091",
+      icon: Factory,
+      label: t("Khách hàng trả chậm", "Late customer payments"),
+      question: t(
+        "Một hóa đơn trễ hay mọi khoản thu đều trễ?",
+        "One late invoice or every receipt delayed?",
+      ),
+      desc: t(
+        "Công ty cơ khí bắt đầu âm tiền ở tuần 3. Hãy phân biệt thời điểm bắt đầu thiếu với tuần cần bù nhiều nhất.",
+        "This manufacturer first runs short in week 3. Compare the first week below zero with the week of greatest need.",
+      ),
+    },
+    {
+      id: "SME0007",
+      icon: Truck,
+      label: t("Chi phí vượt lợi nhuận gộp", "Persistent operating losses"),
+      question: t(
+        "Có tài sản thế chấp thì có nên vay?",
+        "Does having collateral make borrowing sensible?",
+      ),
+      desc: t(
+        "Doanh nghiệp vận tải có tài sản bảo đảm nhưng số dư tiếp tục giảm. So sánh tuần 13 và tuần 26 để thấy khoản thiếu kéo dài.",
+        "This transport firm has collateral but its balance keeps falling. Compare weeks 13 and 26 to see how long the shortfall lasts.",
+      ),
+    },
+    {
+      id: "SME1338",
+      icon: Store,
+      label: t("Hộ kinh doanh cần vốn gấp", "An urgent supplier bill"),
+      question: t(
+        "Còn hai ngày để thanh toán, cần kiểm tra gì?",
+        "What must be checked with two days left?",
+      ),
+      desc: t(
+        "Hóa đơn đến hạn vào thứ Bảy. Hãy kiểm tra số tiền thiếu ở tuần 1 và thời gian bổ sung hai giấy tờ còn thiếu.",
+        "Payment falls on Saturday. Check the week 1 shortfall and how much time remains to supply two missing documents.",
+      ),
+    },
+  ] as const;
 }

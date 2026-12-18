@@ -1,3 +1,5 @@
+import { Demo } from "./features/demo/Demo";
+import "./styles/demo.css";
 import { useState, useEffect } from "react";
 import { Header, Disclaimer } from "./components/UI";
 import { Try } from "./features/simulation/Try";
@@ -14,7 +16,10 @@ export default function App() {
   );
   const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
   const [hash, setHash] = useState(location.hash);
+  const demo = hash === "#/demo";
+  const tour = /^#\/demo\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const match =
+    tour ??
     /^#\/forecast(?:\/(SME0009|SME1091|SME0007|SME1338))?(\/sim)?$/.exec(hash);
   useEffect(() => {
     const route = () => setHash(location.hash);
@@ -22,7 +27,9 @@ export default function App() {
     return () => window.removeEventListener("hashchange", route);
   }, []);
   useEffect(() => {
-    const el = document.getElementById(hash.slice(1));
+    const el = document.getElementById(
+      hash === "#/try" ? "try" : hash.slice(1),
+    );
     if (el) el.scrollIntoView();
     else window.scrollTo(0, 0);
   }, [hash]);
@@ -41,14 +48,17 @@ export default function App() {
   return (
     <Language.Provider value={en}>
       <Header
-        workspace={!!match}
+        workspace={demo || !!match}
         dark={dark}
         toggle={() => setDark(!dark)}
         switchLang={() => setEn(!en)}
       />
-      {match ? (
+      {demo ? (
+        <Demo />
+      ) : match ? (
         <Forecast
           key={hash}
+          guided={!!tour}
           startSim={!!match[2]}
           initialId={match[1] || "SME1091"}
         />

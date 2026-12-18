@@ -88,3 +88,18 @@ Mở `#/forecast/SME1091/sim` với vai trò RM và chạy FastAPI để tự đ
 Mỗi lần tính dùng dự báo gốc. Biểu đồ và bảng đối chiếu 26 tuần cho thấy tác động của các giả định. Bốn kịch bản gần nhất chỉ lưu trong bộ nhớ màn hình. Chức năng này chưa ghim kịch bản hay gửi duyệt.
 
 Chạy `npm run test:e2e -- tests/simulation.spec.ts` khi backend đang chạy. Với SME1091, trễ 14 ngày cho riêng AR-SME1091-0061 giữ nhu cầu ở 4,035 tỷ đồng, còn trễ toàn bộ khoản thu tăng lên 8,001 tỷ đồng. Với SME1338, gia hạn AP-SME1338-0037 thêm 15 ngày chuyển hạn từ 05/12/2026 sang 20/12/2026.
+
+## Phase 4 • Tự thử và demo có hướng dẫn
+
+Chọn **Mở demo** trên trang chủ hoặc vào `#/demo`. Bốn thẻ dùng chuỗi số dư mẫu 26 tuần của trang giới thiệu, mỗi biểu đồ có thang riêng. Màn chọn và phần tự thử `#try` không cần FastAPI. Khi chọn một thẻ, ứng dụng mở sandbox RM dùng API. Chỉ dùng dữ liệu giả lập.
+
+| Đường dẫn | Cách thử |
+| --- | --- |
+| `#/demo/SME0009` | Đối chiếu tuần 4 với tuần 21 và thời gian giải ngân. Nguồn trả riêng vẫn cần xác minh. |
+| `#/demo/SME1091` | Chọn Mô phỏng, lần lượt chọn từng mẫu trễ 14 ngày rồi bấm Tính kịch bản. Đối chiếu hai kết quả trong lịch sử. |
+| `#/demo/SME0007` | Đối chiếu số dư tuần 13 và 26 với lý do không vay từ API. |
+| `#/demo/SME1338` | Kiểm tra chứng từ thiếu, chọn Mô phỏng, chọn Gia hạn 15 ngày rồi tính. Kiểm tra hạn mới và nhu cầu còn lại. |
+
+**Thoát hướng dẫn** và **Kết thúc** giữ lại hồ sơ, chế độ và kết quả hiện tại. **Về dự báo gốc** xóa các lần tính tạm của màn hình và đặt lại biểu đồ. Đổi ca, đổi vai trò hoặc tải lại trang cũng xóa lịch sử tạm. Tour không thay đổi bản ghim, quyền đồng ý hay trạng thái phê duyệt trên máy chủ.
+
+Chạy `npm run test:e2e -- tests/demo.spec.ts` với backend đang hoạt động. Kiểm thử dùng Chromium với kích thước cửa sổ mô phỏng.

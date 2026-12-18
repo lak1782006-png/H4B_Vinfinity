@@ -76,7 +76,7 @@ export function Header({
           <a
             className="button"
             onClick={() => expand(false)}
-            href={workspace ? "#overview" : "#/forecast"}
+            href={workspace ? "#overview" : "#/demo"}
           >
             {workspace ? t("Trang chủ", "Home") : t("Mở demo", "Demo")}
             <ArrowUpRight />

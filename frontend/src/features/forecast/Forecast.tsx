@@ -1,3 +1,4 @@
+import { Guide } from "../demo/Demo";
 import { Simulator } from "../simulation/Simulator";
 import { useCopy } from "../../lib/language";
 import { useEffect, useState } from "react";
@@ -15,20 +16,26 @@ import { useMoney } from "../../lib/money";
 
 export function Forecast({
   initialId,
+  guided,
   startSim,
 }: {
   initialId: string;
+  guided: boolean;
   startSim: boolean;
 }) {
   const { amount } = useMoney();
   const t = useCopy();
+  const [tour, guide] = useState(guided);
+  const [reset, clear] = useState(0);
   const [simulate, setSim] = useState(startSim);
-  function mode(active: boolean) {
+  function mode(active: boolean, keepTour = tour) {
     setSim(active);
     window.history.replaceState(
       null,
       "",
-      "#/forecast/" + selectedId + (active ? "/sim" : ""),
+      keepTour
+        ? "#/demo/" + selectedId
+        : "#/forecast/" + selectedId + (active ? "/sim" : ""),
     );
   }
   const [retry, reload] = useState(0);
@@ -125,7 +132,8 @@ export function Forecast({
             onChange={(e) => {
               setCases([]);
               setAnalysis(null);
-              mode(false);
+              guide(false);
+              mode(false, false);
               setRole(e.target.value as Role);
             }}
           >
@@ -141,24 +149,40 @@ export function Forecast({
           </select>
         </label>
       </div>
-      <div className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
-        {cases.map((c) => (
-          <button
-            key={c.sme_id}
-            aria-pressed={c.sme_id === selectedId}
-            onClick={() => {
-              window.history.replaceState(
-                null,
-                "",
-                "#/forecast/" + c.sme_id + (simulate ? "/sim" : ""),
-              );
-              setSelectedId(c.sme_id);
-            }}
-          >
-            {c.sme_id}
-          </button>
-        ))}
-      </div>
+      {tour ? (
+        <Guide
+          id={selectedId}
+          data={current}
+          sim={simulate}
+          exit={() => {
+            guide(false);
+            mode(simulate, false);
+          }}
+          reset={() => {
+            clear((v) => v + 1);
+            mode(false);
+          }}
+        />
+      ) : (
+        <div className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
+          {cases.map((c) => (
+            <button
+              key={c.sme_id}
+              aria-pressed={c.sme_id === selectedId}
+              onClick={() => {
+                window.history.replaceState(
+                  null,
+                  "",
+                  "#/forecast/" + c.sme_id + (simulate ? "/sim" : ""),
+                );
+                setSelectedId(c.sme_id);
+              }}
+            >
+              {c.sme_id}
+            </button>
+          ))}
+        </div>
+      )}
       {(error || listError) && (
         <div role="alert" className="card">
           {t("Không tải được dữ liệu.", "Unable to load data.")}{" "}
@@ -172,7 +196,7 @@ export function Forecast({
         <p role="status">{t("Đang tải dòng tiền…", "Loading cash flow…")}</p>
       )}
       {current && gap && (
-        <section key={selectedId + role}>
+        <section key={selectedId + role + reset}>
           <h2>
             {selectedId} ·{" "}
             {cases.find((c) => c.sme_id === selectedId)?.nganh ||
@@ -193,7 +217,7 @@ export function Forecast({
             </div>
           )}
           {simulate && role === "rm" ? (
-            <Simulator analysis={current} />
+            <Simulator guided={tour} analysis={current} />
           ) : (
             <>
               {" "}

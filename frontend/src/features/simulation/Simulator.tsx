@@ -27,7 +27,13 @@ function shifted(date: string, days: number) {
   return d.toISOString().slice(0, 10).split("-").reverse().join("/");
 }
 
-export function Simulator({ analysis }: { analysis: AnalyzeResponse }) {
+export function Simulator({
+  analysis,
+  guided,
+}: {
+  analysis: AnalyzeResponse;
+  guided: boolean;
+}) {
   const t = useCopy(),
     { amount, short } = useMoney();
   const [form, edit] = useState(initial);
@@ -137,6 +143,47 @@ export function Simulator({ analysis }: { analysis: AnalyzeResponse }) {
     <div className="simulator live">
       <div className="sim-layout">
         <form className="sim-controls" onSubmit={run}>
+          {guided && (id === "SME1091" || id === "SME1338") && (
+            <div className="presets">
+              <b>
+                {t(
+                  "Chọn mẫu rồi bấm Tính kịch bản",
+                  "Pick a preset, then run the scenario",
+                )}
+              </b>
+              {id === "SME1091" ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      change({
+                        ...initial,
+                        weeks: "2",
+                        invoice: "AR-SME1091-0061",
+                      })
+                    }
+                  >
+                    {t("Một hóa đơn +14 ngày", "One invoice +14 days")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => change({ ...initial, weeks: "2" })}
+                  >
+                    {t("Tất cả +14 ngày", "All receipts +14 days")}
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() =>
+                    change({ ...initial, days: "15", bill: "AP-SME1338-0037" })
+                  }
+                >
+                  {t("Gia hạn 15 ngày", "Extend by 15 days")}
+                </button>
+              )}
+            </div>
+          )}
           <h3>{t("Thay đổi giả định", "Change assumptions")}</h3>
           <div className="assumption">
             <label>
