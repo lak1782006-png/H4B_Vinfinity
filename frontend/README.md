@@ -125,3 +125,14 @@ Mở `#/advice/SME1091`, chọn **Trợ lý AI** rồi chọn “Khách báo tr�
 Trên bốn hồ sơ, dùng gợi ý để xem căn cứ, nguồn trả, phương án khác hoặc soạn đoạn tóm tắt. **Thêm vào bản nháp** nối câu trả lời vào ghi chú hiện có. Không tự gửi duyệt. Đóng hộp thoại bằng Esc hoặc nút đóng để quay lại thao tác thủ công.
 
 Bản frontend nhận diện một số cụm từ Việt và Anh, trả văn bản soạn sẵn từ samples.ts, không gọi mô hình AI. Các tình huống từ chối chỉ minh họa giao diện. Khi tích hợp, máy chủ vẫn phải kiểm tra quyền, phạm vi, dữ kiện và đầu ra. Chạy `npm run test:e2e -- tests/assistant.spec.ts` không cần FastAPI.
+
+## Maker–Checker ngoại tuyến
+
+Mở `#/advice/SME1091`. Dùng **Trợ lý AI → Soạn bản nháp → Thêm vào bản nháp**, đóng trợ lý rồi đánh dấu các chứng từ mẫu. Chọn **Kiểm soát → Chủ doanh nghiệp → Đồng ý sử dụng dữ liệu**. Quay lại **RM · 01**, xác nhận đúng nội dung và gửi V1. Chọn **Kiểm soát · 02** để kiểm tra văn bản đã khóa.
+
+- Nhập lý do để trả sửa hoặc từ chối. Khi trả sửa, RM cần đổi nội dung và gửi V2. Mở lịch sử để đối chiếu V1 với V2. Khi từ chối, hồ sơ bị khóa.
+- Xác nhận kiểm tra độc lập để duyệt nội dung. Duyệt không gửi tư vấn cho khách và không phê duyệt khoản vay.
+- Rút quyền sẽ xóa bản nháp đang làm, đặt lại danh sách và ẩn nội dung các phiên bản cũ. Cấp lại không khôi phục quyền duyệt phiên bản trước.
+- SME0007 minh họa tư vấn không vay. SME0009 và SME1338 vẫn bị chặn do chưa xác minh nguồn trả.
+
+Vai trò được chuyển thủ công trong một trình duyệt. Xác thực danh tính, phân quyền thật, đối chiếu CIC, lưu nhật ký trên máy chủ và phát hành chưa tích hợp. Lịch sử chỉ ở bộ nhớ, mất khi rời màn hồ sơ mẫu hoặc tải lại. Kiểm thử riêng bằng `npm run test:e2e -- tests/review.spec.ts`.

@@ -1,5 +1,6 @@
 type Text = [string, string];
 type Sample = {
+  repaymentBlocked?: boolean;
   need: number;
   loan: number;
   due: string;
@@ -12,6 +13,7 @@ type Sample = {
 };
 export const samples: Record<string, Sample> = {
   SME0009: {
+    repaymentBlocked: true,
     need: 5306000000,
     loan: 5306000000,
     due: "25/12/2026",
@@ -119,6 +121,7 @@ export const samples: Record<string, Sample> = {
     ],
   },
   SME1338: {
+    repaymentBlocked: true,
     need: 368000000,
     loan: 368000000,
     due: "05/12/2026",
