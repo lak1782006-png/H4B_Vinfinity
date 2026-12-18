@@ -387,8 +387,8 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
       )}
       <p className="draft-info">
         {t(
-          "Mô phỏng trong trình duyệt. Duyệt nội dung không cấp tín dụng hoặc gửi cho khách hàng. Rời hồ sơ mẫu hoặc tải lại sẽ xóa lịch sử.",
-          "Browser simulation. Content approval does not approve credit or deliver advice. Leaving sample cases or reloading clears history.",
+          "Mô phỏng trong trình duyệt. Duyệt nội dung không cấp tín dụng hoặc gửi cho khách hàng. Tải lại trang sẽ xóa lịch sử.",
+          "Browser simulation. Content approval does not approve credit or deliver advice. Reloading clears history.",
         )}
       </p>
     </div>

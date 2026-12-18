@@ -1,5 +1,6 @@
 type Text = [string, string];
 type Sample = {
+  scope: "market" | "vpbank";
   repaymentBlocked?: boolean;
   need: number;
   loan: number;
@@ -13,6 +14,7 @@ type Sample = {
 };
 export const samples: Record<string, Sample> = {
   SME0009: {
+    scope: "market",
     repaymentBlocked: true,
     need: 5306000000,
     loan: 5306000000,
@@ -46,6 +48,7 @@ export const samples: Record<string, Sample> = {
     ],
   },
   SME1091: {
+    scope: "vpbank",
     need: 4035000000,
     loan: 4035000000,
     due: "19/12/2026",
@@ -84,6 +87,7 @@ export const samples: Record<string, Sample> = {
     ],
   },
   SME0007: {
+    scope: "market",
     need: 3349000000,
     loan: 0,
     due: "10/12/2026",
@@ -121,6 +125,7 @@ export const samples: Record<string, Sample> = {
     ],
   },
   SME1338: {
+    scope: "vpbank",
     repaymentBlocked: true,
     need: 368000000,
     loan: 368000000,

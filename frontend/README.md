@@ -4,6 +4,16 @@
 
 ---
 
+## Bản demo ngoại tuyến và danh mục RM
+
+Trong thư mục frontend, chạy `npm ci` rồi `npm run demo`. Mở trực tiếp `dist/CashCompass_Demo.html` bằng trình duyệt. Có thể chép riêng tệp này sang máy khác. Chạy `npx playwright install chromium` nếu chưa có Chromium rồi dùng `node scripts/test-demo.mjs` để kiểm tra bản HTML đã dựng trong chế độ ngắt mạng.
+
+1. Chọn **Danh mục RM** (`#/rm`). Ngày tham chiếu cố định là 03/12/2026. Các chỉ số đầu trang luôn tính trên bốn hồ sơ giả lập. Lọc theo hạn bảy ngày hoặc phạm vi sản phẩm, tìm mã hoặc tên tình huống có dấu và không dấu.
+2. Chọn tên hồ sơ để xem dự báo. Dùng **So sánh** hoặc **Mô phỏng**. Với SME1338, thử gia hạn AP-SME1338-0037 thêm 15 ngày. Nếu giá trị hóa đơn vượt dự báo của tuần gốc, ứng dụng hiển thị số tiền có thể dời.
+3. Chọn **Lập tư vấn**, ghi chú và trở về danh mục. Mở lại từ cột tư vấn để tiếp tục. Hồ sơ, chứng từ mẫu, quyền và các lần duyệt nằm trong bộ nhớ của tab hiện tại. Tải lại để bắt đầu phiên mới.
+
+Tệp HTML chứa cả bốn hồ sơ giả lập từ `scripts/cases.json`, phông chữ và mã ứng dụng. Không đưa dữ liệu thật vào tệp. Bản này chỉ tính lại dòng tiền và nhu cầu vốn theo tuần, không xét lại điều kiện vay, xếp hạng sản phẩm hay thay đổi phương án gốc. Quyền truy cập và phát hành chỉ được mô phỏng. Bản chạy qua Vite vẫn gọi API cho dự báo và mô phỏng nâng cao. Khi API lỗi, giao diện báo lỗi và không tự chuyển sang số liệu ngoại tuyến.
+
 ## 1. Khởi chạy Backend API Contract tại Local (Không cần tải dataset 73 MB)
 
 Backend FastAPI đã tích hợp sẵn dữ liệu chuẩn của **4 tình huống demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`)** cùng đầy đủ schema cho cả 3 lớp (`Layer A` Lõi tài chính, `Layer B` 3 model ML & Legal RAG, `Layer C` Consent/Maker-Checker B2–B5), chạy ngay cả khi máy bạn không có file `working_capital.sqlite`:
@@ -116,7 +126,7 @@ Màn này dành cho RM trong sandbox. Không dùng làm báo giá, phê duyệt 
 
 Mở **Mở demo → Hồ sơ mẫu** hoặc `#/advice/SME1091`. Có thể đi từ trang So sánh của RM sang hồ sơ mẫu tương ứng. Đây là bản minh họa frontend bằng dữ liệu giả định theo đề bài. Thay đổi trên màn này không tác động lên API, dữ liệu phân tích, phê duyệt hoặc quyền đồng ý. Màn hình không sao chép số liệu từ mô phỏng đang chạy.
 
-Đánh dấu công việc, ghi chú, xem trước, chuyển giữa bốn ca và đặt lại từng ca. SME0007 dùng kế hoạch hành động thay hồ sơ vay. Bản nháp ở trong bộ nhớ, tự xóa khi rời màn hoặc tải lại. Chạy `npm run test:e2e -- tests/advice.spec.ts` để kiểm thử riêng mà không cần FastAPI.
+Đánh dấu công việc, ghi chú, xem trước, chuyển giữa bốn ca và đặt lại từng ca. SME0007 dùng kế hoạch hành động thay hồ sơ vay. Bản nháp được giữ khi chuyển màn trong cùng tab và tự xóa khi tải lại. Chạy `npm run test:e2e -- tests/advice.spec.ts` để kiểm thử riêng mà không cần FastAPI.
 
 ## Trợ lý mẫu trong màn tư vấn
 
@@ -135,7 +145,7 @@ Mở `#/advice/SME1091`. Dùng **Trợ lý AI → Soạn bản nháp → Thêm v
 - Rút quyền sẽ xóa bản nháp đang làm, đặt lại danh sách và ẩn nội dung các phiên bản cũ. Cấp lại không khôi phục quyền duyệt phiên bản trước.
 - SME0007 minh họa tư vấn không vay. SME0009 và SME1338 vẫn bị chặn do chưa xác minh nguồn trả.
 
-Vai trò được chuyển thủ công trong một trình duyệt. Xác thực danh tính, phân quyền thật, đối chiếu CIC, lưu nhật ký trên máy chủ và phát hành chưa tích hợp. Lịch sử chỉ ở bộ nhớ, mất khi rời màn hồ sơ mẫu hoặc tải lại. Kiểm thử riêng bằng `npm run test:e2e -- tests/review.spec.ts`.
+Vai trò được chuyển thủ công trong một trình duyệt. Xác thực danh tính, phân quyền thật, đối chiếu CIC, lưu nhật ký trên máy chủ và phát hành thật chưa tích hợp. Lịch sử chỉ ở bộ nhớ và mất khi tải lại. Kiểm thử riêng bằng `npm run test:e2e -- tests/review.spec.ts`.
 
 ## Cổng chủ doanh nghiệp
 
@@ -146,4 +156,4 @@ Chọn **Mở demo → Chủ doanh nghiệp** hoặc mở `#/owner/SME1091`. T�
 - **Hồ sơ và quyền** cho phép cấp hoặc rút đồng ý. Đánh dấu nộp mẫu chỉ ghi trạng thái trong phiên, không tải tệp. RM đối chiếu riêng, các mục chưa kiểm tra không tự động được duyệt.
 - **Tư vấn** chỉ hiển thị văn bản của phiên bản hiện hành đã được Checker duyệt rồi bấm **Phát hành** khi quyền còn hiệu lực. Mở **In hoặc lưu PDF** để dùng hộp thoại in của trình duyệt. Rút quyền sẽ khóa báo cáo. Cấp lại không mở phiên bản cũ. Không thể thu hồi bản đã xuất.
 
-Chạy `npm run test:e2e -- tests/owner.spec.ts` không cần FastAPI. Các vai trò và dữ liệu dùng chung bản frontend mẫu, chưa có đăng nhập riêng, API phân quyền hay lưu trữ lâu dài. Rời nhóm màn hình hồ sơ và cổng chủ doanh nghiệp hoặc tải lại sẽ xóa phiên.
+Chạy `npm run test:e2e -- tests/owner.spec.ts` không cần FastAPI. Các vai trò và dữ liệu dùng chung bản frontend mẫu, chưa có đăng nhập riêng, API phân quyền hay lưu trữ lâu dài. Tải lại hoặc đóng tab sẽ xóa phiên.

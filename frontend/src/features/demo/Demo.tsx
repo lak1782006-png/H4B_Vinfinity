@@ -72,6 +72,9 @@ export function Demo() {
         })}
       </div>
       <div className="demo-links">
+        <a className="button" href="#/rm">
+          {t("Danh mục RM", "RM portfolio")} <ArrowRight />
+        </a>
         <a className="button" href="#try">
           {t("Tự thử với dữ liệu mẫu", "Try a sample scenario")} <ArrowRight />
         </a>

@@ -1,3 +1,4 @@
+import { offline } from "../demo/offline";
 import { Options } from "./Options";
 import { Guide } from "../demo/Demo";
 import { Simulator } from "../simulation/Simulator";
@@ -41,7 +42,9 @@ export function Forecast({
   const [role, setRole] = useState<Role>("rm");
   const [selectedId, setSelectedId] = useState(initialId);
   const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [cases, setCases] = useState<CaseListItem[]>([]);
+  const [cases, setCases] = useState<Pick<CaseListItem, "sme_id" | "nganh">[]>(
+    [],
+  );
 
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [listError, setListError] = useState<string | null>(null);
@@ -51,6 +54,15 @@ export function Forecast({
   const ownerId = role === "sme" ? selectedId : undefined;
   useEffect(() => {
     let current = true;
+    if (offline) {
+      setCases(
+        Object.values(offline).map((a) => ({
+          sme_id: a.sme_id,
+          nganh: String(a.case_summary.nganh),
+        })),
+      );
+      return;
+    }
     setCases([]);
     setListError(null);
     if (role === "sme" && !ownerId) return;
@@ -85,6 +97,10 @@ export function Forecast({
     setAnalysis(null);
     setError(null);
     if (!selectedId) return;
+    if (offline) {
+      setAnalysis(offline[selectedId]);
+      return;
+    }
     const opts = ownerId ? { actorSmeId: ownerId } : undefined;
     queueMicrotask(() => {
       if (!current) return;
@@ -116,37 +132,45 @@ export function Forecast({
         <div>
           <div className="kicker">
             {t("Hồ sơ giả lập", "Demo case")} ·{" "}
-            {health?.sqlite_available
-              ? "SQLite"
-              : health
-                ? t("Dữ liệu dự phòng", "Fallback data")
-                : t("Kết nối API", "Connecting")}
+            {offline
+              ? t("Ngoại tuyến · Số liệu giả định", "Offline · Sample figures")
+              : health?.sqlite_available
+                ? "SQLite"
+                : health
+                  ? t("Dữ liệu dự phòng", "Fallback data")
+                  : t("Kết nối API", "Connecting")}
           </div>
           <h1>{t("Dự báo dòng tiền", "Cash flow forecast")}</h1>
         </div>
-        <label>
-          {t("Vai trò mô phỏng", "Simulated role")}
-          <select
-            value={role}
-            onChange={(e) => {
-              setCases([]);
-              setAnalysis(null);
-              guide(false);
-              mode("", false);
-              setRole(e.target.value as Role);
-            }}
-          >
-            <option value="rm">
-              {t("Chuyên viên RM", "Relationship manager")}
-            </option>
-            <option value="sme">
-              {t("Chủ doanh nghiệp", "Business owner")}
-            </option>
-            <option value="credit_checker">
-              {t("Người kiểm soát", "Independent reviewer")}
-            </option>
-          </select>
-        </label>
+        {offline ? (
+          <a className="button" href={"#/advice/" + selectedId}>
+            {t("Lập tư vấn", "Prepare advice")} ↗
+          </a>
+        ) : (
+          <label>
+            {t("Vai trò mô phỏng", "Simulated role")}
+            <select
+              value={role}
+              onChange={(e) => {
+                setCases([]);
+                setAnalysis(null);
+                guide(false);
+                mode("", false);
+                setRole(e.target.value as Role);
+              }}
+            >
+              <option value="rm">
+                {t("Chuyên viên RM", "Relationship manager")}
+              </option>
+              <option value="sme">
+                {t("Chủ doanh nghiệp", "Business owner")}
+              </option>
+              <option value="credit_checker">
+                {t("Người kiểm soát", "Independent reviewer")}
+              </option>
+            </select>
+          </label>
+        )}
       </div>
       {tour ? (
         <Guide
@@ -290,9 +314,14 @@ export function Forecast({
                     </summary>
                     <p>
                       {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
-                      {health?.sqlite_available
-                        ? "weekly_cashflow_forecast"
-                        : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
+                      {offline
+                        ? t(
+                            "Ngoại tuyến · Số liệu giả định",
+                            "Offline · Sample figures",
+                          )
+                        : health?.sqlite_available
+                          ? "weekly_cashflow_forecast"
+                          : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
                       · {selectedId}.{" "}
                       {t("Số dư thấp nhất là", "Lowest balance")}{" "}
                       {amount(gap.min_26w_bal_vnd)}.

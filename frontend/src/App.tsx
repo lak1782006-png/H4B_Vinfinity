@@ -1,4 +1,6 @@
-import { Advice } from "./features/advice/Advice";
+import { Portfolio } from "./features/demo/Portfolio";
+import "./styles/workspace.css";
+import { Advice, useSampleSession } from "./features/advice/Advice";
 import { Demo } from "./features/demo/Demo";
 import "./styles/demo.css";
 import { useState, useEffect } from "react";
@@ -19,6 +21,8 @@ export default function App() {
   const [hash, setHash] = useState(location.hash);
   const advice = /^#\/advice\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const owner = /^#\/owner(?:\/(SME0009|SME1091|SME0007|SME1338))?$/.exec(hash);
+  const session = useSampleSession();
+  const portfolio = hash === "#/rm";
   const demo = hash === "#/demo";
   const tour = /^#\/demo\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const match =
@@ -53,13 +57,19 @@ export default function App() {
   return (
     <Language.Provider value={en}>
       <Header
-        workspace={!!owner || !!advice || demo || !!match}
+        workspace={portfolio || !!owner || !!advice || demo || !!match}
         dark={dark}
         toggle={() => setDark(!dark)}
         switchLang={() => setEn(!en)}
       />
-      {advice || owner ? (
-        <Advice owner={!!owner} id={advice?.[1] || owner?.[1] || "SME1091"} />
+      {portfolio ? (
+        <Portfolio session={session} />
+      ) : advice || owner ? (
+        <Advice
+          session={session}
+          owner={!!owner}
+          id={advice?.[1] || owner?.[1] || "SME1091"}
+        />
       ) : demo ? (
         <Demo />
       ) : match ? (

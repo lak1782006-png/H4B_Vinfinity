@@ -1,10 +1,7 @@
+import { offline, project, type Scenario } from "../demo/offline";
 import { useState, useRef, type FormEvent } from "react";
 import { ChartNoAxesCombined, RotateCcw } from "lucide-react";
-import {
-  cashcompassApi,
-  type AnalyzeResponse,
-  type WhatIfResponse,
-} from "../../api/cashcompassApi";
+import { cashcompassApi, type AnalyzeResponse } from "../../api/cashcompassApi";
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
 import { Comparison } from "./Comparison";
@@ -19,7 +16,7 @@ const initial = {
   bill: "",
 };
 type Draft = typeof initial;
-type Run = { input: Draft; data: WhatIfResponse };
+type Run = { input: Draft; data: Scenario };
 
 function shifted(date: string, days: number) {
   const d = new Date(date + "T00:00:00Z");
@@ -38,7 +35,7 @@ export function Simulator({
     { amount, short } = useMoney();
   const [form, edit] = useState(initial);
   const [runs, setRuns] = useState<Run[]>([]);
-  const [result, show] = useState<WhatIfResponse | null>(null);
+  const [result, show] = useState<Scenario | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const seq = useRef(0);
@@ -78,18 +75,17 @@ export function Simulator({
     show(null);
     setError("");
     try {
-      const data = await cashcompassApi.simulateWhatIf(
-        id,
-        {
-          ar_delay_weeks: weeks,
-          invoice_id: weeks && invoice ? invoice.id : null,
-          supplier_extension_days: days,
-          bill_id: days && bill ? bill.id : null,
-          revenue_shock_pct: Number(form.percent),
-          owner_equity_vnd: equity,
-        },
-        "rm",
-      );
+      const payload = {
+        ar_delay_weeks: weeks,
+        invoice_id: weeks && invoice ? invoice.id : null,
+        supplier_extension_days: days,
+        bill_id: days && bill ? bill.id : null,
+        revenue_shock_pct: Number(form.percent),
+        owner_equity_vnd: equity,
+      };
+      const data = offline
+        ? project(analysis, payload)
+        : await cashcompassApi.simulateWhatIf(id, payload, "rm");
       if (request !== seq.current) return;
       if (
         data.sme_id !== id ||
@@ -339,6 +335,16 @@ export function Simulator({
                     "Recheck receipt dates, repayment sources and costs. Extensions require supplier consent.",
                   )}
                 </p>
+                {result.limited?.map((item) => (
+                  <p key={item.id}>
+                    {item.id} ·{" "}
+                    {t(
+                      "Giá trị hóa đơn vượt dự báo tuần. Chỉ dời",
+                      "Invoice exceeds the weekly forecast. Amount shifted",
+                    )}{" "}
+                    {amount(item.amount)}.
+                  </p>
+                ))}
                 {result.selector_warnings?.map((w, i) => (
                   <p key={i} lang="vi">
                     {w}

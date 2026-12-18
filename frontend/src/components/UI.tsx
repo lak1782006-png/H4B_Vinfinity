@@ -49,10 +49,20 @@ export function Header({
           onClick={() => expand(false)}
           aria-label={t("Điều hướng chính", "Main navigation")}
         >
-          <a href="#overview">{t("Tổng quan", "Overview")}</a>
-          <a href="#stories">{t("Tình huống", "Cases")}</a>
-          <a href="#process">{t("Cách hoạt động", "How it works")}</a>
-          <a href="#trust">{t("Quyền riêng tư", "Privacy")}</a>
+          <a href="#/rm">{t("Danh mục RM", "RM portfolio")}</a>
+          {workspace ? (
+            <>
+              <a href="#/demo">{t("Bốn tình huống", "Case tour")}</a>
+              <a href="#try">{t("Tự thử", "Try it")}</a>
+              <a href="#process">{t("Cách hoạt động", "How it works")}</a>
+            </>
+          ) : (
+            <>
+              <a href="#stories">{t("Tình huống", "Cases")}</a>
+              <a href="#process">{t("Cách hoạt động", "How it works")}</a>
+              <a href="#trust">{t("Quyền riêng tư", "Privacy")}</a>
+            </>
+          )}
         </nav>
         <div className="actions">
           <button

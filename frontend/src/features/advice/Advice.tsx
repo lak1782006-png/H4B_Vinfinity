@@ -16,17 +16,32 @@ import { samples } from "./samples";
 import "../../styles/advice.css";
 
 type Draft = { done: boolean[]; note: string };
-export function Advice({ id, owner }: { id: string; owner: boolean }) {
+export function useSampleSession() {
+  const [evidence, record] = useState<Record<string, string[]>>({});
+  const [drafts, save] = useState<Record<string, Draft>>({});
+  const [states, setStates] = useState<Record<string, ReviewState>>({});
+  return { evidence, record, drafts, save, states, setStates };
+}
+export function Advice({
+  id,
+  owner,
+  session,
+}: {
+  id: string;
+  owner: boolean;
+  session: ReturnType<typeof useSampleSession>;
+}) {
+  const { evidence, record, drafts, save, states, setStates } = session;
   const t = useCopy(),
     { short } = useMoney();
-  const [evidence, record] = useState<Record<string, string[]>>({});
+
   const sent = evidence[id] ?? [];
   function mark(files: string[]) {
     record({ ...evidence, [id]: files });
   }
-  const [drafts, save] = useState<Record<string, Draft>>({});
+
   const [view, changeView] = useState<"edit" | "preview" | "review">("edit");
-  const [states, setStates] = useState<Record<string, ReviewState>>({});
+
   const state = states[id] ?? { versions: [], consent: false };
   const last = state.versions.at(-1);
   const locked = !!last && !["changes", "withdrawn"].includes(last.status);
@@ -308,8 +323,8 @@ export function Advice({ id, owner }: { id: string; owner: boolean }) {
               )}
               <p className="draft-info">
                 {t(
-                  "Chỉ lưu tạm khi chuyển giữa bốn hồ sơ mẫu. Rời màn hình hoặc tải lại sẽ xóa thay đổi. Đánh dấu không xác minh chứng từ hay gửi duyệt.",
-                  "Changes stay while switching sample cases and clear on exit or reload. Ticks do not verify evidence or submit a review.",
+                  "Chỉ lưu tạm khi chuyển giữa bốn hồ sơ mẫu. Tải lại trang sẽ xóa thay đổi. Đánh dấu không xác minh chứng từ hay gửi duyệt.",
+                  "Changes stay while switching sample cases and clear on reload. Ticks do not verify evidence or submit a review.",
                 )}
               </p>
             </aside>
