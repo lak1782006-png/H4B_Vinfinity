@@ -1,3 +1,4 @@
+import { Simulator } from "../simulation/Simulator";
 import { useCopy } from "../../lib/language";
 import { useEffect, useState } from "react";
 import {
@@ -12,9 +13,24 @@ import { CashChart } from "./CashChart";
 import { Metric } from "../../components/UI";
 import { useMoney } from "../../lib/money";
 
-export function Forecast({ initialId }: { initialId: string }) {
+export function Forecast({
+  initialId,
+  startSim,
+}: {
+  initialId: string;
+  startSim: boolean;
+}) {
   const { amount } = useMoney();
   const t = useCopy();
+  const [simulate, setSim] = useState(startSim);
+  function mode(active: boolean) {
+    setSim(active);
+    window.history.replaceState(
+      null,
+      "",
+      "#/forecast/" + selectedId + (active ? "/sim" : ""),
+    );
+  }
   const [retry, reload] = useState(0);
   const [role, setRole] = useState<Role>("rm");
   const [selectedId, setSelectedId] = useState(initialId);
@@ -33,20 +49,26 @@ export function Forecast({ initialId }: { initialId: string }) {
     setListError(null);
     if (role === "sme" && !ownerId) return;
     const opts = ownerId ? { actorSmeId: ownerId } : undefined;
-    Promise.all([
-      cashcompassApi.getHealth(),
-      cashcompassApi.listCases(true, role, opts),
-    ])
-      .then(([h, c]) => {
-        if (!current) return;
-        setHealth(h);
-        setCases(
-          ownerId ? c.cases.filter((item) => item.sme_id === ownerId) : c.cases,
-        );
-      })
-      .catch((err: Error) => {
-        if (current) setListError(err.message);
-      });
+    // Skip a cancelled effect before dispatching a network request.
+    queueMicrotask(() => {
+      if (!current) return;
+      Promise.all([
+        cashcompassApi.getHealth(),
+        cashcompassApi.listCases(true, role, opts),
+      ])
+        .then(([h, c]) => {
+          if (!current) return;
+          setHealth(h);
+          setCases(
+            ownerId
+              ? c.cases.filter((item) => item.sme_id === ownerId)
+              : c.cases,
+          );
+        })
+        .catch((err: Error) => {
+          if (current) setListError(err.message);
+        });
+    });
     return () => {
       current = false;
     };
@@ -58,19 +80,22 @@ export function Forecast({ initialId }: { initialId: string }) {
     setError(null);
     if (!selectedId) return;
     const opts = ownerId ? { actorSmeId: ownerId } : undefined;
-    cashcompassApi
-      .analyzeCase(selectedId, role, undefined, opts)
-      .then((res) => {
-        if (!current) return;
-        if (res.role !== role || res.sme_id !== selectedId) {
-          setError("Phản hồi không khớp hồ sơ hoặc vai trò.");
-          return;
-        }
-        setAnalysis(res);
-      })
-      .catch((err: Error) => {
-        if (current) setError(err.message);
-      });
+    queueMicrotask(() => {
+      if (!current) return;
+      cashcompassApi
+        .analyzeCase(selectedId, role, undefined, opts)
+        .then((res) => {
+          if (!current) return;
+          if (res.role !== role || res.sme_id !== selectedId) {
+            setError("Phản hồi không khớp hồ sơ hoặc vai trò.");
+            return;
+          }
+          setAnalysis(res);
+        })
+        .catch((err: Error) => {
+          if (current) setError(err.message);
+        });
+    });
     return () => {
       current = false;
     };
@@ -100,6 +125,7 @@ export function Forecast({ initialId }: { initialId: string }) {
             onChange={(e) => {
               setCases([]);
               setAnalysis(null);
+              mode(false);
               setRole(e.target.value as Role);
             }}
           >
@@ -121,7 +147,11 @@ export function Forecast({ initialId }: { initialId: string }) {
             key={c.sme_id}
             aria-pressed={c.sme_id === selectedId}
             onClick={() => {
-              window.history.replaceState(null, "", "#/forecast/" + c.sme_id);
+              window.history.replaceState(
+                null,
+                "",
+                "#/forecast/" + c.sme_id + (simulate ? "/sim" : ""),
+              );
               setSelectedId(c.sme_id);
             }}
           >
@@ -148,101 +178,129 @@ export function Forecast({ initialId }: { initialId: string }) {
             {cases.find((c) => c.sme_id === selectedId)?.nganh ||
               t("Dữ liệu mẫu", "Sample data")}
           </h2>
-          <div className="metrics">
-            <Metric
-              label={t("Thiếu hụt lớn nhất", "Peak shortfall")}
-              value={gap.factual_deficit_26w_vnd}
-              tone="loss"
-            />
-            <Metric
-              label={t("Dự phòng an toàn", "Safety buffer")}
-              value={gap.safety_buffer_vnd}
-            />
-            <Metric
-              label={t("Nhu cầu vốn 26 tuần", "26-week funding need")}
-              value={gap.need_with_buffer_26w_vnd}
-            />
-          </div>
-          <div className="columns">
-            <div className="card">
-              {current.cashflow_26w.length === 26 ? (
-                <CashChart
-                  points={current.cashflow_26w}
-                  buffer={gap.safety_buffer_vnd}
-                />
-              ) : (
-                <p>
-                  {t("Chưa đủ dữ liệu 26 tuần.", "Incomplete 26-week series.")}
-                </p>
-              )}
+          {role === "rm" && (
+            <div
+              className="mode-switch"
+              role="group"
+              aria-label={t("Chế độ dự báo", "Forecast view")}
+            >
+              <button aria-pressed={!simulate} onClick={() => mode(false)}>
+                {t("Dự báo hiện tại", "Current forecast")}
+              </button>
+              <button aria-pressed={simulate} onClick={() => mode(true)}>
+                {t("Mô phỏng", "What-if")}
+              </button>
             </div>
-            <aside className="card">
-              <h2>{t("Mốc trong 26 tuần", "26-week milestones")}</h2>
-              <dl>
-                {[
-                  [
-                    t("Lần đầu âm", "First negative balance"),
-                    gap.first_neg_week,
-                  ],
-                  [t("Số dư thấp nhất", "Lowest balance"), gap.min_26w_week],
-                  [t("Phục hồi", "Recovery"), gap.recovery_week],
-                ].map(([k, w]) => (
-                  <div key={k} className="row">
-                    <dt>{k}</dt>
-                    <dd>
-                      {w ? t("Tuần ", "Week ") + w : t("Không có", "None")}
-                    </dd>
-                  </div>
-                ))}
-              </dl>
-              <details>
-                <summary>
-                  {t("Nguồn và cách tính", "Sources and calculations")}
-                </summary>
-                <p>
-                  {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
-                  {health?.sqlite_available
-                    ? "weekly_cashflow_forecast"
-                    : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
-                  · {selectedId}. {t("Số dư thấp nhất là", "Lowest balance")}{" "}
-                  {amount(gap.min_26w_bal_vnd)}.
-                </p>
-                <p>
-                  {t(
-                    "Thiếu hụt là phần dưới 0. Nhu cầu bằng mức dự phòng trừ số dư thấp nhất, tối thiểu 0, rồi làm tròn theo quy tắc. Các thẻ luôn tính theo 26 tuần.",
-                    "The deficit is the amount below zero. Funding need is the buffer minus the lowest balance, floored at zero and rounded by the engine. Cards always use 26 weeks.",
-                  )}
-                </p>
-              </details>
-              <div className="note">
-                <b>
-                  {role === "sme"
-                    ? t("Thông tin tư vấn", "Advisory")
-                    : t("Góc nhìn nội bộ", "Staff view")}
-                </b>
-                <p>
-                  {current.decision &&
-                  (role !== "sme" || current.governance.advice_visible) ? (
-                    <span lang="vi">
-                      {t("", "VI · ")}
-                      {current.decision.headline_vi}
-                    </span>
-                  ) : (
-                    t(
-                      "Chưa có nội dung tư vấn được phép hiển thị.",
-                      "No advice available to display.",
-                    )
-                  )}
-                </p>
-                <small>
-                  {t(
-                    "Nhu cầu vốn không phải số tiền được duyệt vay.",
-                    "Funding need is not an approved loan amount.",
-                  )}
-                </small>
+          )}
+          {simulate && role === "rm" ? (
+            <Simulator analysis={current} />
+          ) : (
+            <>
+              {" "}
+              <div className="metrics">
+                <Metric
+                  label={t("Thiếu hụt lớn nhất", "Peak shortfall")}
+                  value={gap.factual_deficit_26w_vnd}
+                  tone="loss"
+                />
+                <Metric
+                  label={t("Dự phòng an toàn", "Safety buffer")}
+                  value={gap.safety_buffer_vnd}
+                />
+                <Metric
+                  label={t("Nhu cầu vốn 26 tuần", "26-week funding need")}
+                  value={gap.need_with_buffer_26w_vnd}
+                />
               </div>
-            </aside>
-          </div>
+              <div className="columns">
+                <div className="card">
+                  {current.cashflow_26w.length === 26 ? (
+                    <CashChart
+                      points={current.cashflow_26w}
+                      buffer={gap.safety_buffer_vnd}
+                    />
+                  ) : (
+                    <p>
+                      {t(
+                        "Chưa đủ dữ liệu 26 tuần.",
+                        "Incomplete 26-week series.",
+                      )}
+                    </p>
+                  )}
+                </div>
+                <aside className="card">
+                  <h2>{t("Mốc trong 26 tuần", "26-week milestones")}</h2>
+                  <dl>
+                    {[
+                      [
+                        t("Lần đầu âm", "First negative balance"),
+                        gap.first_neg_week,
+                      ],
+                      [
+                        t("Số dư thấp nhất", "Lowest balance"),
+                        gap.min_26w_week,
+                      ],
+                      [t("Phục hồi", "Recovery"), gap.recovery_week],
+                    ].map(([k, w]) => (
+                      <div key={k} className="row">
+                        <dt>{k}</dt>
+                        <dd>
+                          {w ? t("Tuần ", "Week ") + w : t("Không có", "None")}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <details>
+                    <summary>
+                      {t("Nguồn và cách tính", "Sources and calculations")}
+                    </summary>
+                    <p>
+                      {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
+                      {health?.sqlite_available
+                        ? "weekly_cashflow_forecast"
+                        : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
+                      · {selectedId}.{" "}
+                      {t("Số dư thấp nhất là", "Lowest balance")}{" "}
+                      {amount(gap.min_26w_bal_vnd)}.
+                    </p>
+                    <p>
+                      {t(
+                        "Thiếu hụt là phần dưới 0. Nhu cầu bằng mức dự phòng trừ số dư thấp nhất, tối thiểu 0, rồi làm tròn theo quy tắc. Các thẻ luôn tính theo 26 tuần.",
+                        "The deficit is the amount below zero. Funding need is the buffer minus the lowest balance, floored at zero and rounded by the engine. Cards always use 26 weeks.",
+                      )}
+                    </p>
+                  </details>
+                  <div className="note">
+                    <b>
+                      {role === "sme"
+                        ? t("Thông tin tư vấn", "Advisory")
+                        : t("Góc nhìn nội bộ", "Staff view")}
+                    </b>
+                    <p>
+                      {current.decision &&
+                      (role !== "sme" || current.governance.advice_visible) ? (
+                        <span lang="vi">
+                          {t("", "VI · ")}
+                          {current.decision.headline_vi}
+                        </span>
+                      ) : (
+                        t(
+                          "Chưa có nội dung tư vấn được phép hiển thị.",
+                          "No advice available to display.",
+                        )
+                      )}
+                    </p>
+                    <small>
+                      {t(
+                        "Nhu cầu vốn không phải số tiền được duyệt vay.",
+                        "Funding need is not an approved loan amount.",
+                      )}
+                    </small>
+                  </div>
+                </aside>
+              </div>
+            </>
+          )}{" "}
         </section>
       )}
     </main>

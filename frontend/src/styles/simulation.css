@@ -1,0 +1,315 @@
+.try {
+  padding-block: clamp(46px, 6vw, 90px);
+  border-bottom: 1px solid var(--border);
+}
+.try h2 {
+  font-size: clamp(30px, 3.7vw, 50px);
+  letter-spacing: -0.045em;
+  line-height: 1.2;
+  margin: 18px 0 36px;
+}
+.sim-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  gap: clamp(18px, 3.5vw, 54px);
+  align-items: start;
+}
+.try .sim-layout {
+  align-items: center;
+}
+.sim-controls {
+  display: grid;
+  min-width: 0;
+  gap: 18px;
+}
+.sim-controls fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.sim-controls legend {
+  padding: 0;
+  margin-bottom: 9px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.segments,
+.mode-switch {
+  display: flex;
+  gap: 5px;
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 5px;
+}
+.mode-switch {
+  width: fit-content;
+  margin: 18px 0;
+}
+.segments button,
+.mode-switch button {
+  font-size: 14px;
+  flex: 1 1 0;
+  padding: 10px 8px;
+  border-radius: 12px;
+}
+.mode-switch button {
+  flex: auto;
+  padding-inline: 16px;
+}
+.segments button:not([aria-pressed="true"]),
+.mode-switch button:not([aria-pressed="true"]) {
+  background: transparent;
+  border-color: transparent;
+}
+.simulator .sim-hint {
+  background: var(--soft);
+  border-left: 3px solid var(--line);
+  border-radius: 0 12px 12px 0;
+  padding: 12px 16px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.sim-actions,
+.clear {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.simulator .clear {
+  background: transparent;
+  border: 0;
+  color: var(--accent);
+  padding: 9px 6px;
+  gap: 6px;
+  font-size: 14px;
+}
+.clear svg {
+  width: 16px;
+}
+.clear:hover {
+  text-decoration: underline;
+}
+.sim-result,
+.sim-empty,
+.live .sim-controls,
+.saved {
+  border: 1px solid var(--border);
+  border-radius: 22px;
+  background: var(--surface);
+  padding: clamp(17px, 2vw, 30px);
+  min-width: 0;
+}
+.sim-result {
+  box-shadow: 0 10px 40px #06372909;
+}
+.sim-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  font-size: 13px;
+  gap: 12px;
+  color: var(--muted);
+}
+.sim-metrics strong {
+  display: block;
+  font-size: clamp(17px, 1.7vw, 25px);
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.sim-metrics strong.loss {
+  color: var(--red);
+}
+.sim-metrics > div:nth-child(2) strong {
+  color: var(--accent);
+}
+.sim-chart-title,
+.sim-axis,
+.saved > button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.sim-chart-title {
+  margin-top: 19px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.sim-chart {
+  display: block;
+  width: 100%;
+  height: 190px;
+  overflow: visible;
+}
+.sim-chart polyline {
+  fill: none;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.sim-chart .base {
+  stroke: var(--muted);
+  stroke-width: 2;
+  stroke-dasharray: 5 5;
+}
+.sim-chart .next {
+  stroke: var(--line);
+  stroke-width: 3.5;
+}
+.sim-axis,
+.sim-key {
+  font-size: 12px;
+  color: var(--muted);
+}
+.sim-axis {
+  padding: 0 1%;
+}
+.sim-key {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin: 14px 0;
+  flex-wrap: wrap;
+}
+.sim-key span:before {
+  content: "";
+  display: inline-block;
+  width: 18px;
+  border-top: 2px dashed var(--muted);
+  vertical-align: middle;
+  margin-right: 6px;
+}
+.sim-key span:nth-child(2):before {
+  border-top: 3px solid var(--line);
+}
+.sim-key span:last-child:before {
+  border: 1px solid var(--red);
+  height: 9px;
+  background: color-mix(in srgb, var(--red) 8%, transparent);
+}
+.sim-result p,
+.sim-warning p {
+  font-size: 14px;
+  margin-top: 6px;
+}
+.sim-summary b {
+  color: var(--ink);
+}
+.sim-warning {
+  margin-top: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--soft);
+}
+.live h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.assumption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 118px;
+  gap: 12px;
+}
+.assumption.equal {
+  grid-template-columns: 1fr 1fr;
+}
+.assumption label {
+  font-size: 13px;
+  font-weight: 650;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+.assumption input,
+.assumption select {
+  font: inherit;
+  font-weight: 500;
+  min-width: 0;
+  width: 100%;
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg);
+  height: 44px;
+  color: var(--ink);
+}
+.sim-empty {
+  min-height: 340px;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 15px;
+  text-align: center;
+}
+.sim-empty svg {
+  height: 54px;
+  width: 54px;
+  stroke-width: 1.4;
+  color: var(--accent);
+}
+.sim-empty p {
+  max-width: 380px;
+  font-size: 15px;
+}
+.saved {
+  margin-top: 20px;
+}
+.saved > button {
+  margin-top: 10px;
+  gap: 8px;
+  text-align: left;
+  font-size: 14px;
+  border-radius: 12px;
+  width: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 950px) {
+  .sim-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sim-empty {
+    min-height: 210px;
+  }
+}
+@media (max-width: 580px) {
+  .sim-metrics {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .sim-metrics > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sim-chart {
+    height: 150px;
+  }
+  .sim-key {
+    gap: 10px;
+    font-size: 11px;
+  }
+  .assumption {
+    grid-template-columns: minmax(0, 1fr) 95px;
+  }
+  .assumption input,
+  .assumption select {
+    font-size: 16px;
+  }
+  .mode-switch button,
+  .sim-actions .button,
+  .segments button {
+    font-size: 13px;
+    padding: 10px;
+  }
+  .sim-actions {
+    gap: 6px;
+  }
+  .sim-chart-title b {
+    font-size: 14px;
+  }
+  .sim-chart-title small {
+    font-size: 11px;
+  }
+}

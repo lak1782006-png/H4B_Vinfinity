@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { Header, Disclaimer } from "./components/UI";
+import { Try } from "./features/simulation/Try";
+import "./styles/simulation.css";
 import { Hero } from "./features/landing/Hero";
 import { Journey } from "./features/landing/Journey";
 import { Forecast } from "./features/forecast/Forecast";
@@ -12,9 +14,8 @@ export default function App() {
   );
   const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
   const [hash, setHash] = useState(location.hash);
-  const match = /^#\/forecast(?:\/(SME0009|SME1091|SME0007|SME1338))?$/.exec(
-    hash,
-  );
+  const match =
+    /^#\/forecast(?:\/(SME0009|SME1091|SME0007|SME1338))?(\/sim)?$/.exec(hash);
   useEffect(() => {
     const route = () => setHash(location.hash);
     window.addEventListener("hashchange", route);
@@ -46,10 +47,15 @@ export default function App() {
         switchLang={() => setEn(!en)}
       />
       {match ? (
-        <Forecast key={hash} initialId={match[1] || "SME1091"} />
+        <Forecast
+          key={hash}
+          startSim={!!match[2]}
+          initialId={match[1] || "SME1091"}
+        />
       ) : (
         <main>
           <Hero />
+          <Try />
           <Journey />
         </main>
       )}

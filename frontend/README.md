@@ -78,3 +78,13 @@ Kiểm thử tự chạy Vite trên cổng 5173 khi cổng trống. Có thể đ
 Trang giới thiệu dùng số dư tổng hợp của bốn hồ sơ giả lập từ kết quả Phase 0. Không gọi API nhân viên cho đến khi người xem mở màn hình dự báo. Các đường dẫn #stories, #process và #trust dẫn đến từng phần. Mỗi thẻ mở #/forecast/{mã hồ sơ} trong sandbox. Phần minh họa bốn bước mô tả quy trình mục tiêu, không gửi hồ sơ hay duyệt tư vấn.
 
 Lựa chọn VI/EN và sáng/tối được lưu trong trình duyệt. Các trường văn bản do API trả về giữ ngôn ngữ gốc. Kiểm thử landing.spec.ts kiểm tra liên kết của cả bốn hồ sơ, chuyển ngôn ngữ, điều hướng di động và tràn ngang từ 320 đến 1440 px.
+
+## Phase 3 • Mô phỏng dòng tiền
+
+Mở `#try` để thử SME1091 với một hóa đơn hoặc toàn bộ khoản thu, trễ 0, 7 hoặc 14 ngày. Sáu kết quả tổng hợp trong `publicData.ts` được tính trước bằng API trên dữ liệu giả lập. Trang công khai hoạt động khi tắt backend. Nếu quy tắc tính hoặc dữ liệu thay đổi, cần cập nhật cả sáu kết quả.
+
+Mở `#/forecast/SME1091/sim` với vai trò RM và chạy FastAPI để tự điều chỉnh thời gian thu tiền, gia hạn một hóa đơn nhà cung cấp, thay đổi doanh thu hoặc bổ sung vốn. Danh sách hóa đơn mẫu trong `examples.ts` chỉ gồm một phần dữ liệu của bốn hồ sơ demo. Cần chọn đúng hóa đơn trước khi gia hạn để tránh dời cả các khoản chi khác.
+
+Mỗi lần tính dùng dự báo gốc. Biểu đồ và bảng đối chiếu 26 tuần cho thấy tác động của các giả định. Bốn kịch bản gần nhất chỉ lưu trong bộ nhớ màn hình. Chức năng này chưa ghim kịch bản hay gửi duyệt.
+
+Chạy `npm run test:e2e -- tests/simulation.spec.ts` khi backend đang chạy. Với SME1091, trễ 14 ngày cho riêng AR-SME1091-0061 giữ nhu cầu ở 4,035 tỷ đồng, còn trễ toàn bộ khoản thu tăng lên 8,001 tỷ đồng. Với SME1338, gia hạn AP-SME1338-0037 thêm 15 ngày chuyển hạn từ 05/12/2026 sang 20/12/2026.

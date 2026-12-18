@@ -1,0 +1,354 @@
+import { useState, useRef, type FormEvent } from "react";
+import { ChartNoAxesCombined, RotateCcw } from "lucide-react";
+import {
+  cashcompassApi,
+  type AnalyzeResponse,
+  type WhatIfResponse,
+} from "../../api/cashcompassApi";
+import { useCopy } from "../../lib/language";
+import { useMoney } from "../../lib/money";
+import { Comparison } from "./Comparison";
+import { examples } from "./examples";
+
+const initial = {
+  weeks: "0",
+  days: "0",
+  percent: "0",
+  equity: "0",
+  invoice: "",
+  bill: "",
+};
+type Draft = typeof initial;
+type Run = { input: Draft; data: WhatIfResponse };
+
+function shifted(date: string, days: number) {
+  const d = new Date(date + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10).split("-").reverse().join("/");
+}
+
+export function Simulator({ analysis }: { analysis: AnalyzeResponse }) {
+  const t = useCopy(),
+    { amount, short } = useMoney();
+  const [form, edit] = useState(initial);
+  const [runs, setRuns] = useState<Run[]>([]);
+  const [result, show] = useState<WhatIfResponse | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const seq = useRef(0);
+  const id = analysis.sme_id;
+  const options = examples[id as keyof typeof examples];
+  if (
+    analysis.role !== "rm" ||
+    !options ||
+    analysis.governance.pinned_scenario_id ||
+    analysis.cashflow_26w.length !== 26
+  )
+    return (
+      <p role="status">
+        {t(
+          "Cần dự báo gốc đủ 26 tuần và chưa ghim kịch bản để so sánh.",
+          "Comparison requires a full 26-week baseline without a pinned scenario.",
+        )}
+      </p>
+    );
+  const need = analysis.gap_metrics.need_with_buffer_26w_vnd;
+  const weeks = Number(form.weeks),
+    days = Number(form.days);
+  const equity = Math.round(Number(form.equity) * 1e6);
+  const invoice = options.invoice_id.find((v) => v.id === form.invoice);
+  const bill = options.bill_id.find((v) => v.id === form.bill);
+  function change(patch: Partial<Draft>) {
+    seq.current++;
+    setLoading(false);
+    edit((prev) => ({ ...prev, ...patch }));
+    show(null);
+    setError("");
+  }
+  async function run(event: FormEvent) {
+    event.preventDefault();
+    const request = ++seq.current;
+    setLoading(true);
+    show(null);
+    setError("");
+    try {
+      const data = await cashcompassApi.simulateWhatIf(
+        id,
+        {
+          ar_delay_weeks: weeks,
+          invoice_id: weeks && invoice ? invoice.id : null,
+          supplier_extension_days: days,
+          bill_id: days && bill ? bill.id : null,
+          revenue_shock_pct: Number(form.percent),
+          owner_equity_vnd: equity,
+        },
+        "rm",
+      );
+      if (request !== seq.current) return;
+      if (
+        data.sme_id !== id ||
+        data.base_need_vnd !== need ||
+        !Number.isFinite(data.adjusted_need_vnd) ||
+        data.cashflow_26w.length !== 26 ||
+        data.cashflow_26w.some(
+          (w, i) => w.tuan !== i + 1 || !Number.isFinite(w.so_du_cuoi_vnd),
+        )
+      ) {
+        setError(
+          t(
+            "Dữ liệu không khớp dự báo gốc. Hãy tải lại hồ sơ.",
+            "Baseline mismatch or incomplete data. Reload the case.",
+          ),
+        );
+        return;
+      }
+      setRuns((prev) =>
+        [
+          { data, input: form },
+          ...prev.filter((r) => r.data.scenario_id !== data.scenario_id),
+        ].slice(0, 4),
+      );
+      show(data);
+    } catch (e) {
+      if (request === seq.current)
+        setError(
+          t("Chưa tính được kịch bản. ", "Could not calculate. ") +
+            (e instanceof Error ? e.message : ""),
+        );
+    } finally {
+      if (request === seq.current) setLoading(false);
+    }
+  }
+  const label = (d: Draft) =>
+    [
+      +d.weeks > 0
+        ? (d.invoice || t("Tất cả khoản thu", "All receipts")) +
+          " +" +
+          +d.weeks * 7 +
+          t(" ngày", " days")
+        : "",
+      +d.days > 0 ? d.bill + " +" + d.days + t(" ngày", " days") : "",
+      +d.percent ? t("Thu ", "Receipts ") + d.percent + "%" : "",
+      +d.equity ? t("Vốn ", "Equity ") + short(+d.equity * 1e6) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ") || t("Dự báo gốc", "Baseline");
+  return (
+    <div className="simulator live">
+      <div className="sim-layout">
+        <form className="sim-controls" onSubmit={run}>
+          <h3>{t("Thay đổi giả định", "Change assumptions")}</h3>
+          <div className="assumption">
+            <label>
+              {t("Phạm vi thu tiền", "Receipt scope")}
+              <select
+                value={form.invoice}
+                onChange={(e) => change({ invoice: e.target.value })}
+              >
+                <option value="">
+                  {t("Tất cả khoản thu", "All receipts")}
+                </option>
+                {options.invoice_id.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.id} · {short(r.amount)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Trễ (tuần)", "Delay (weeks)")}
+              <input
+                name="weeks"
+                type="number"
+                required
+                min="0"
+                max="12"
+                value={form.weeks}
+                onChange={(e) => change({ weeks: e.target.value })}
+              />
+            </label>
+          </div>
+          {invoice && weeks > 0 && weeks <= 12 && (
+            <small>
+              {shifted(invoice.date, 0)} → {shifted(invoice.date, weeks * 7)}
+            </small>
+          )}
+          <div className="assumption">
+            <label>
+              {t("Hóa đơn nhà cung cấp", "Supplier bill")}
+              <select
+                value={form.bill}
+                required={days > 0}
+                onChange={(e) => change({ bill: e.target.value })}
+              >
+                <option value="">
+                  {t("Chọn hóa đơn để gia hạn", "Select bill to extend")}
+                </option>
+                {options.bill_id.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.id} · {short(r.amount)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label>
+              {t("Gia hạn (ngày)", "Extra days")}
+              <input
+                name="days"
+                type="number"
+                required
+                min="0"
+                max="90"
+                value={form.days}
+                onChange={(e) => change({ days: e.target.value })}
+              />
+            </label>
+          </div>
+          {bill && days > 0 && days <= 90 && (
+            <small>
+              {shifted(bill.date, 0)} → {shifted(bill.date, days)}
+            </small>
+          )}
+          <div className="assumption equal">
+            <label>
+              {t("Thay đổi dòng thu (%)", "Receipts change (%)")}
+              <input
+                type="number"
+                name="percent"
+                min="-50"
+                max="50"
+                required
+                step="0.1"
+                value={form.percent}
+                onChange={(e) => change({ percent: e.target.value })}
+              />
+            </label>
+            <label>
+              {t("Vốn thêm (triệu ₫)", "Equity (VND m)")}
+              <input
+                type="number"
+                name="equity"
+                required
+                min="0"
+                max="500000"
+                step="0.000001"
+                value={form.equity}
+                onChange={(e) => change({ equity: e.target.value })}
+              />
+            </label>
+          </div>
+          <small>
+            {t(
+              "Tỷ lệ áp dụng cho toàn bộ dòng thu. Vốn chủ được cộng vào số dư đầu kỳ. Chỉ liệt kê một số hóa đơn mẫu.",
+              "The percentage applies to all inflows. Owner funds increase opening cash. Only sample invoices are listed.",
+            )}
+          </small>
+          <p className="sim-hint">{label(form)}</p>
+          <div className="sim-actions">
+            <button className="button" disabled={loading} type="submit">
+              <ChartNoAxesCombined />
+              {loading
+                ? t("Đang tính…", "Calculating…")
+                : t("Tính kịch bản", "Run scenario")}
+            </button>
+            <button
+              className="clear"
+              type="button"
+              onClick={() => change(initial)}
+            >
+              <RotateCcw />
+              {t("Đặt lại", "Reset")}
+            </button>
+          </div>
+          {error && (
+            <p className="loss" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+        <div className="sim-view" aria-busy={loading}>
+          {result ? (
+            <>
+              <Comparison
+                base={analysis.cashflow_26w.map((p) => p.so_du_cuoi_vnd)}
+                next={result.cashflow_26w.map((p) => p.so_du_cuoi_vnd)}
+                baseNeed={need}
+                need={result.adjusted_need_vnd}
+                outside={result.beyond_w26_inflows_vnd || 0}
+              />
+              <div className="sim-warning">
+                <small>
+                  {result.scenario_id} · {t("Chưa ghim", "Not pinned")}
+                </small>
+                {result.adjusted_need_date && (
+                  <p>
+                    {t("Ngày cần vốn theo API", "API need date")} ·{" "}
+                    {shifted(result.adjusted_need_date, 0)}
+                  </p>
+                )}
+                <p>
+                  {t(
+                    "Xác minh lại ngày thu, nguồn trả và chi phí trước khi dùng kết quả. Gia hạn cần nhà cung cấp đồng ý.",
+                    "Recheck receipt dates, repayment sources and costs. Extensions require supplier consent.",
+                  )}
+                </p>
+                {result.selector_warnings?.map((w, i) => (
+                  <p key={i} lang="vi">
+                    {w}
+                  </p>
+                ))}
+                {result.beyond_w26_liabilities?.map((w, i) => (
+                  <p key={i}>
+                    {t("Nghĩa vụ sau tuần 26", "Liability beyond week 26")} ·{" "}
+                    {String(w.bill_id)} · {amount(Number(w.amount_vnd))}
+                  </p>
+                ))}
+              </div>
+            </>
+          ) : (
+            <div className="sim-empty">
+              <ChartNoAxesCombined />
+              <b>
+                {t("Nhu cầu vốn gốc", "Baseline need")} · {amount(need)}
+              </b>
+              <p>
+                {t(
+                  "Kiểm tra giả định rồi bấm Tính kịch bản để so sánh 26 tuần. Mỗi lần tính đều bắt đầu từ dữ liệu gốc.",
+                  "Review the inputs and run a scenario to compare 26 weeks. Each run starts from the original data.",
+                )}
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+      {runs.length > 0 && (
+        <div className="saved">
+          <div className="row">
+            <b>
+              {t(
+                "4 lần tính gần nhất trong hồ sơ",
+                "Up to four recent scenarios",
+              )}
+            </b>
+            <button className="clear" onClick={() => setRuns([])}>
+              {t("Xóa danh sách", "Clear list")}
+            </button>
+          </div>
+          {runs.map(({ data, input }) => (
+            <button
+              key={data.scenario_id}
+              aria-pressed={result?.scenario_id === data.scenario_id}
+              onClick={() => {
+                change(input);
+                show(data);
+              }}
+            >
+              <span>{label(input)}</span>
+              <strong>{amount(data.adjusted_need_vnd)}</strong>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

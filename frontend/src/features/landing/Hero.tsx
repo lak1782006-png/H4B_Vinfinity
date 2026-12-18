@@ -65,8 +65,8 @@ export function Hero() {
           <a className="button primary" href="#/forecast/SME1091">
             {t("Khám phá dự báo", "Explore forecast")} <ArrowRight />
           </a>
-          <a className="jump" href="#stories">
-            {t("Xem 4 tình huống", "See all four cases")} ↓
+          <a className="jump" href="#try">
+            {t("Thử trả chậm", "Try a delay")} ↓
           </a>
           <div className="trust">
             <ShieldCheck />{" "}
