@@ -1,3 +1,4 @@
+import { Assistant } from "./Assistant";
 import { useState } from "react";
 import {
   ArrowLeft,
@@ -49,16 +50,26 @@ export function Advice({ id }: { id: string }) {
               : t("Tư vấn và hồ sơ", "Advice and documents")}
           </h1>
         </div>
-        <button
-          className="button"
-          aria-pressed={preview}
-          onClick={() => show(!preview)}
-        >
-          {preview ? <FilePenLine /> : <Eye />}
-          {preview
-            ? t("Tiếp tục chỉnh sửa", "Continue editing")
-            : t("Xem trước", "Preview")}
-        </button>
+        <div className="draft-actions">
+          {!preview && (
+            <Assistant
+              key={id}
+              id={id}
+              note={draft.note}
+              append={(note) => edit({ note })}
+            />
+          )}
+          <button
+            className="button"
+            aria-pressed={preview}
+            onClick={() => show(!preview)}
+          >
+            {preview ? <FilePenLine /> : <Eye />}
+            {preview
+              ? t("Tiếp tục chỉnh sửa", "Continue editing")
+              : t("Xem trước", "Preview")}
+          </button>
+        </div>
       </div>
       <nav className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
         {Object.keys(samples).map((key) => (

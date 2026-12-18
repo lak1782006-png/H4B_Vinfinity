@@ -117,3 +117,11 @@ Màn này dành cho RM trong sandbox. Không dùng làm báo giá, phê duyệt 
 Mở **Mở demo → Hồ sơ mẫu** hoặc `#/advice/SME1091`. Có thể đi từ trang So sánh của RM sang hồ sơ mẫu tương ứng. Đây là bản minh họa frontend bằng dữ liệu giả định theo đề bài. Thay đổi trên màn này không tác động lên API, dữ liệu phân tích, phê duyệt hoặc quyền đồng ý. Màn hình không sao chép số liệu từ mô phỏng đang chạy.
 
 Đánh dấu công việc, ghi chú, xem trước, chuyển giữa bốn ca và đặt lại từng ca. SME0007 dùng kế hoạch hành động thay hồ sơ vay. Bản nháp ở trong bộ nhớ, tự xóa khi rời màn hoặc tải lại. Chạy `npm run test:e2e -- tests/advice.spec.ts` để kiểm thử riêng mà không cần FastAPI.
+
+## Trợ lý mẫu trong màn tư vấn
+
+Mở `#/advice/SME1091`, chọn **Trợ lý AI** rồi chọn “Khách báo trả chậm hai tuần”. Chọn một hóa đơn hoặc toàn bộ khoản thu trễ 7 hay 14 ngày. Biểu đồ 26 tuần dùng lại các kết quả mẫu của trang tự thử. Xem kịch bản không thay đổi bản gốc.
+
+Trên bốn hồ sơ, dùng gợi ý để xem căn cứ, nguồn trả, phương án khác hoặc soạn đoạn tóm tắt. **Thêm vào bản nháp** nối câu trả lời vào ghi chú hiện có. Không tự gửi duyệt. Đóng hộp thoại bằng Esc hoặc nút đóng để quay lại thao tác thủ công.
+
+Bản frontend nhận diện một số cụm từ Việt và Anh, trả văn bản soạn sẵn từ samples.ts, không gọi mô hình AI. Các tình huống từ chối chỉ minh họa giao diện. Khi tích hợp, máy chủ vẫn phải kiểm tra quyền, phạm vi, dữ kiện và đầu ra. Chạy `npm run test:e2e -- tests/assistant.spec.ts` không cần FastAPI.

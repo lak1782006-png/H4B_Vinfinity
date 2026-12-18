@@ -1,0 +1,138 @@
+.draft-actions,
+.ask-ai,
+.assistant b#assist-title,
+.assistant form,
+.suggestions {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.advice {
+  --ai: #5b3fd3;
+  --tint: #f1edff;
+}
+[data-theme="dark"] .advice {
+  --ai: #c6b9ff;
+  --tint: #322858;
+}
+.ask-ai {
+  background: var(--tint);
+  color: var(--ai);
+  border-color: transparent;
+  font-size: 14px;
+  min-height: 44px;
+}
+.assistant {
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  padding: 0;
+  width: min(520px, 100%);
+  max-width: 100%;
+  height: 100dvh;
+  max-height: 100dvh;
+  border: none;
+  color: var(--ink);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.assistant[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.assistant::backdrop {
+  background: #021c185c;
+}
+body:has(.assistant[open]) {
+  overflow: hidden;
+}
+.assistant header,
+.assistant form,
+.answers {
+  padding: clamp(16px, 4vw, 26px);
+}
+.assistant header {
+  position: static;
+  background: var(--tint);
+  color: var(--ai);
+  gap: 8px;
+}
+.assistant header button,
+.assistant form button {
+  display: grid;
+  place-items: center;
+  min-width: 42px;
+  height: 42px;
+  padding: 0;
+}
+.assistant small {
+  display: block;
+  margin: 8px 0;
+  font-size: 13px;
+}
+.answers {
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.answers h2 {
+  margin: 26px 0 8px;
+}
+.assistant .query {
+  background: var(--soft);
+  padding: 12px 16px;
+  border-radius: 16px 16px 2px 16px;
+  width: fit-content;
+  max-width: 90%;
+  margin: 24px 0 18px auto;
+}
+.assistant .answer {
+  color: var(--ink);
+  line-height: 1.65;
+}
+.assistant .ask-ai,
+.suggestions,
+.scopes {
+  margin-top: 18px;
+}
+.assistant .scopes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.suggestions button,
+.scopes button {
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  min-height: 42px;
+}
+.assistant .sim-result svg {
+  width: 100%;
+  height: auto;
+}
+.assistant .sim-result {
+  padding: 12px;
+  min-width: 0;
+}
+.assistant form {
+  border-top: 1px solid var(--border);
+  flex-wrap: nowrap;
+}
+.assistant input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 14px;
+  font: inherit;
+}
+.assistant form button {
+  background: var(--ai);
+  color: var(--surface);
+}
+.assistant button:disabled {
+  opacity: 0.65;
+}
