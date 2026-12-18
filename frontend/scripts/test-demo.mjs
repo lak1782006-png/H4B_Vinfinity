@@ -53,6 +53,22 @@ try {
   await p.locator(".live select").last().selectOption("AP-SME1338-0037");
   await run("352 triệu");
   await p.locator(".tabs button").filter({ hasText: "SME1091" }).click();
+  await p.locator(".mode-switch button").first().click();
+  await expect(p.locator(".rail-id")).toContainText("SME1091");
+  await p.locator(".plot input").hover();
+  await expect(p.locator(".probe")).toContainText("So với dự phòng");
+  await p.locator(".chart summary").click();
+  for (const [i, week] of [3, 4, 11].entries()) {
+    await p.locator(".jumps button").nth(i).click();
+    await expect(p.locator(".plot input")).toHaveValue(String(week));
+    await expect(p.locator("tr[aria-current=true] th")).toHaveText(
+      String(week),
+    );
+  }
+  await p.locator(".rail-links a").first().click();
+  await p.locator(".advice .back").first().click();
+  await expect(p.locator(".rail-id")).toContainText("SME1091");
+  await p.locator(".mode-switch button").last().click();
   await p.locator(".live select").first().selectOption("AR-SME1091-0061");
   await p.locator("[name=weeks]").fill("2");
   await run("4,035 tỷ");

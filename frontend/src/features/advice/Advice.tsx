@@ -113,9 +113,9 @@ export function Advice({
     : t("Kế hoạch hành động", "Action plan");
   return (
     <main className="wrap workspace advice">
-      <a className="back" href="#/demo">
+      <a className="back" href={"#/forecast/" + id}>
         <ArrowLeft />
-        {t("Chọn tình huống", "Case menu")}
+        {t("Dự báo", "Forecast") + " · " + id}
       </a>
       <div className="row advice-heading">
         <div>

@@ -14,7 +14,13 @@ export function CashChart({ points, buffer, compact }: Props) {
   const data = points.slice(0, count);
   const balances = data.map((d) => d.so_du_cuoi_vnd);
   const [selected, select] = useState<number | null>(null);
-  const index = selected ?? balances.indexOf(Math.min(...balances));
+  const trough = balances.indexOf(Math.min(...balances));
+  const negative = balances.findIndex((n) => n < 0);
+  const recovery =
+    negative < 0 ? -1 : balances.findIndex((n, i) => i > negative && n >= 0);
+  const index = selected ?? trough;
+  const [hover, preview] = useState<number | null>(null);
+  const probe = hover !== null && hover < count ? hover : null;
   const low = Math.min(...balances, 0),
     high = Math.max(...balances, buffer, 0);
   const unit = Math.max(Math.abs(low), high) >= 1e9 ? 1e9 : 1e6;
@@ -133,7 +139,52 @@ export function CashChart({ points, buffer, compact }: Props) {
             color: v < 0 ? "var(--red)" : "var(--line)",
           }}
         />
+        {!compact && probe !== null && (
+          <div
+            className="probe"
+            aria-hidden="true"
+            style={{ left: (x(probe) / 554) * 100 + "%" }}
+          >
+            <span
+              style={{ top: (y(balances[probe]) / (236 * 0.88)) * 100 + "%" }}
+            />
+            <b
+              style={{
+                left: probe < count / 3 ? 0 : "auto",
+                right: probe > (count * 2) / 3 ? 0 : "auto",
+                transform:
+                  probe >= count / 3 && probe <= (count * 2) / 3
+                    ? "translateX(-50%)"
+                    : undefined,
+                top: y(balances[probe]) < 95 ? "60%" : "4%",
+              }}
+            >
+              {t("Tuần ", "Week ")}
+              {probe + 1} · {short(balances[probe])}
+              <small>
+                {t("So với dự phòng", "vs buffer")}{" "}
+                {short(balances[probe] - buffer)}
+              </small>
+            </b>
+          </div>
+        )}
         <input
+          onPointerMove={
+            compact
+              ? undefined
+              : (e) => {
+                  if (e.pointerType !== "mouse") return;
+                  const r = e.currentTarget.getBoundingClientRect();
+                  preview(
+                    Math.round(
+                      Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) *
+                        (count - 1),
+                    ),
+                  );
+                }
+          }
+          onPointerLeave={() => preview(null)}
+          onKeyDown={() => preview(null)}
           type="range"
           aria-label={t("Chọn tuần", "Choose week")}
           min="1"
@@ -148,6 +199,29 @@ export function CashChart({ points, buffer, compact }: Props) {
         <span>{t("Âm", "Negative")}</span>
         <span>{t("Mức dự phòng", "Safety buffer")}</span>
       </div>
+      {!compact && (
+        <div className="jumps">
+          {[negative, trough, recovery].map((week, i) =>
+            week < 0 ? null : (
+              <button
+                key={i}
+                aria-pressed={week === index}
+                onClick={() => select(week)}
+              >
+                {
+                  [
+                    t("Bắt đầu âm", "First deficit"),
+                    t("Thấp nhất", "Lowest"),
+                    t("Hết âm", "Back to zero or above"),
+                  ][i]
+                }{" "}
+                · {t("T", "W")}
+                {week + 1}
+              </button>
+            ),
+          )}
+        </div>
+      )}
       <div className="row reading">
         <button
           className="icon"
@@ -233,7 +307,10 @@ function Flows({
             </thead>
             <tbody>
               {data.map((d) => (
-                <tr key={d.tuan}>
+                <tr
+                  key={d.tuan}
+                  aria-current={d.tuan === w.tuan ? "true" : undefined}
+                >
                   <th>{d.tuan}</th>
                   {[
                     opening(d),

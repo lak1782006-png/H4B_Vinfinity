@@ -1,3 +1,11 @@
+import {
+  ChartLine,
+  Columns2,
+  SlidersHorizontal,
+  BriefcaseBusiness,
+  FilePenLine,
+  UserRound,
+} from "lucide-react";
 import { offline } from "../demo/offline";
 import { Options } from "./Options";
 import { Guide } from "../demo/Demo";
@@ -127,7 +135,7 @@ export function Forecast({
     analysis?.role === role && analysis.sme_id === selectedId ? analysis : null;
   const gap = current?.gap_metrics;
   return (
-    <main className="wrap workspace">
+    <main className="wrap workspace forecast-page">
       <div className="row title">
         <div>
           <div className="kicker">
@@ -215,155 +223,190 @@ export function Forecast({
           </button>
         </div>
       )}
-      {!error && !current && (
-        <p role="status">{t("Đang tải dòng tiền…", "Loading cash flow…")}</p>
+      {!error && !listError && !current && (
+        <p className="loading-flow" role="status">
+          {t("Đang tải dòng tiền…", "Loading cash flow…")}
+        </p>
       )}
       {current && gap && (
         <section key={selectedId + role + reset}>
-          <h2>
-            {selectedId} ·{" "}
-            {cases.find((c) => c.sme_id === selectedId)?.nganh ||
-              t("Dữ liệu mẫu", "Sample data")}
-          </h2>
-          {role === "rm" && (
-            <div
-              className="mode-switch"
-              role="group"
-              aria-label={t("Chế độ dự báo", "Forecast view")}
-            >
-              <button aria-pressed={!view} onClick={() => mode("")}>
-                {t("Dự báo hiện tại", "Current forecast")}
-              </button>
-              <button
-                aria-pressed={view === "/compare"}
-                onClick={() => mode("/compare")}
+          <div className="case-layout">
+            {" "}
+            {role === "rm" && (
+              <div
+                className="mode-switch"
+                role="group"
+                aria-label={t("Chế độ dự báo", "Forecast view")}
               >
-                {t("So sánh", "Compare")}
-              </button>
-              <button
-                aria-pressed={view === "/sim"}
-                onClick={() => mode("/sim")}
-              >
-                {t("Mô phỏng", "What-if")}
-              </button>
-            </div>
-          )}
-          {view === "/compare" && role === "rm" ? (
-            <Options data={current} />
-          ) : view === "/sim" && role === "rm" ? (
-            <Simulator guided={tour} analysis={current} />
-          ) : (
-            <>
-              {" "}
-              <div className="metrics">
-                <Metric
-                  label={t("Thiếu hụt lớn nhất", "Peak shortfall")}
-                  value={gap.factual_deficit_26w_vnd}
-                  tone="loss"
-                />
-                <Metric
-                  label={t("Dự phòng an toàn", "Safety buffer")}
-                  value={gap.safety_buffer_vnd}
-                />
-                <Metric
-                  label={t("Nhu cầu vốn 26 tuần", "26-week funding need")}
-                  value={gap.need_with_buffer_26w_vnd}
-                />
-              </div>
-              <div className="columns">
-                <div className="card">
-                  {current.cashflow_26w.length === 26 ? (
-                    <CashChart
-                      points={current.cashflow_26w}
-                      buffer={gap.safety_buffer_vnd}
-                    />
-                  ) : (
-                    <p>
-                      {t(
-                        "Chưa đủ dữ liệu 26 tuần.",
-                        "Incomplete 26-week series.",
-                      )}
-                    </p>
-                  )}
+                <div className="rail-id">
+                  <small>{t("Hồ sơ đang xem", "Active case")}</small>
+                  <strong>{selectedId}</strong>
                 </div>
-                <aside className="card">
-                  <h2>{t("Mốc trong 26 tuần", "26-week milestones")}</h2>
-                  <dl>
-                    {[
-                      [
-                        t("Lần đầu âm", "First negative balance"),
-                        gap.first_neg_week,
-                      ],
-                      [
-                        t("Số dư thấp nhất", "Lowest balance"),
-                        gap.min_26w_week,
-                      ],
-                      [t("Phục hồi", "Recovery"), gap.recovery_week],
-                    ].map(([k, w]) => (
-                      <div key={k} className="row">
-                        <dt>{k}</dt>
-                        <dd>
-                          {w ? t("Tuần ", "Week ") + w : t("Không có", "None")}
-                        </dd>
-                      </div>
-                    ))}
-                  </dl>
-                  <details>
-                    <summary>
-                      {t("Nguồn và cách tính", "Sources and calculations")}
-                    </summary>
-                    <p>
-                      {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
-                      {offline
-                        ? t(
-                            "Ngoại tuyến · Số liệu giả định",
-                            "Offline · Sample figures",
-                          )
-                        : health?.sqlite_available
-                          ? "weekly_cashflow_forecast"
-                          : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
-                      · {selectedId}.{" "}
-                      {t("Số dư thấp nhất là", "Lowest balance")}{" "}
-                      {amount(gap.min_26w_bal_vnd)}.
-                    </p>
-                    <p>
-                      {t(
-                        "Thiếu hụt là phần dưới 0. Nhu cầu bằng mức dự phòng trừ số dư thấp nhất, tối thiểu 0, rồi làm tròn theo quy tắc. Các thẻ luôn tính theo 26 tuần.",
-                        "The deficit is the amount below zero. Funding need is the buffer minus the lowest balance, floored at zero and rounded by the engine. Cards always use 26 weeks.",
-                      )}
-                    </p>
-                  </details>
-                  <div className="note">
-                    <b>
-                      {role === "sme"
-                        ? t("Thông tin tư vấn", "Advisory")
-                        : t("Góc nhìn nội bộ", "Staff view")}
-                    </b>
-                    <p>
-                      {current.decision &&
-                      (role !== "sme" || current.governance.advice_visible) ? (
-                        <span lang="vi">
-                          {t("", "VI · ")}
-                          {current.decision.headline_vi}
-                        </span>
-                      ) : (
-                        t(
-                          "Chưa có nội dung tư vấn được phép hiển thị.",
-                          "No advice available to display.",
-                        )
-                      )}
-                    </p>
-                    <small>
-                      {t(
-                        "Nhu cầu vốn không phải số tiền được duyệt vay.",
-                        "Funding need is not an approved loan amount.",
-                      )}
-                    </small>
-                  </div>
-                </aside>
+                <button aria-pressed={!view} onClick={() => mode("")}>
+                  <ChartLine />
+                  {t("Dự báo", "Forecast")}
+                </button>
+                <button
+                  aria-pressed={view === "/compare"}
+                  onClick={() => mode("/compare")}
+                >
+                  <Columns2 />
+                  {t("So sánh", "Compare")}
+                </button>
+                <button
+                  aria-pressed={view === "/sim"}
+                  onClick={() => mode("/sim")}
+                >
+                  <SlidersHorizontal />
+                  {t("Mô phỏng", "What-if")}
+                </button>
+                <div className="rail-links">
+                  <a href={"#/advice/" + selectedId}>
+                    <FilePenLine />
+                    {t("Hồ sơ tư vấn", "Advice file")}
+                  </a>
+                  <a href={"#/owner/" + selectedId}>
+                    <UserRound />
+                    {t("Chủ doanh nghiệp", "Owner portal")}
+                  </a>
+                  <a href="#/rm">
+                    <BriefcaseBusiness />
+                    {t("Về danh mục", "Portfolio")}
+                  </a>
+                </div>
               </div>
-            </>
-          )}{" "}
+            )}
+            <div className="case-panel" key={view}>
+              {" "}
+              <h2>
+                {selectedId} ·{" "}
+                {cases.find((c) => c.sme_id === selectedId)?.nganh ||
+                  t("Dữ liệu mẫu", "Sample data")}
+              </h2>
+              {view === "/compare" && role === "rm" ? (
+                <Options data={current} />
+              ) : view === "/sim" && role === "rm" ? (
+                <Simulator guided={tour} analysis={current} />
+              ) : (
+                <>
+                  {" "}
+                  <div className="metrics">
+                    <Metric
+                      label={t("Thiếu hụt lớn nhất", "Peak shortfall")}
+                      value={gap.factual_deficit_26w_vnd}
+                      tone="loss"
+                    />
+                    <Metric
+                      label={t("Dự phòng an toàn", "Safety buffer")}
+                      value={gap.safety_buffer_vnd}
+                    />
+                    <Metric
+                      label={t("Nhu cầu vốn 26 tuần", "26-week funding need")}
+                      value={gap.need_with_buffer_26w_vnd}
+                    />
+                  </div>
+                  <div className="columns">
+                    <div className="card">
+                      {current.cashflow_26w.length === 26 ? (
+                        <CashChart
+                          points={current.cashflow_26w}
+                          buffer={gap.safety_buffer_vnd}
+                        />
+                      ) : (
+                        <p>
+                          {t(
+                            "Chưa đủ dữ liệu 26 tuần.",
+                            "Incomplete 26-week series.",
+                          )}
+                        </p>
+                      )}
+                    </div>
+                    <aside className="card">
+                      <h2>{t("Mốc trong 26 tuần", "26-week milestones")}</h2>
+                      <dl>
+                        {[
+                          [
+                            t("Lần đầu âm", "First negative balance"),
+                            gap.first_neg_week,
+                          ],
+                          [
+                            t("Số dư thấp nhất", "Lowest balance"),
+                            gap.min_26w_week,
+                          ],
+                          [
+                            t("Đủ lại dự phòng", "Buffer restored"),
+                            gap.recovery_week,
+                          ],
+                        ].map(([k, w]) => (
+                          <div key={k} className="row">
+                            <dt>{k}</dt>
+                            <dd>
+                              {w
+                                ? t("Tuần ", "Week ") + w
+                                : t("Không có", "None")}
+                            </dd>
+                          </div>
+                        ))}
+                      </dl>
+                      <details>
+                        <summary>
+                          {t("Nguồn và cách tính", "Sources and calculations")}
+                        </summary>
+                        <p>
+                          {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
+                          {offline
+                            ? t(
+                                "Ngoại tuyến · Số liệu giả định",
+                                "Offline · Sample figures",
+                              )
+                            : health?.sqlite_available
+                              ? "weekly_cashflow_forecast"
+                              : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
+                          · {selectedId}.{" "}
+                          {t("Số dư thấp nhất là", "Lowest balance")}{" "}
+                          {amount(gap.min_26w_bal_vnd)}.
+                        </p>
+                        <p>
+                          {t(
+                            "Thiếu hụt là phần dưới 0. Nhu cầu bằng mức dự phòng trừ số dư thấp nhất, tối thiểu 0, rồi làm tròn theo quy tắc. Các thẻ luôn tính theo 26 tuần.",
+                            "The deficit is the amount below zero. Funding need is the buffer minus the lowest balance, floored at zero and rounded by the engine. Cards always use 26 weeks.",
+                          )}
+                        </p>
+                      </details>
+                      <div className="note">
+                        <b>
+                          {role === "sme"
+                            ? t("Thông tin tư vấn", "Advisory")
+                            : t("Góc nhìn nội bộ", "Staff view")}
+                        </b>
+                        <p>
+                          {current.decision &&
+                          (role !== "sme" ||
+                            current.governance.advice_visible) ? (
+                            <span lang="vi">
+                              {t("", "VI · ")}
+                              {current.decision.headline_vi}
+                            </span>
+                          ) : (
+                            t(
+                              "Chưa có nội dung tư vấn được phép hiển thị.",
+                              "No advice available to display.",
+                            )
+                          )}
+                        </p>
+                        <small>
+                          {t(
+                            "Nhu cầu vốn không phải số tiền được duyệt vay.",
+                            "Funding need is not an approved loan amount.",
+                          )}
+                        </small>
+                      </div>
+                    </aside>
+                  </div>
+                </>
+              )}{" "}
+            </div>
+          </div>
         </section>
       )}
     </main>
