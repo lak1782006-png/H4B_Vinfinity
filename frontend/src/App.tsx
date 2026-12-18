@@ -21,32 +21,49 @@ export default function App() {
   const [cases, setCases] = useState<CaseListItem[]>([]);
   const [selectedId, setSelectedId] = useState<string>("SME0009");
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
+  const [listError, setListError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.setAttribute("data-theme", theme);
   }, [theme]);
 
+  // Sandbox only. The selected demo case represents the simulated owner.
+  const ownerId = role === "sme" ? selectedId : undefined;
   useEffect(() => {
-    Promise.all([cashcompassApi.getHealth(), cashcompassApi.listCases()])
+    let current = true;
+    setCases([]);
+    setListError(null);
+    if (role === "sme" && !ownerId) return;
+    const opts = ownerId ? { actorSmeId: ownerId } : undefined;
+    Promise.all([cashcompassApi.getHealth(), cashcompassApi.listCases(true, role, opts)])
       .then(([h, c]) => {
+        if (!current) return;
         setHealth(h);
-        setCases(c.cases);
-        setError(null);
+        setCases(ownerId ? c.cases.filter(item => item.sme_id === ownerId) : c.cases);
       })
-      .catch((err: Error) => setError(err.message));
-  }, []);
+      .catch((err: Error) => { if (current) setListError(err.message); });
+    return () => { current = false; };
+  }, [role, ownerId]);
 
   useEffect(() => {
+    let current = true;
+    setAnalysis(null);
+    setError(null);
     if (!selectedId) return;
-    cashcompassApi
-      .analyzeCase(selectedId, role)
+    const opts = ownerId ? { actorSmeId: ownerId } : undefined;
+    cashcompassApi.analyzeCase(selectedId, role, undefined, opts)
       .then((res) => {
+        if (!current) return;
+        if (res.role !== role || res.sme_id !== selectedId) {
+          setError("Phản hồi không khớp hồ sơ hoặc vai trò.");
+          return;
+        }
         setAnalysis(res);
-        setError(null);
       })
-      .catch((err: Error) => setError(err.message));
-  }, [selectedId, role]);
+      .catch((err: Error) => { if (current) setError(err.message); });
+    return () => { current = false; };
+  }, [selectedId, role, ownerId]);
 
   return (
     <main className="cc-shell">
@@ -54,7 +71,7 @@ export default function App() {
         <div>
           <h1 className="cc-brand-title">CashCompass — Team VINfinity</h1>
           <p className="cc-brand-sub">
-            Starter UI (Theme Kit v1.0) · Backend:{" "}
+            Mô phỏng vai trò · Dữ liệu giả lập · Backend:{" "}
             {health ? `${health.version} (${health.contract_mode})` : "Chưa kết nối"}
           </p>
         </div>
@@ -63,7 +80,11 @@ export default function App() {
           <select
             className="cc-select"
             value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
+            onChange={(e) => {
+              setCases([]);
+              setAnalysis(null);
+              setRole(e.target.value as Role);
+            }}
             aria-label="Chọn vai trò xem"
           >
             <option value="rm">Vai trò: RM (Maker)</option>
@@ -91,10 +112,10 @@ export default function App() {
         </div>
       </header>
 
-      {error && (
+      {(error || listError) && (
         <div className="cc-card" style={{ marginTop: 16, borderColor: "var(--cc-crimson)" }}>
           <strong style={{ color: "var(--cc-crimson)" }}>Không kết nối được Backend:</strong>{" "}
-          {error}. Hãy chạy{" "}
+          {error || listError}. Hãy chạy{" "}
           <code>uv run uvicorn backend.main:app --reload --port 8000</code> ở thư mục gốc.
         </div>
       )}
@@ -131,7 +152,7 @@ export default function App() {
         })}
       </section>
 
-      {analysis && (
+      {analysis && analysis.role === role && analysis.sme_id === selectedId && (
         <section className="cc-card" style={{ marginTop: 20 }}>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
             <h2 style={{ margin: 0, fontSize: "1.1rem" }}>
