@@ -1,3 +1,4 @@
+import { Options } from "./Options";
 import { Guide } from "../demo/Demo";
 import { Simulator } from "../simulation/Simulator";
 import { useCopy } from "../../lib/language";
@@ -17,25 +18,23 @@ import { useMoney } from "../../lib/money";
 export function Forecast({
   initialId,
   guided,
-  startSim,
+  initialMode,
 }: {
   initialId: string;
   guided: boolean;
-  startSim: boolean;
+  initialMode: "" | "/compare" | "/sim";
 }) {
   const { amount } = useMoney();
   const t = useCopy();
   const [tour, guide] = useState(guided);
   const [reset, clear] = useState(0);
-  const [simulate, setSim] = useState(startSim);
-  function mode(active: boolean, keepTour = tour) {
-    setSim(active);
+  const [view, setView] = useState(initialMode);
+  function mode(active: typeof view, keepTour = tour) {
+    setView(active);
     window.history.replaceState(
       null,
       "",
-      keepTour
-        ? "#/demo/" + selectedId
-        : "#/forecast/" + selectedId + (active ? "/sim" : ""),
+      keepTour ? "#/demo/" + selectedId : "#/forecast/" + selectedId + active,
     );
   }
   const [retry, reload] = useState(0);
@@ -133,7 +132,7 @@ export function Forecast({
               setCases([]);
               setAnalysis(null);
               guide(false);
-              mode(false, false);
+              mode("", false);
               setRole(e.target.value as Role);
             }}
           >
@@ -153,14 +152,14 @@ export function Forecast({
         <Guide
           id={selectedId}
           data={current}
-          sim={simulate}
+          sim={view === "/sim"}
           exit={() => {
             guide(false);
-            mode(simulate, false);
+            mode(view, false);
           }}
           reset={() => {
             clear((v) => v + 1);
-            mode(false);
+            mode("");
           }}
         />
       ) : (
@@ -173,7 +172,7 @@ export function Forecast({
                 window.history.replaceState(
                   null,
                   "",
-                  "#/forecast/" + c.sme_id + (simulate ? "/sim" : ""),
+                  "#/forecast/" + c.sme_id + view,
                 );
                 setSelectedId(c.sme_id);
               }}
@@ -208,15 +207,26 @@ export function Forecast({
               role="group"
               aria-label={t("Chế độ dự báo", "Forecast view")}
             >
-              <button aria-pressed={!simulate} onClick={() => mode(false)}>
+              <button aria-pressed={!view} onClick={() => mode("")}>
                 {t("Dự báo hiện tại", "Current forecast")}
               </button>
-              <button aria-pressed={simulate} onClick={() => mode(true)}>
+              <button
+                aria-pressed={view === "/compare"}
+                onClick={() => mode("/compare")}
+              >
+                {t("So sánh", "Compare")}
+              </button>
+              <button
+                aria-pressed={view === "/sim"}
+                onClick={() => mode("/sim")}
+              >
                 {t("Mô phỏng", "What-if")}
               </button>
             </div>
           )}
-          {simulate && role === "rm" ? (
+          {view === "/compare" && role === "rm" ? (
+            <Options data={current} />
+          ) : view === "/sim" && role === "rm" ? (
             <Simulator guided={tour} analysis={current} />
           ) : (
             <>

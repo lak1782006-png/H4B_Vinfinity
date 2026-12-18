@@ -20,7 +20,9 @@ export default function App() {
   const tour = /^#\/demo\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
   const match =
     tour ??
-    /^#\/forecast(?:\/(SME0009|SME1091|SME0007|SME1338))?(\/sim)?$/.exec(hash);
+    /^#\/forecast(?:\/(SME0009|SME1091|SME0007|SME1338))?(\/sim|\/compare)?$/.exec(
+      hash,
+    );
   useEffect(() => {
     const route = () => setHash(location.hash);
     window.addEventListener("hashchange", route);
@@ -59,7 +61,9 @@ export default function App() {
         <Forecast
           key={hash}
           guided={!!tour}
-          startSim={!!match[2]}
+          initialMode={
+            match[2] === "/compare" ? "/compare" : match[2] ? "/sim" : ""
+          }
           initialId={match[1] || "SME1091"}
         />
       ) : (

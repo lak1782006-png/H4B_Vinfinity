@@ -103,3 +103,11 @@ Chọn **Mở demo** trên trang chủ hoặc vào `#/demo`. Bốn thẻ dùng c
 **Thoát hướng dẫn** và **Kết thúc** giữ lại hồ sơ, chế độ và kết quả hiện tại. **Về dự báo gốc** xóa các lần tính tạm của màn hình và đặt lại biểu đồ. Đổi ca, đổi vai trò hoặc tải lại trang cũng xóa lịch sử tạm. Tour không thay đổi bản ghim, quyền đồng ý hay trạng thái phê duyệt trên máy chủ.
 
 Chạy `npm run test:e2e -- tests/demo.spec.ts` với backend đang hoạt động. Kiểm thử dùng Chromium với kích thước cửa sổ mô phỏng.
+
+## So sánh phương án cho RM
+
+Mở `#/forecast/SME1091/compare` hoặc chọn **So sánh** trên màn dự báo. Giao diện đọc cùng phản hồi analyze với dự báo và giữ thứ tự sản phẩm từ API. Kết quả What-if tạm thời không được dùng để thay đổi phương án. Dấu gạch ngang chỉ chi phí chưa được trả về. Khoản còn thiếu của mỗi sản phẩm là phần nhu cầu vượt hạn mức, tối thiểu bằng 0.
+
+Chạy `npm run test:e2e -- tests/options.spec.ts` cùng FastAPI và SQLite giả lập. Kiểm tra SME0009 có đối chứng VPBank, SME1091 tách chiết khấu thu sớm khỏi bao thanh toán, SME0007 có mức vay đề xuất bằng 0 và đối chiếu W26, SME1338 thiếu hai chứng từ và cần một bản dự thảo. Hai hồ sơ chỉ xét VPBank vẫn nhận sản phẩm ngoài phạm vi trong danh sách bị loại của API. Bộ lọc giao diện không thay thế việc giới hạn phản hồi tại máy chủ.
+
+Màn này dành cho RM trong sandbox. Không dùng làm báo giá, phê duyệt khoản vay hoặc phát hành tư vấn. Trường mô tả từ backend giữ nguyên tiếng Việt.
