@@ -2,7 +2,7 @@
 
 # KẾ HOẠCH DỰ ÁN — CASHCOMPASS (HACK4BIZ 2026 ROUND 2 — TEAM VINFINITY)
 
-**Ngày khởi tạo:** `2026-12-09` · **Cập nhật gần nhất:** `2026-12-18`  
+**Ngày khởi tạo:** `2026-12-09` · **Cập nhật gần nhất:** `2026-12-20`  
 **Thư mục gốc:** `d:\05_Work_Temporary\Projects\H4B_Vinfinity`  
 **Tên sản phẩm:** **CashCompass** — *"Know the gap early. Fund it right, or don't borrow."*  
 **Đề tài:** Topic 1 — **AI Working Capital Financing Agent** (Đối tác chiến lược: **VPBank**)  
@@ -42,7 +42,7 @@
    - **Financial Advisory Agent (LLM #1 — `LLMGateway` Gemini `gemini-4-hydrogen` `store=False` → OpenAI `gpt-4o-mini` → Deterministic):** Điều phối Multi-Tool What-If/Counterfactual (`SME1091`, `SME0007`), **RM Call-Note → Scenario-Pinned Snapshot (`BR-15/16`)**, và chuyển giọng Dual-Persona (Chủ HKD vs Credit Reviewer).
 
 3. **Tuyến 3 — Legal & Compliance Critic + Governance (`backend/` + `knowledge/legal_corpus.json`):**
-   - **Cổng Luật Cứng (Python) + Versioned Legal RAG (KHÔNG fine-tune LLM học luật):** Tra cứu & trích dẫn chính xác Điều/Khoản/Ngày hiệu lực từ `knowledge/legal_corpus.json` (Luật TCTD 32/2024, TT 39/2016 + TT 29/2026, TT 31/2024, Luật 91/2025 PDPL + Cục A05, NĐ 70/2025).
+   - **Cổng Luật Cứng (Python) + Versioned Legal RAG (KHÔNG fine-tune LLM học luật):** Tra cứu & trích dẫn chính xác Điều/Khoản/Ngày hiệu lực từ `knowledge/legal_corpus.json` (`2026.12.20-v2-audited`: Luật TCTD 32/2024 Điều 13/102(1)-(2)/102(4), TT 39/2016 + TT 29/2026 Điều 2, TT 31/2024 Điều 8/10, Luật 91/2025 PDPL Điều 9/10/20/21 + Cục A05, NĐ 254/2026 thay NĐ 70/2025 từ `01/07/2026`).
    - **Legal & Compliance Critic (LLM #2 nhẹ) + B5 Guardrails:** PII-First Masking → Multi-Turn Injection Scan → User Hypothetical Quarantine → `verify_numbers()` + Semantic Social-Engineering Check → Hard Pre-Approval Firewall → Server-Side Narrative Re-Verification.
    - **Audit & Maker-Checker (`backend/`, đang chốt `O-07` FastAPI vs Flask `e872f77`):** Consent C1/C2 + Right-to-Withdraw, `SHA-256 input_fingerprint`, `SHA-256 hash-chained audit trail`, Maker $\neq$ Checker (`HTTP 403`), Pre-Decision Blocking Lock (`HTTP 409`), Monotonic Re-Masking.
 

@@ -6,6 +6,7 @@ import hashlib
 import json
 import re
 import unicodedata
+from collections.abc import Collection
 from datetime import date, timedelta
 from typing import Any
 
@@ -406,9 +407,15 @@ def verify_numbers(
     *,
     rel_tol: float = 0.005,
     abs_tol: float = 0.05,
+    trusted_doc_ids: Collection[str] | None = None,
 ) -> tuple[bool, list[str]]:
     """Verify every quantitative claim in text matches deterministic Engine outputs (R-24)."""
     cleaned = _strip_zero_width(unicodedata.normalize("NFKC", text))
+    # Exempt ONLY exact known corpus document IDs (GOV-01 — never broad prefix regex)
+    if trusted_doc_ids:
+        for doc_id in sorted(trusted_doc_ids, key=len, reverse=True):
+            if doc_id:
+                cleaned = re.sub(rf"\b{re.escape(doc_id)}\b", " ", cleaned)
     for pat in _IGNORE_REFERENCE_PATTERNS:
         cleaned = pat.sub(" ", cleaned)
 

@@ -140,6 +140,8 @@ class AltCreditRiskSignal(BaseModel):
     priority_rank_pct: float | None = Field(default=None, ge=0.0, le=100.0)
     uses_cic_or_bctc: bool = False
     top_shap_factors: list[ShapFactor] = Field(default_factory=list)
+    score_breakdown: list[dict[str, Any]] = Field(default_factory=list)
+    sensitivity_max_delta: float | None = None
 
 
 class SeasonalOverlaySignal(BaseModel):
@@ -147,11 +149,14 @@ class SeasonalOverlaySignal(BaseModel):
     hidden_gap_detected: bool
     hidden_gap_weeks: list[int] = Field(default_factory=list)
     peak_to_trough_drop_pct: float
+    recommended_what_if_shock_pct: float | None = None
+    industry_sample_size: int | None = None
     summary_vi: str
 
 
 class AnomalySignal(BaseModel):
     status: Literal["not_deployed", "cold_start", "adaptive"] = "not_deployed"
+    method: str | None = None
     is_anomaly: bool | None = None
     anomaly_score: float | None = None
     flags: list[str] = Field(default_factory=list)
@@ -310,6 +315,7 @@ class GuardrailReport(BaseModel):
     multi_turn_scanned: bool = True
     hypothetical_quarantined: bool = True
     numbers_verified: bool = True
+    critic_remediated: bool = False
     pre_approval_firewall_applied: bool = False
     cross_tenant_blocked: bool = False
     missing_data_disclosed: bool = False

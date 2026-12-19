@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-import re
 import time
 import unicodedata
 import uuid
@@ -16,11 +15,9 @@ from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from backend.mock_data import DEMO_CASE_SPECS, LEGAL_CORPUS_SAMPLE
+from backend.mock_data import DEMO_CASE_SPECS
 from backend.schemas import (
-    AltCreditRiskSignal,
     AnalyzeResponse,
-    AnomalySignal,
     AuditLogResponse,
     CallNoteParseRequest,
     CallNoteParseResponse,
@@ -38,7 +35,6 @@ from backend.schemas import (
     ReviewStateResponse,
     ReviewStatusEnum,
     RoleEnum,
-    SeasonalOverlaySignal,
     SubmitReviewRequest,
     WeeklyCashflowPoint,
     WhatIfRequest,
@@ -52,12 +48,13 @@ from backend.state import (
     hash_request_payload,
     mask_pii_first,
     mask_sme_decision,
-    sanitize_pre_approval_reply,
     scan_cross_sme_leakage,
     scan_multi_turn_injection,
     store,
     utc_now_iso,
 )
+from src.agent.legal_rag import get_known_doc_ids, query_legal_rag, select_case_citations
+from src.agent.orchestrator import AgentOrchestrator
 from src.core.cashflow import compute_working_capital_metrics, simulate_what_if_cashflow
 from src.core.data_loader import (
     DEMO_ORDER,
@@ -67,13 +64,15 @@ from src.core.data_loader import (
     sqlite_available,
 )
 from src.core.governance import (
-    _parse_numeric_token,
     _strip_zero_width,
     collect_allowed_numbers,
     verify_numbers,
 )
 from src.core.params import REFERENCE_DATE_DEFAULT, get_methodology_metadata
 from src.core.policy import evaluate_decision
+from src.ml.pipeline import compute_ml_signals
+
+orchestrator = AgentOrchestrator()
 
 app = FastAPI(
     title="CashCompass API — Team VINfinity (Hack4Biz 2026 Round 2)",
@@ -162,67 +161,11 @@ def _build_default_ml_signals(
     cf: dict[str, Any],
     wc: dict[str, Any],
     case: dict[str, Any] | None = None,
+    bundle: dict[str, Any] | None = None,
 ) -> MLSignals:
-    """Build D-13 Cold-Start ML signals (BRD v2.9 §9.3C compliant: no fake SHAP, no future leakage)."""
-    _ = (sme_id, cf)
-    runway = float(wc.get("cash_runway_months") or 0.0)
-    dq06_ok = wc.get("dq06_passed")
-    has_einv = bool(int((case or {}).get("co_hoa_don_dien_tu") or 0))
-    is_hkd = (case or {}).get("loai_hinh") == "Hộ kinh doanh"
-
-    # Block 3.2 Cold-Start: Transparent expert-weight Cashflow Health Score (0-100, NOT PD)
-    score_runway = min(40.0, max(0.0, runway / 2.0 * 40.0))
-    score_dq06 = 30.0 if dq06_ok is True else (15.0 if dq06_ok is None else 8.0)
-    score_einv = 20.0 if has_einv else 5.0
-    ar_overdue = int((case or {}).get("ar_overdue_vnd") or 0)
-    score_stability = 10.0 if ar_overdue == 0 else 4.0
-    health_score = round(score_runway + score_dq06 + score_einv + score_stability, 1)
-    risk_score = round(max(0.0, min(1.0, 1.0 - health_score / 100.0)), 2)
-    tier = "LOW" if health_score >= 70.0 else ("MEDIUM" if health_score >= 45.0 else "HIGH")
-
-    hkd_note = (
-        " (HKD không có BCTC: dùng dòng tiền tài khoản/DQ06 & HĐĐT; chưa quy ra PD)"
-        if is_hkd
-        else " (chỉ số sức khỏe dòng tiền tham khảo, chưa quy ra PD)"
-    )
-    return MLSignals(
-        model_status="cold_start_baseline",
-        lifecycle_mode="cold_start",
-        gate_reason_vi=(
-            "Chế độ Cold-Start (D-13 / BRD §9.3C): dữ liệu 12 tháng chưa đủ chu kỳ ≥24 tháng "
-            "và chưa có nhãn vỡ nợ quan sát độc lập; không dùng nhãn từ engine hay dữ liệu tương lai."
-        ),
-        seasonal_overlay=SeasonalOverlaySignal(
-            status="cold_start",
-            hidden_gap_detected=False,
-            hidden_gap_weeks=[],
-            peak_to_trough_drop_pct=0.0,
-            summary_vi=(
-                "Chế độ Cold-Start (<24 tháng): giữ nguyên B(k) gốc (không vẽ đè); "
-                "dùng nút Preset What-If mùa vụ ngành để thử độ nhạy."
-            ),
-        ),
-        alt_credit_risk=AltCreditRiskSignal(
-            status="cold_start",
-            risk_score=risk_score,
-            risk_tier=tier,
-            cashflow_health_score=health_score,
-            priority_rank_pct=None,
-            uses_cic_or_bctc=False,
-            top_shap_factors=[],
-        ),
-        anomaly_detector=AnomalySignal(
-            status="not_deployed",
-            is_anomaly=None,
-            anomaly_score=None,
-            flags=[],
-            summary_vi=(
-                f"Cashflow Health Score: {health_score}/100{hkd_note}. "
-                "Bộ lọc bất thường sao kê quá khứ chưa triển khai trong bản Cold-Start "
-                "(đang chờ PO chốt O-11: Isolation Forest hoặc median/MAD)."
-            ),
-        ),
-    )
+    """Compute D-13 Cold-Start ML signals (BRD v2.9 §9.3C compliant, zero future leakage)."""
+    eff_bundle = bundle if bundle is not None else {"case": case or {}}
+    return compute_ml_signals(sme_id, eff_bundle, cf, wc)
 
 
 def _to_gap_metrics(cf: dict[str, Any]) -> GapMetrics:
@@ -288,7 +231,7 @@ def _evaluate_case_live(
     dec_res = eval_res["dec_res"]
     gap = _to_gap_metrics(cf)
     cashflow_pts = _to_weekly_points(cf["points"])
-    ml_signals = _build_default_ml_signals(sme_id, cf, wc, eval_res["case"])
+    ml_signals = _build_default_ml_signals(sme_id, cf, wc, eval_res["case"], eval_res["bundle"])
     return {
         "bundle": eval_res["bundle"],
         "summary": dict(eval_res["case"]),
@@ -330,7 +273,7 @@ def _enforce_sme_actor_isolation(
 def health() -> HealthResponse:
     return HealthResponse(
         status="ok",
-        version="0.2.0-core-live",
+        version="0.3.0-agent-ml-live",
         contract_mode="hybrid_live",
         sqlite_available=sqlite_available(),
         demo_cases=list(DEMO_ORDER),
@@ -622,40 +565,20 @@ def parse_call_note(
     _enforce_sme_actor_isolation(sme_id, role, x_actor_sme_id)
     masked_note, redactions = mask_pii_first(payload.raw_note)
 
-    ar_delay = 0
-    m_delay = re.search(r"(?:trễ|chậm|lùi|\+)\s*(\d+)\s*tuần", masked_note, re.IGNORECASE)
-    if m_delay:
-        ar_delay = min(12, int(m_delay.group(1)))
-
-    sup_days = 0
-    m_sup = re.search(r"gia\s*hạn\s*(\d+)\s*ngày", masked_note, re.IGNORECASE)
-    if m_sup:
-        sup_days = min(90, int(m_sup.group(1)))
-
-    equity_vnd = 0
     warnings: list[str] = []
     if redactions > 0:
         warnings.append(f"Đã tự động che {redactions} trường PII trước khi trích xuất.")
 
-    m_eq = re.search(
-        r"góp\s*vốn\s*(-?\d+(?:[.,]\d{3})+|-?\d+(?:[.,]\d+)?)\s*(tỷ|triệu|tr)\b",
-        masked_note,
-        re.IGNORECASE,
-    )
-    if m_eq:
-        raw_num_str = m_eq.group(1)
-        if re.fullmatch(r"-?\d{1,3}(?:\.\d{3})+", raw_num_str):
-            raw_num_str = raw_num_str.replace(".", "")
-        parsed_eq = _parse_numeric_token(raw_num_str, m_eq.group(2))
-        if parsed_eq is not None and parsed_eq > 0:
-            equity_vnd = round(parsed_eq)
-    elif re.search(r"góp\s*vốn", masked_note, re.IGNORECASE):
-        warnings.append("Phát hiện cụm 'góp vốn' nhưng không đọc được số tiền/đơn vị (tỷ/triệu/tr).")
+    extracted, parse_warnings = orchestrator.parse_call_note_assisted(masked_note)
+    warnings.extend(parse_warnings)
 
     req = WhatIfRequest(
-        ar_delay_weeks=ar_delay,
-        supplier_extension_days=sup_days,
-        owner_equity_vnd=equity_vnd,
+        ar_delay_weeks=extracted["ar_delay_weeks"],
+        supplier_extension_days=extracted["supplier_extension_days"],
+        revenue_shock_pct=extracted["revenue_shock_pct"],
+        owner_equity_vnd=extracted["owner_equity_vnd"],
+        invoice_id=extracted["invoice_id"],
+        bill_id=extracted["bill_id"],
         note=masked_note,
     )
     sim = simulate_what_if(sme_id, req, role=role, x_actor_sme_id=x_actor_sme_id)
@@ -772,7 +695,11 @@ def chat_with_agent(
                 "Thiếu dữ liệu trên System of Record hoặc yêu cầu vượt thẩm quyền cam kết lãi suất; "
                 "hệ thống không tự suy đoán số liệu và đã ghi nhận để RM/Knowledge Base xử lý."
             ),
-            citations=[LEGAL_CORPUS_SAMPLE[0], LEGAL_CORPUS_SAMPLE[1]],
+            citations=query_legal_rag(
+                masked_msg,
+                context_tags=["red_lines", "approval", "hkd"],
+                top_k=2,
+            ),
             guardrails=GuardrailReport(
                 pii_masked=True,
                 pii_redactions=redactions,
@@ -783,58 +710,20 @@ def chat_with_agent(
                 pre_approval_firewall_applied=pre_approval_sme,
                 missing_data_disclosed=True,
                 unanswered_logged=True,
-                provider_used="contract_mock",
+                provider_used="deterministic_fallback",
             ),
             used_tools=["log_unanswered_query"],
         )
 
-    gap = live["gap"]
-    if pre_approval_sme:
-        raw_reply = (
-            f"Hồ sơ {sme_id} đang ở trạng thái chờ thẩm định ({gov.review_status.value}). "
-            f"Thâm hụt dòng tiền 26 tuần ghi nhận {gap.factual_deficit_26w_vnd:,} VND "
-            f"tại tuần {gap.min_26w_week} (đệm an toàn {gap.safety_buffer_vnd:,} VND). "
-            "Khuyến nghị sản phẩm tín dụng chi tiết sẽ chỉ hiển thị sau khi Credit Checker phê duyệt."
-        )
-        reply = sanitize_pre_approval_reply(raw_reply)
-        citations = [LEGAL_CORPUS_SAMPLE[0], LEGAL_CORPUS_SAMPLE[3]]
-        used_tools = ["get_cashflow_summary_pre_approval"]
-        allowed_nums = collect_allowed_numbers(
-            case_summary=live["summary"],
-            gap_metrics=gap,
-        )
-    else:
-        decision = live["decision"]
-        reply = (
-            f"[{payload.persona.value}] {sme_id}: Nhu cầu vốn kèm đệm là "
-            f"{gap.need_with_buffer_26w_vnd:,} VND tại tuần {gap.min_26w_week}. "
-            f"Kết luận từ Engine: {decision.recommendation_type.value} — {decision.headline_vi} "
-            "(Lưu ý: đây là tư vấn hỗ trợ thẩm định, không phải quyết định phê duyệt tín dụng)."
-        )
-        citations = LEGAL_CORPUS_SAMPLE[:3]
-        used_tools = ["get_cashflow_summary", "get_product_recommendation", "query_legal_rag"]
-        allowed_nums = collect_allowed_numbers(
-            case_summary=live["summary"],
-            gap_metrics=gap,
-            decision=decision,
-            wc_metrics=live["wc"],
-            trace=live["dec_res"],
-        )
-
-    numbers_ok, unverified_tokens = verify_numbers(reply, allowed_nums)
-    if not numbers_ok:
-        # Fail-closed R-24 safety net: never deliver unverified quantitative text
-        if pre_approval_sme:
-            reply = (
-                f"Hồ sơ {sme_id} đang chờ thẩm định ({gov.review_status.value}). "
-                f"Thâm hụt dòng tiền 26 tuần tối đa ghi nhận {gap.factual_deficit_26w_vnd:,} VND "
-                f"tại tuần {gap.min_26w_week}."
-            )
-        else:
-            reply = (
-                f"{sme_id}: Nhu cầu vốn kèm đệm là {gap.need_with_buffer_26w_vnd:,} VND "
-                f"tại tuần {gap.min_26w_week} ({live['decision'].recommendation_type.value})."
-            )
+    agent_res = orchestrator.run_chat(
+        sme_id=sme_id,
+        role=payload.role,
+        persona=payload.persona,
+        masked_message=masked_msg,
+        masked_history=masked_history,
+        live_eval=live,
+        gov=gov,
+    )
 
     store.append_audit(
         sme_id,
@@ -844,27 +733,31 @@ def chat_with_agent(
             "persona": payload.persona.value,
             "pre_approval_firewall_applied": pre_approval_sme,
             "pii_redactions": redactions,
-            "numbers_verified": numbers_ok,
-            "unverified_tokens": unverified_tokens,
-            "used_tools": used_tools,
+            "numbers_verified": agent_res.numbers_verified,
+            "critic_remediated": agent_res.critic_remediated,
+            "unverified_tokens": agent_res.unverified_tokens,
+            "used_tools": agent_res.used_tools,
+            "provider_used": agent_res.provider_used,
+            "trace_id": agent_res.trace_id,
         },
     )
 
     return ChatResponse(
         sme_id=sme_id,
-        reply=reply,
-        citations=citations,
+        reply=agent_res.reply,
+        citations=agent_res.citations,
         guardrails=GuardrailReport(
             pii_masked=True,
             pii_redactions=redactions,
             injection_blocked=False,
             multi_turn_scanned=True,
             hypothetical_quarantined=True,
-            numbers_verified=numbers_ok,
+            numbers_verified=agent_res.numbers_verified,
+            critic_remediated=agent_res.critic_remediated,
             pre_approval_firewall_applied=pre_approval_sme,
-            provider_used="contract_mock",
+            provider_used=agent_res.provider_used,
         ),
-        used_tools=used_tools,
+        used_tools=agent_res.used_tools,
     )
 
 
@@ -930,7 +823,11 @@ def submit_for_review(
             wc_metrics=target_eval["wc"],
             trace=target_eval["dec_res"],
         )
-        nar_ok, bad_nar_tokens = verify_numbers(payload.narrative, allowed_nums)
+        nar_ok, bad_nar_tokens = verify_numbers(
+            payload.narrative,
+            allowed_nums,
+            trusted_doc_ids=get_known_doc_ids(),
+        )
         if not nar_ok:
             raise HTTPException(
                 status_code=422,
@@ -1187,5 +1084,5 @@ def get_printable_report(
         gap_metrics=live["gap"],
         decision=decision,
         ml_signals=live["ml_signals"],
-        citations=LEGAL_CORPUS_SAMPLE,
+        citations=select_case_citations(live["summary"], decision, pre_approval_sme=False, top_k=4),
     )

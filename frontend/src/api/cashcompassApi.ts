@@ -111,6 +111,8 @@ export interface MLSignals {
     hidden_gap_detected: boolean;
     hidden_gap_weeks: number[];
     peak_to_trough_drop_pct: number;
+    recommended_what_if_shock_pct?: number | null;
+    industry_sample_size?: number | null;
     summary_vi: string;
   };
   alt_credit_risk: {
@@ -121,9 +123,12 @@ export interface MLSignals {
     priority_rank_pct: number | null;
     uses_cic_or_bctc: boolean;
     top_shap_factors: ShapFactor[];
+    score_breakdown?: Array<Record<string, unknown>>;
+    sensitivity_max_delta?: number | null;
   };
   anomaly_detector: {
     status: "not_deployed" | "cold_start" | "adaptive";
+    method?: string | null;
     is_anomaly: boolean | null;
     anomaly_score: number | null;
     flags: string[];
@@ -269,6 +274,7 @@ export interface ChatResponse {
     multi_turn_scanned: boolean;
     hypothetical_quarantined: boolean;
     numbers_verified: boolean;
+    critic_remediated?: boolean;
     pre_approval_firewall_applied: boolean;
     cross_tenant_blocked: boolean;
     missing_data_disclosed: boolean;

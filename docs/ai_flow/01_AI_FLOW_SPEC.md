@@ -29,6 +29,6 @@ flowchart TD
 
 ---
 
-## 3. Hiện trạng Code (`16/12`) vs Phần Làm Tiếp (`17–19/12`)
-- **Đã chạy xong:** [llm_gateway.py](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/src/agent/llm_gateway.py) (`6/6 pytest`) + toàn bộ 11 endpoints API Contract trong [backend/main.py](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/backend/main.py) (`12/12 pytest`).
-- **Làm tiếp:** Ngày 2 (`17/12`) code `src/core/` → Ngày 3 (`18/12`) code `knowledge/legal_corpus.json` & 2 LLM Agents → Ngày 4 (`19/12`) train 3 model `.joblib` cắm vào slot `ml_signals`.
+## 3. Hiện trạng Code (`20/12`) vs Phần Làm Tiếp (`20–23/12`)
+- **Đã chạy xong:** [llm_gateway.py](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/src/agent/llm_gateway.py), `src/core/` (`50/50 & 684/684`), [legal_corpus.json](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/knowledge/legal_corpus.json) (`2026.12.20-v2-audited`), `src/agent/` (`legal_rag.py`, `tools.py` 8 tools, `orchestrator.py` 2 vai trò Advisory/Critic), `src/ml/` (`D-13` Cold-Start → Adaptive ML: `gates.py`, `seasonal_profile.py`, `cashflow_health.py`, `anomaly_screener.py`, `pipeline.py`, `ML_AVG=0,891ms`), nối toàn bộ vào [backend/main.py](file:///d:/05_Work_Temporary/Projects/H4B_Vinfinity/backend/main.py) (`0.3.0-agent-ml-live`) — **41/41 pytest, 0 lỗi ruff, batch 1.350 hồ sơ khớp 100%**.
+- **Làm tiếp:** Ngày 5 (`20/12`) tích hợp PR `frontend/` (`M01–M05`, `L01–L02`) & UAT 4 ca demo → Ngày 6–8 (`21–23/12`) hoàn thiện `#6 Sequence`, `#7 API Spec`, `#8 Prompt Engineering PDF`, `#10 README`, `#11 Video Demo` & đóng băng commit hash.
