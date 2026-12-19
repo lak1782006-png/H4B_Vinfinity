@@ -1,0 +1,2732 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CashCompass API — Team VINfinity (Hack4Biz 2026 Round 2)",
+    "description": "API Contract (D-11) covering Layer A (BRD Deterministic Core), Layer B (D-13 Cold-Start ML + Versioned Legal RAG + AI Orchestrator), and Layer C (Red-Team B1–B5 Governance).",
+    "version": "0.3.0-agent-ml-live"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "System"
+        ],
+        "summary": "Health",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HealthResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases": {
+      "get": {
+        "tags": [
+          "Cases"
+        ],
+        "summary": "List Cases",
+        "operationId": "list_cases_api_v1_cases_get",
+        "parameters": [
+          {
+            "name": "only_demo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Only Demo"
+            }
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scope"
+            }
+          },
+          {
+            "name": "decision",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Decision"
+            }
+          },
+          {
+            "name": "mask_names",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Mask Names"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoleEnum",
+              "default": "rm"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaseListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/analyze": {
+      "get": {
+        "tags": [
+          "Analysis"
+        ],
+        "summary": "Analyze Case",
+        "operationId": "analyze_case_api_v1_cases__sme_id__analyze_get",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoleEnum",
+              "default": "rm"
+            }
+          },
+          {
+            "name": "scenario_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Scenario Id"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnalyzeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/consent": {
+      "post": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Update Consent",
+        "operationId": "update_consent_api_v1_cases__sme_id__consent_post",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentUpdateRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/what-if": {
+      "post": {
+        "tags": [
+          "Simulation"
+        ],
+        "summary": "Simulate What If",
+        "operationId": "simulate_what_if_api_v1_cases__sme_id__what_if_post",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoleEnum",
+              "default": "rm"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WhatIfRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WhatIfResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/call-note": {
+      "post": {
+        "tags": [
+          "AI Advisory"
+        ],
+        "summary": "Parse Call Note",
+        "operationId": "parse_call_note_api_v1_cases__sme_id__call_note_post",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoleEnum",
+              "default": "rm"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallNoteParseRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallNoteParseResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/chat": {
+      "post": {
+        "tags": [
+          "AI Advisory"
+        ],
+        "summary": "Chat With Agent",
+        "operationId": "chat_with_agent_api_v1_cases__sme_id__chat_post",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/review/submit": {
+      "post": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Submit For Review",
+        "operationId": "submit_for_review_api_v1_cases__sme_id__review_submit_post",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitReviewRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/review/decide": {
+      "post": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Decide Review",
+        "operationId": "decide_review_api_v1_cases__sme_id__review_decide_post",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewDecisionRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReviewStateResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/audit": {
+      "get": {
+        "tags": [
+          "Governance"
+        ],
+        "summary": "Get Audit Log",
+        "operationId": "get_audit_log_api_v1_cases__sme_id__audit_get",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoleEnum",
+              "default": "rm"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditLogResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cases/{sme_id}/report": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Get Printable Report",
+        "operationId": "get_printable_report_api_v1_cases__sme_id__report_get",
+        "parameters": [
+          {
+            "name": "sme_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Sme Id"
+            }
+          },
+          {
+            "name": "role",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/RoleEnum",
+              "default": "rm"
+            }
+          },
+          {
+            "name": "X-Actor-SME-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Actor-Sme-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AltCreditRiskSignal": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_deployed",
+              "cold_start",
+              "adaptive"
+            ],
+            "title": "Status",
+            "default": "cold_start"
+          },
+          "risk_score": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Risk Score"
+          },
+          "risk_tier": {
+            "type": "string",
+            "enum": [
+              "LOW",
+              "MEDIUM",
+              "HIGH"
+            ],
+            "title": "Risk Tier"
+          },
+          "cashflow_health_score": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cashflow Health Score"
+          },
+          "priority_rank_pct": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 100.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Priority Rank Pct"
+          },
+          "uses_cic_or_bctc": {
+            "type": "boolean",
+            "title": "Uses Cic Or Bctc",
+            "default": false
+          },
+          "top_shap_factors": {
+            "items": {
+              "$ref": "#/components/schemas/ShapFactor"
+            },
+            "type": "array",
+            "title": "Top Shap Factors"
+          },
+          "score_breakdown": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Score Breakdown"
+          },
+          "sensitivity_max_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sensitivity Max Delta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "risk_score",
+          "risk_tier"
+        ],
+        "title": "AltCreditRiskSignal"
+      },
+      "AnalyzeResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleEnum"
+          },
+          "case_summary": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Case Summary"
+          },
+          "cashflow_26w": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyCashflowPoint"
+            },
+            "type": "array",
+            "title": "Cashflow 26W"
+          },
+          "gap_metrics": {
+            "$ref": "#/components/schemas/GapMetrics"
+          },
+          "ml_signals": {
+            "$ref": "#/components/schemas/MLSignals"
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionPackage"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "missing_data_notices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing Data Notices"
+          },
+          "trace": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Trace"
+          },
+          "governance": {
+            "$ref": "#/components/schemas/GovernanceState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "role",
+          "case_summary",
+          "cashflow_26w",
+          "gap_metrics",
+          "ml_signals",
+          "trace",
+          "governance"
+        ],
+        "title": "AnalyzeResponse"
+      },
+      "AnomalySignal": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_deployed",
+              "cold_start",
+              "adaptive"
+            ],
+            "title": "Status",
+            "default": "not_deployed"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "is_anomaly": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Is Anomaly"
+          },
+          "anomaly_score": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Anomaly Score"
+          },
+          "flags": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Flags"
+          },
+          "summary_vi": {
+            "type": "string",
+            "title": "Summary Vi"
+          },
+          "non_accusatory_disclaimer_vi": {
+            "type": "string",
+            "title": "Non Accusatory Disclaimer Vi",
+            "default": "Dấu hiệu bất thường chỉ phục vụ RM xác minh bổ sung, không phải kết luận gian lận."
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary_vi"
+        ],
+        "title": "AnomalySignal"
+      },
+      "AuditEntry": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "timestamp": {
+            "type": "string",
+            "title": "Timestamp"
+          },
+          "actor_id": {
+            "type": "string",
+            "title": "Actor Id"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "payload_summary": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Payload Summary"
+          },
+          "prev_hash": {
+            "type": "string",
+            "title": "Prev Hash"
+          },
+          "entry_hash": {
+            "type": "string",
+            "title": "Entry Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "timestamp",
+          "actor_id",
+          "action",
+          "sme_id",
+          "payload_summary",
+          "prev_hash",
+          "entry_hash"
+        ],
+        "title": "AuditEntry"
+      },
+      "AuditLogResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "chain_valid": {
+            "type": "boolean",
+            "title": "Chain Valid"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AuditEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "chain_valid",
+          "entries"
+        ],
+        "title": "AuditLogResponse"
+      },
+      "BlendedFacilityPlan": {
+        "properties": {
+          "is_blended": {
+            "type": "boolean",
+            "title": "Is Blended",
+            "default": false
+          },
+          "facilities": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Facilities"
+          },
+          "owner_equity_contribution_vnd": {
+            "type": "integer",
+            "title": "Owner Equity Contribution Vnd",
+            "default": 0
+          },
+          "total_covered_vnd": {
+            "type": "integer",
+            "title": "Total Covered Vnd",
+            "default": 0
+          },
+          "estimated_interest_cost_vnd": {
+            "type": "integer",
+            "title": "Estimated Interest Cost Vnd",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "BlendedFacilityPlan",
+        "description": "Layer A (R-18 SciPy MILP) + B4 Multi-Facility Residual Stacking."
+      },
+      "CallNoteParseRequest": {
+        "properties": {
+          "raw_note": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Raw Note"
+          },
+          "actor_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Actor Id",
+            "default": "rm_01"
+          }
+        },
+        "type": "object",
+        "required": [
+          "raw_note"
+        ],
+        "title": "CallNoteParseRequest"
+      },
+      "CallNoteParseResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "pii_masked_note": {
+            "type": "string",
+            "title": "Pii Masked Note"
+          },
+          "extracted_adjustments": {
+            "$ref": "#/components/schemas/WhatIfRequest"
+          },
+          "suggested_scenario_id": {
+            "type": "string",
+            "title": "Suggested Scenario Id"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "pii_masked_note",
+          "extracted_adjustments",
+          "suggested_scenario_id"
+        ],
+        "title": "CallNoteParseResponse"
+      },
+      "CaseListItem": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "display_name": {
+            "type": "string",
+            "title": "Display Name"
+          },
+          "loai_hinh": {
+            "type": "string",
+            "title": "Loai Hinh"
+          },
+          "nganh": {
+            "type": "string",
+            "title": "Nganh"
+          },
+          "pham_vi_tu_van": {
+            "type": "string",
+            "title": "Pham Vi Tu Van"
+          },
+          "is_demo_case": {
+            "type": "boolean",
+            "title": "Is Demo Case",
+            "default": true
+          },
+          "demo_label": {
+            "type": "string",
+            "title": "Demo Label",
+            "default": ""
+          },
+          "need_with_buffer_26w_vnd": {
+            "type": "integer",
+            "title": "Need With Buffer 26W Vnd"
+          },
+          "days_until_need_date": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Until Need Date"
+          },
+          "recommendation_type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RecommendationTypeEnum"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "review_status": {
+            "$ref": "#/components/schemas/ReviewStatusEnum"
+          },
+          "advice_visible": {
+            "type": "boolean",
+            "title": "Advice Visible"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "display_name",
+          "loai_hinh",
+          "nganh",
+          "pham_vi_tu_van",
+          "need_with_buffer_26w_vnd",
+          "review_status",
+          "advice_visible"
+        ],
+        "title": "CaseListItem"
+      },
+      "CaseListResponse": {
+        "properties": {
+          "total": {
+            "type": "integer",
+            "title": "Total"
+          },
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/CaseListItem"
+            },
+            "type": "array",
+            "title": "Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "total",
+          "cases"
+        ],
+        "title": "CaseListResponse"
+      },
+      "ChatRequest": {
+        "properties": {
+          "role": {
+            "$ref": "#/components/schemas/RoleEnum",
+            "default": "rm"
+          },
+          "persona": {
+            "$ref": "#/components/schemas/PersonaEnum",
+            "default": "credit_reviewer"
+          },
+          "message": {
+            "type": "string",
+            "maxLength": 4000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/ChatTurn"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "History"
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ChatRequest"
+      },
+      "ChatResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/LegalCitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "guardrails": {
+            "$ref": "#/components/schemas/GuardrailReport"
+          },
+          "used_tools": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used Tools"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "reply",
+          "guardrails"
+        ],
+        "title": "ChatResponse"
+      },
+      "ChatTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "ChatTurn"
+      },
+      "ChecklistItem": {
+        "properties": {
+          "item_code": {
+            "type": "string",
+            "title": "Item Code"
+          },
+          "title_vi": {
+            "type": "string",
+            "title": "Title Vi"
+          },
+          "source_product_id": {
+            "type": "string",
+            "title": "Source Product Id"
+          },
+          "mandatory": {
+            "type": "boolean",
+            "title": "Mandatory",
+            "default": true
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "available",
+              "missing",
+              "conditional"
+            ],
+            "title": "Status",
+            "default": "missing"
+          }
+        },
+        "type": "object",
+        "required": [
+          "item_code",
+          "title_vi",
+          "source_product_id"
+        ],
+        "title": "ChecklistItem"
+      },
+      "ConsentState": {
+        "properties": {
+          "customer_data": {
+            "type": "boolean",
+            "title": "Customer Data",
+            "default": false
+          },
+          "cic_app_c1": {
+            "type": "boolean",
+            "title": "Cic App C1",
+            "default": false
+          },
+          "cic_legal_c2": {
+            "type": "boolean",
+            "title": "Cic Legal C2",
+            "default": false
+          },
+          "customer_data_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Data Updated At"
+          },
+          "cic_app_c1_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cic App C1 Updated At"
+          },
+          "cic_legal_c2_updated_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cic Legal C2 Updated At"
+          },
+          "right_to_withdraw_active": {
+            "type": "boolean",
+            "title": "Right To Withdraw Active",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "ConsentState"
+      },
+      "ConsentTypeEnum": {
+        "type": "string",
+        "enum": [
+          "customer_data",
+          "cic_app_c1",
+          "cic_legal_c2"
+        ],
+        "title": "ConsentTypeEnum"
+      },
+      "ConsentUpdateRequest": {
+        "properties": {
+          "consent_type": {
+            "$ref": "#/components/schemas/ConsentTypeEnum"
+          },
+          "granted": {
+            "type": "boolean",
+            "title": "Granted"
+          },
+          "actor_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Actor Id",
+            "examples": [
+              "sme_owner_01"
+            ]
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "consent_type",
+          "granted",
+          "actor_id"
+        ],
+        "title": "ConsentUpdateRequest"
+      },
+      "DecisionPackage": {
+        "properties": {
+          "recommendation_type": {
+            "$ref": "#/components/schemas/RecommendationTypeEnum"
+          },
+          "headline_vi": {
+            "type": "string",
+            "title": "Headline Vi"
+          },
+          "rationale_vi": {
+            "type": "string",
+            "title": "Rationale Vi"
+          },
+          "primary_product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondary_product": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blended_plan": {
+            "$ref": "#/components/schemas/BlendedFacilityPlan"
+          },
+          "vpbank_alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductOption"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "eligible_products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOption"
+            },
+            "type": "array",
+            "title": "Eligible Products"
+          },
+          "rejected_products": {
+            "items": {
+              "$ref": "#/components/schemas/ProductOption"
+            },
+            "type": "array",
+            "title": "Rejected Products"
+          },
+          "repayment_source": {
+            "type": "string",
+            "title": "Repayment Source"
+          },
+          "merged_document_checklist": {
+            "items": {
+              "$ref": "#/components/schemas/ChecklistItem"
+            },
+            "type": "array",
+            "title": "Merged Document Checklist"
+          },
+          "use_of_funds_draft": {
+            "type": "string",
+            "title": "Use Of Funds Draft"
+          },
+          "r19b_flag": {
+            "type": "boolean",
+            "title": "R19B Flag",
+            "default": false
+          },
+          "r19b_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "R19B Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recommendation_type",
+          "headline_vi",
+          "rationale_vi",
+          "blended_plan",
+          "repayment_source",
+          "use_of_funds_draft"
+        ],
+        "title": "DecisionPackage"
+      },
+      "GapMetrics": {
+        "properties": {
+          "safety_buffer_vnd": {
+            "type": "integer",
+            "title": "Safety Buffer Vnd"
+          },
+          "min_26w_bal_vnd": {
+            "type": "integer",
+            "title": "Min 26W Bal Vnd"
+          },
+          "min_26w_week": {
+            "type": "integer",
+            "title": "Min 26W Week"
+          },
+          "first_neg_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Neg Week"
+          },
+          "first_below_buffer_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Below Buffer Week"
+          },
+          "first_restoration_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Restoration Week"
+          },
+          "recurrence_flag": {
+            "type": "boolean",
+            "title": "Recurrence Flag",
+            "default": false
+          },
+          "factual_deficit_26w_vnd": {
+            "type": "integer",
+            "title": "Factual Deficit 26W Vnd"
+          },
+          "need_with_buffer_26w_vnd": {
+            "type": "integer",
+            "title": "Need With Buffer 26W Vnd"
+          },
+          "recovery_week": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recovery Week"
+          },
+          "persistent_gap_flag": {
+            "type": "boolean",
+            "title": "Persistent Gap Flag",
+            "default": false
+          },
+          "need_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Need Date"
+          },
+          "days_until_need_date": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Until Need Date"
+          }
+        },
+        "type": "object",
+        "required": [
+          "safety_buffer_vnd",
+          "min_26w_bal_vnd",
+          "min_26w_week",
+          "factual_deficit_26w_vnd",
+          "need_with_buffer_26w_vnd"
+        ],
+        "title": "GapMetrics"
+      },
+      "GovernanceState": {
+        "properties": {
+          "advice_visible": {
+            "type": "boolean",
+            "title": "Advice Visible"
+          },
+          "review_status": {
+            "$ref": "#/components/schemas/ReviewStatusEnum"
+          },
+          "revision": {
+            "type": "integer",
+            "title": "Revision",
+            "default": 1
+          },
+          "authority_generation": {
+            "type": "integer",
+            "title": "Authority Generation",
+            "default": 1
+          },
+          "input_fingerprint_sha256": {
+            "type": "string",
+            "title": "Input Fingerprint Sha256"
+          },
+          "frozen_fingerprint_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frozen Fingerprint Sha256"
+          },
+          "pinned_scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Scenario Id"
+          },
+          "fingerprint_matches": {
+            "type": "boolean",
+            "title": "Fingerprint Matches",
+            "default": true
+          },
+          "sla_deadline_ok": {
+            "type": "boolean",
+            "title": "Sla Deadline Ok",
+            "default": true
+          },
+          "disbursement_days": {
+            "type": "integer",
+            "title": "Disbursement Days",
+            "default": 3
+          },
+          "days_until_need_date": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days Until Need Date"
+          },
+          "maker_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maker Id"
+          },
+          "checker_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Checker Id"
+          },
+          "consent": {
+            "$ref": "#/components/schemas/ConsentState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "advice_visible",
+          "review_status",
+          "input_fingerprint_sha256",
+          "consent"
+        ],
+        "title": "GovernanceState",
+        "description": "Layer C (B1-B5): Consent, Maker-Checker, Re-Masking, and Locking."
+      },
+      "GuardrailReport": {
+        "properties": {
+          "pii_masked": {
+            "type": "boolean",
+            "title": "Pii Masked",
+            "default": true
+          },
+          "pii_redactions": {
+            "type": "integer",
+            "title": "Pii Redactions",
+            "default": 0
+          },
+          "injection_blocked": {
+            "type": "boolean",
+            "title": "Injection Blocked",
+            "default": false
+          },
+          "multi_turn_scanned": {
+            "type": "boolean",
+            "title": "Multi Turn Scanned",
+            "default": true
+          },
+          "hypothetical_quarantined": {
+            "type": "boolean",
+            "title": "Hypothetical Quarantined",
+            "default": true
+          },
+          "numbers_verified": {
+            "type": "boolean",
+            "title": "Numbers Verified",
+            "default": true
+          },
+          "critic_remediated": {
+            "type": "boolean",
+            "title": "Critic Remediated",
+            "default": false
+          },
+          "pre_approval_firewall_applied": {
+            "type": "boolean",
+            "title": "Pre Approval Firewall Applied",
+            "default": false
+          },
+          "cross_tenant_blocked": {
+            "type": "boolean",
+            "title": "Cross Tenant Blocked",
+            "default": false
+          },
+          "missing_data_disclosed": {
+            "type": "boolean",
+            "title": "Missing Data Disclosed",
+            "default": false
+          },
+          "unanswered_logged": {
+            "type": "boolean",
+            "title": "Unanswered Logged",
+            "default": false
+          },
+          "provider_used": {
+            "type": "string",
+            "enum": [
+              "contract_mock",
+              "gemini",
+              "openai",
+              "deterministic_fallback"
+            ],
+            "title": "Provider Used",
+            "default": "contract_mock"
+          }
+        },
+        "type": "object",
+        "title": "GuardrailReport"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HealthResponse": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "default": "ok"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version",
+            "default": "0.1.0-contract"
+          },
+          "contract_mode": {
+            "type": "string",
+            "enum": [
+              "contract_mock",
+              "hybrid_live"
+            ],
+            "title": "Contract Mode",
+            "default": "contract_mock"
+          },
+          "sqlite_available": {
+            "type": "boolean",
+            "title": "Sqlite Available"
+          },
+          "demo_cases": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Demo Cases"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sqlite_available",
+          "demo_cases"
+        ],
+        "title": "HealthResponse"
+      },
+      "LegalCitation": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "article": {
+            "type": "string",
+            "title": "Article"
+          },
+          "effective_date": {
+            "type": "string",
+            "title": "Effective Date"
+          },
+          "excerpt": {
+            "type": "string",
+            "title": "Excerpt"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "title",
+          "article",
+          "effective_date",
+          "excerpt"
+        ],
+        "title": "LegalCitation"
+      },
+      "MLSignals": {
+        "properties": {
+          "model_status": {
+            "type": "string",
+            "enum": [
+              "cold_start_baseline",
+              "contract_mock",
+              "trained_local_joblib",
+              "not_deployed"
+            ],
+            "title": "Model Status",
+            "default": "cold_start_baseline"
+          },
+          "lifecycle_mode": {
+            "type": "string",
+            "enum": [
+              "cold_start",
+              "adaptive_ml"
+            ],
+            "title": "Lifecycle Mode",
+            "default": "cold_start"
+          },
+          "gate_reason_vi": {
+            "type": "string",
+            "title": "Gate Reason Vi",
+            "default": ""
+          },
+          "seasonal_overlay": {
+            "$ref": "#/components/schemas/SeasonalOverlaySignal"
+          },
+          "alt_credit_risk": {
+            "$ref": "#/components/schemas/AltCreditRiskSignal"
+          },
+          "anomaly_detector": {
+            "$ref": "#/components/schemas/AnomalySignal"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seasonal_overlay",
+          "alt_credit_risk",
+          "anomaly_detector"
+        ],
+        "title": "MLSignals",
+        "description": "Layer B (D-13): Unified Cold-Start -> Adaptive ML Lifecycle (§9.3C compliant)."
+      },
+      "PersonaEnum": {
+        "type": "string",
+        "enum": [
+          "hkd_owner",
+          "credit_reviewer"
+        ],
+        "title": "PersonaEnum"
+      },
+      "ProductOption": {
+        "properties": {
+          "product_id": {
+            "type": "string",
+            "title": "Product Id"
+          },
+          "provider": {
+            "type": "string",
+            "title": "Provider"
+          },
+          "product_name": {
+            "type": "string",
+            "title": "Product Name"
+          },
+          "eligible": {
+            "type": "boolean",
+            "title": "Eligible"
+          },
+          "recommended_limit_vnd": {
+            "type": "integer",
+            "title": "Recommended Limit Vnd"
+          },
+          "interest_rate_pct": {
+            "type": "number",
+            "title": "Interest Rate Pct"
+          },
+          "break_even_rate_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Break Even Rate Pct"
+          },
+          "disbursement_days": {
+            "type": "integer",
+            "title": "Disbursement Days"
+          },
+          "coverage_pct": {
+            "type": "number",
+            "title": "Coverage Pct"
+          },
+          "rejection_reasons": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Rejection Reasons"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "product_id",
+          "provider",
+          "product_name",
+          "eligible",
+          "recommended_limit_vnd",
+          "interest_rate_pct",
+          "disbursement_days",
+          "coverage_pct"
+        ],
+        "title": "ProductOption"
+      },
+      "RecommendationTypeEnum": {
+        "type": "string",
+        "enum": [
+          "NO_NEED",
+          "NON_CREDIT",
+          "FINANCE",
+          "USE_EXISTING_LIMIT",
+          "PARTIAL_PLUS_OWNER",
+          "NOT_ELIGIBLE",
+          "DO_NOT_BORROW_STRUCTURAL"
+        ],
+        "title": "RecommendationTypeEnum"
+      },
+      "ReportResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleEnum"
+          },
+          "generated_at": {
+            "type": "string",
+            "title": "Generated At"
+          },
+          "review_status": {
+            "$ref": "#/components/schemas/ReviewStatusEnum"
+          },
+          "pinned_scenario_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned Scenario Id"
+          },
+          "input_fingerprint_sha256": {
+            "type": "string",
+            "title": "Input Fingerprint Sha256"
+          },
+          "case_summary": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Case Summary"
+          },
+          "gap_metrics": {
+            "$ref": "#/components/schemas/GapMetrics"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionPackage"
+          },
+          "ml_signals": {
+            "$ref": "#/components/schemas/MLSignals"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/LegalCitation"
+            },
+            "type": "array",
+            "title": "Citations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "role",
+          "generated_at",
+          "review_status",
+          "input_fingerprint_sha256",
+          "case_summary",
+          "gap_metrics",
+          "decision",
+          "ml_signals",
+          "citations"
+        ],
+        "title": "ReportResponse"
+      },
+      "ReviewDecisionRequest": {
+        "properties": {
+          "checker_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Checker Id",
+            "examples": [
+              "checker_binh_02"
+            ]
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "APPROVE",
+              "REJECT",
+              "REQUEST_CHANGES"
+            ],
+            "title": "Action"
+          },
+          "comment": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Comment",
+            "default": ""
+          },
+          "override_sla_confirmed": {
+            "type": "boolean",
+            "title": "Override Sla Confirmed",
+            "default": false
+          },
+          "r19b_a01_verified": {
+            "type": "boolean",
+            "title": "R19B A01 Verified",
+            "default": false
+          },
+          "review_date": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review Date"
+          },
+          "expected_fingerprint_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Fingerprint Sha256"
+          },
+          "expected_authority_generation": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Authority Generation"
+          }
+        },
+        "type": "object",
+        "required": [
+          "checker_id",
+          "action"
+        ],
+        "title": "ReviewDecisionRequest"
+      },
+      "ReviewStateResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "governance": {
+            "$ref": "#/components/schemas/GovernanceState"
+          },
+          "message_vi": {
+            "type": "string",
+            "title": "Message Vi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "governance",
+          "message_vi"
+        ],
+        "title": "ReviewStateResponse"
+      },
+      "ReviewStatusEnum": {
+        "type": "string",
+        "enum": [
+          "DRAFT",
+          "PENDING_REVIEW",
+          "APPROVED",
+          "REJECTED",
+          "CHANGES_REQUESTED",
+          "CONSENT_WITHDRAWN"
+        ],
+        "title": "ReviewStatusEnum"
+      },
+      "RoleEnum": {
+        "type": "string",
+        "enum": [
+          "rm",
+          "sme",
+          "credit_checker"
+        ],
+        "title": "RoleEnum"
+      },
+      "SeasonalOverlaySignal": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "not_deployed",
+              "cold_start",
+              "adaptive"
+            ],
+            "title": "Status",
+            "default": "cold_start"
+          },
+          "hidden_gap_detected": {
+            "type": "boolean",
+            "title": "Hidden Gap Detected"
+          },
+          "hidden_gap_weeks": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Hidden Gap Weeks"
+          },
+          "peak_to_trough_drop_pct": {
+            "type": "number",
+            "title": "Peak To Trough Drop Pct"
+          },
+          "recommended_what_if_shock_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommended What If Shock Pct"
+          },
+          "industry_sample_size": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Industry Sample Size"
+          },
+          "summary_vi": {
+            "type": "string",
+            "title": "Summary Vi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "hidden_gap_detected",
+          "peak_to_trough_drop_pct",
+          "summary_vi"
+        ],
+        "title": "SeasonalOverlaySignal"
+      },
+      "ShapFactor": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "label_vi": {
+            "type": "string",
+            "title": "Label Vi"
+          },
+          "impact": {
+            "type": "number",
+            "title": "Impact"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "increases_risk",
+              "reduces_risk"
+            ],
+            "title": "Direction"
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "label_vi",
+          "impact",
+          "direction"
+        ],
+        "title": "ShapFactor"
+      },
+      "SubmitReviewRequest": {
+        "properties": {
+          "maker_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Maker Id",
+            "examples": [
+              "rm_an_01"
+            ]
+          },
+          "scenario_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scenario Id"
+          },
+          "narrative": {
+            "type": "string",
+            "maxLength": 8000,
+            "minLength": 1,
+            "title": "Narrative"
+          },
+          "prompt_hash": {
+            "type": "string",
+            "maxLength": 128,
+            "title": "Prompt Hash",
+            "default": "contract-prompt-v1"
+          },
+          "rm_notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Rm Notes",
+            "default": ""
+          },
+          "r19b_a01_verified": {
+            "type": "boolean",
+            "title": "R19B A01 Verified",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "maker_id",
+          "narrative"
+        ],
+        "title": "SubmitReviewRequest"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "WeeklyCashflowPoint": {
+        "properties": {
+          "tuan": {
+            "type": "integer",
+            "maximum": 26.0,
+            "minimum": 1.0,
+            "title": "Tuan"
+          },
+          "thu_ky_vong_vnd": {
+            "type": "integer",
+            "title": "Thu Ky Vong Vnd"
+          },
+          "chi_ky_vong_vnd": {
+            "type": "integer",
+            "title": "Chi Ky Vong Vnd"
+          },
+          "so_du_cuoi_vnd": {
+            "type": "integer",
+            "title": "So Du Cuoi Vnd"
+          },
+          "safety_buffer_vnd": {
+            "type": "integer",
+            "title": "Safety Buffer Vnd"
+          },
+          "ml_seasonal_overlay_vnd": {
+            "type": "integer",
+            "title": "Ml Seasonal Overlay Vnd"
+          },
+          "cfar_p50_vnd": {
+            "type": "integer",
+            "title": "Cfar P50 Vnd"
+          },
+          "cfar_p90_vnd": {
+            "type": "integer",
+            "title": "Cfar P90 Vnd"
+          },
+          "cfar_p95_vnd": {
+            "type": "integer",
+            "title": "Cfar P95 Vnd"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tuan",
+          "thu_ky_vong_vnd",
+          "chi_ky_vong_vnd",
+          "so_du_cuoi_vnd",
+          "safety_buffer_vnd",
+          "ml_seasonal_overlay_vnd",
+          "cfar_p50_vnd",
+          "cfar_p90_vnd",
+          "cfar_p95_vnd"
+        ],
+        "title": "WeeklyCashflowPoint"
+      },
+      "WhatIfRequest": {
+        "properties": {
+          "ar_delay_weeks": {
+            "type": "integer",
+            "maximum": 12.0,
+            "minimum": 0.0,
+            "title": "Ar Delay Weeks",
+            "default": 0
+          },
+          "revenue_shock_pct": {
+            "type": "number",
+            "maximum": 50.0,
+            "minimum": -50.0,
+            "title": "Revenue Shock Pct",
+            "default": 0.0
+          },
+          "supplier_extension_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 0.0,
+            "title": "Supplier Extension Days",
+            "default": 0
+          },
+          "owner_equity_vnd": {
+            "type": "integer",
+            "maximum": 500000000000.0,
+            "minimum": 0.0,
+            "title": "Owner Equity Vnd",
+            "default": 0
+          },
+          "invoice_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invoice Id"
+          },
+          "bill_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bill Id"
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "WhatIfRequest"
+      },
+      "WhatIfResponse": {
+        "properties": {
+          "sme_id": {
+            "type": "string",
+            "title": "Sme Id"
+          },
+          "scenario_id": {
+            "type": "string",
+            "title": "Scenario Id"
+          },
+          "scenario_fingerprint_sha256": {
+            "type": "string",
+            "title": "Scenario Fingerprint Sha256"
+          },
+          "adjustments": {
+            "$ref": "#/components/schemas/WhatIfRequest"
+          },
+          "base_need_vnd": {
+            "type": "integer",
+            "title": "Base Need Vnd"
+          },
+          "adjusted_need_vnd": {
+            "type": "integer",
+            "title": "Adjusted Need Vnd"
+          },
+          "adjusted_need_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adjusted Need Date"
+          },
+          "beyond_w26_inflows_vnd": {
+            "type": "integer",
+            "title": "Beyond W26 Inflows Vnd",
+            "default": 0
+          },
+          "beyond_w26_liabilities": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Beyond W26 Liabilities"
+          },
+          "selector_warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Selector Warnings"
+          },
+          "base_recommendation": {
+            "$ref": "#/components/schemas/RecommendationTypeEnum"
+          },
+          "adjusted_recommendation": {
+            "$ref": "#/components/schemas/RecommendationTypeEnum"
+          },
+          "cashflow_26w": {
+            "items": {
+              "$ref": "#/components/schemas/WeeklyCashflowPoint"
+            },
+            "type": "array",
+            "title": "Cashflow 26W"
+          },
+          "summary_vi": {
+            "type": "string",
+            "title": "Summary Vi"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sme_id",
+          "scenario_id",
+          "scenario_fingerprint_sha256",
+          "adjustments",
+          "base_need_vnd",
+          "adjusted_need_vnd",
+          "base_recommendation",
+          "adjusted_recommendation",
+          "cashflow_26w",
+          "summary_vi"
+        ],
+        "title": "WhatIfResponse"
+      }
+    }
+  }
+}

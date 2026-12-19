@@ -1,0 +1,81 @@
+sequenceDiagram
+    autonumber
+    participant UI as RM/SME (UI)
+    participant API as FastAPI (backend/main.py)
+    participant CORE as Core Engine (src/core)
+    participant ML as ML Cold-Start (src/ml)
+    participant AGENT as Orchestrator + 8 Tools
+    participant GW as LLMGateway (Gemini→OpenAI→Det.)
+    participant RAG as Legal RAG
+    participant STORE as Store + Audit SHA-256
+    participant CHK as Credit Checker
+
+    rect rgb(238, 246, 242)
+    Note over UI,CHK: 1. Analyze
+    UI->>API: GET /api/v1/cases/{sme_id}/analyze?role=&scenario_id=
+    Note over API: _enforce_sme_actor_isolation (O-12 simulated header; 403 on mismatch/blank)
+    API->>CORE: evaluate_case_core() (B(k), Appendix A, R-18 MILP, CFaR, R-19/R-19b)
+    CORE-->>API: cf, wc, decision
+    API->>ML: compute_ml_signals() (P0 read-only)
+    ML-->>API: seasonal_overlay, health_score, anomaly_detector
+    API->>STORE: build_governance() (SHA-256 fingerprint, SLA AC-08-03, consent)
+    STORE-->>API: GovernanceState
+    alt role=sme & !advice_visible
+        API-->>UI: Pre-approval firewall (decision=None, hide benefit & CIC)
+    else RM or approved SME
+        API-->>UI: AnalyzeResponse (SME hides RAROC break-even)
+    end
+    end
+
+    rect rgb(251, 248, 239)
+    Note over UI,CHK: 2. What-If / Call-Note
+    alt POST /what-if
+        UI->>API: POST /api/v1/cases/{sme_id}/what-if
+    else POST /call-note
+        UI->>API: POST /api/v1/cases/{sme_id}/call-note
+        Note over API: Pre-approval SME 403 → mask_pii_first()
+        API->>AGENT: parse_call_note_assisted(masked_note)
+        AGENT-->>API: extracted_adjustments
+    end
+    API->>CORE: simulate_what_if_cashflow() + evaluate_decision()
+    CORE-->>API: adjusted_need, beyond_w26, adjusted_rec
+    API->>STORE: Save scenario SCN-... + audit WHAT_IF_SIMULATED / CALL_NOTE_PARSED
+    API-->>UI: WhatIfResponse / CallNoteParseResponse
+    end
+
+    rect rgb(242, 246, 251)
+    Note over UI,CHK: 3. Chat (AI Advisory + Legal/Compliance Critic)
+    UI->>API: POST /api/v1/cases/{sme_id}/chat
+    Note over API: mask_pii_first → scan_multi_turn_injection → scan_cross_sme_leakage → missing_data_gate
+    API->>AGENT: AgentOrchestrator.run_chat()
+    Note over AGENT: select_and_run_tools() (8 read-only tools)
+    AGENT->>RAG: query_legal_rag(as_of_date)
+    RAG-->>AGENT: citations (2026.12.20-v2-audited)
+    alt pre_approval_sme or !_should_call_llm()
+        Note over AGENT: Deterministic allowlisted reply only (no external LLM)
+    else RM or approved SME with LLM key & auto mode
+        Note over AGENT,GW: Production requires customer consent & PDPL Art. 20/21 A05 filing
+        AGENT->>GW: LLMGateway.generate(store=False)
+        GW-->>AGENT: reply + trace_id
+    end
+    Note over AGENT: _critic_verify() (approval, cross-SME, fraud, RAROC, verify_numbers)
+    AGENT-->>API: AgentChatResult (fail-closed fallback if violated)
+    API->>STORE: append_audit(AI_CHAT_ANSWERED, prompt_version, prompt_sha256)
+    API-->>UI: ChatResponse + GuardrailReport
+    end
+
+    rect rgb(253, 243, 244)
+    Note over UI,CHK: 4. Maker-Checker & Report
+    UI->>API: POST /api/v1/cases/{sme_id}/review/submit
+    Note over API: C1 consent (409), approval check (422), R-19b gate (409), verify_numbers (422)
+    API->>STORE: Freeze frozen_fingerprint_sha256, PENDING_REVIEW, REVIEW_SUBMITTED
+    API-->>UI: ReviewStateResponse (advice_visible=False)
+    CHK->>API: POST /api/v1/cases/{sme_id}/review/decide
+    Note over API: Maker≠Checker (403), backdate/AC-08-01b/FP/SLA AC-08-03/R-19b (409)
+    API->>STORE: APPROVE → advice_visible=True + audit REVIEW_APPROVE
+    API-->>CHK: ReviewStateResponse
+    UI->>API: GET /api/v1/cases/{sme_id}/report?role=sme
+    API->>RAG: select_case_citations()
+    RAG-->>API: case-specific citations
+    API-->>UI: ReportResponse (mask_sme_decision applied)
+    end

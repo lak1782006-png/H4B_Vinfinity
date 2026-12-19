@@ -54,7 +54,11 @@ from backend.state import (
     utc_now_iso,
 )
 from src.agent.legal_rag import get_known_doc_ids, query_legal_rag, select_case_citations
-from src.agent.orchestrator import AgentOrchestrator
+from src.agent.orchestrator import (
+    PROMPT_TEMPLATE_SHA256,
+    PROMPT_VERSION,
+    AgentOrchestrator,
+)
 from src.core.cashflow import compute_working_capital_metrics, simulate_what_if_cashflow
 from src.core.data_loader import (
     DEMO_ORDER,
@@ -76,10 +80,11 @@ orchestrator = AgentOrchestrator()
 
 app = FastAPI(
     title="CashCompass API — Team VINfinity (Hack4Biz 2026 Round 2)",
-    version="0.1.0-contract",
+    version="0.3.0-agent-ml-live",
     description=(
         "API Contract (D-11) covering Layer A (BRD Deterministic Core), "
-        "Layer B (D-10 Local ML + Versioned Legal RAG), and Layer C (Red-Team B2-B5 Governance)."
+        "Layer B (D-13 Cold-Start ML + Versioned Legal RAG + AI Orchestrator), "
+        "and Layer C (Red-Team B1–B5 Governance)."
     ),
 )
 
@@ -563,6 +568,11 @@ def parse_call_note(
 ) -> CallNoteParseResponse:
     _require_case(sme_id)
     _enforce_sme_actor_isolation(sme_id, role, x_actor_sme_id)
+    if role == RoleEnum.SME and not store.build_governance(sme_id).advice_visible:
+        raise HTTPException(
+            status_code=403,
+            detail="Khách hàng SME chưa được sử dụng phân tích Call-Note trước khi phê duyệt.",
+        )
     masked_note, redactions = mask_pii_first(payload.raw_note)
 
     warnings: list[str] = []
@@ -739,6 +749,8 @@ def chat_with_agent(
             "used_tools": agent_res.used_tools,
             "provider_used": agent_res.provider_used,
             "trace_id": agent_res.trace_id,
+            "prompt_version": PROMPT_VERSION,
+            "prompt_sha256": PROMPT_TEMPLATE_SHA256,
         },
     )
 

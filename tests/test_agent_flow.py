@@ -417,3 +417,45 @@ def test_dual_persona_and_call_note_extended_extraction() -> None:
     bdata = cn_bill.json()
     assert bdata["extracted_adjustments"]["bill_id"] == "AP-SME1338-0037"
     assert bdata["extracted_adjustments"]["supplier_extension_days"] == 15
+
+
+def test_prompt_template_version_and_sha256_integrity() -> None:
+    import hashlib
+    import json
+    import re
+
+    from src.agent.orchestrator import (
+        ADVISORY_SYSTEM_BASE,
+        ADVISORY_USER_TEMPLATE,
+        CALL_NOTE_EXTRACTION_PROMPT,
+        CALL_NOTE_JSON_SCHEMA,
+        FIREWALL_NOTES,
+        LLM_PARAMS,
+        PERSONA_GUIDES,
+        PROMPT_TEMPLATE_SHA256,
+        PROMPT_VERSION,
+        SIMULATION_SECTION_TEMPLATE,
+        compute_prompt_template_sha256,
+    )
+
+    assert PROMPT_VERSION == "cashcompass-prompt-v1.0"
+    assert re.fullmatch(r"[0-9a-f]{64}", PROMPT_TEMPLATE_SHA256)
+    expected = hashlib.sha256(
+        json.dumps(
+            {
+                "prompt_version": PROMPT_VERSION,
+                "advisory_system_base": ADVISORY_SYSTEM_BASE,
+                "persona_guides": {k.value: v for k, v in PERSONA_GUIDES.items()},
+                "firewall_notes": FIREWALL_NOTES,
+                "simulation_section_template": SIMULATION_SECTION_TEMPLATE,
+                "advisory_user_template": ADVISORY_USER_TEMPLATE,
+                "call_note_extraction_prompt": CALL_NOTE_EXTRACTION_PROMPT,
+                "call_note_json_schema": CALL_NOTE_JSON_SCHEMA,
+                "llm_params": LLM_PARAMS,
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+        ).encode("utf-8")
+    ).hexdigest()
+    assert PROMPT_TEMPLATE_SHA256 == expected
+    assert compute_prompt_template_sha256() == expected
