@@ -6,8 +6,8 @@ test("Offline draft edits are scoped, preview is read-only and reset is local", 
   page.on("request", (r) => {
     if (["xhr", "fetch"].includes(r.resourceType())) calls.push(r.url());
   });
-  await page.goto("/#/demo");
-  await page.getByRole("link", { name: "Hồ sơ mẫu" }).click();
+  await page.goto("/#/demo/SME1091/result");
+  await page.getByRole("link", { name: "Mở hồ sơ chuyên viên mô phỏng" }).click();
   const note = page.locator("textarea");
   await note.fill("Kiểm tra lịch thu");
   await page.getByRole("checkbox").nth(1).check();
@@ -21,6 +21,7 @@ test("Offline draft edits are scoped, preview is read-only and reset is local", 
   await note.fill("Rà soát chi phí");
   await page.getByRole("link", { name: "SME1091" }).click();
   await expect(note).toHaveValue("Kiểm tra lịch thu");
+  page.once("dialog", d => d.accept());
   await page.getByRole("button", { name: "Đặt lại hồ sơ" }).click();
   await expect(note).toHaveValue("");
   await expect(page.locator("progress")).toHaveJSProperty("value", 1);

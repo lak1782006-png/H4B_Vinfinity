@@ -1,0 +1,203 @@
+/* Single-column owner experience, whether opened directly or in the demo phone. */
+.owner.cc-mobile {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  width: min(100%, 490px);
+  margin-inline: auto;
+  min-height: calc(100svh - 78px);
+  font-size: 14px;
+  color: var(--ink);
+  text-align: start;
+  overflow-wrap: anywhere;
+  container-type: inline-size;
+}
+.owner.cc-embedded {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: 0;
+}
+.cc-mobile .cc-content {
+  flex: 1;
+  padding: 18px 5% 24px;
+  min-width: 0;
+}
+.cc-embedded .cc-content {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.cc-mobile .cc-mobile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+  gap: 8px;
+}
+.cc-mobile .cc-mobile-top :is(h1,h2) {
+  font-size: clamp(19px, 6cqi, 25px);
+  letter-spacing: -.04em;
+  line-height: 1.3;
+  margin: 0;
+}
+.cc-mobile small {
+  display: block;
+  line-height: 1.5;
+  color: var(--muted);
+  font-size: 12px;
+}
+.cc-mobile .cc-mobile-top small {
+  border-radius: 8px;
+  padding: 4px 8px;
+  background: var(--soft);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.cc-mobile .cc-balance {
+  display: grid;
+  border-radius: 20px;
+  background: #063729;
+  color: white;
+  padding: 16px 18px;
+  margin-bottom: 15px;
+  font-size: 14px;
+}
+.cc-mobile .cc-balance strong {
+  font-size: clamp(24px, 8cqi, 34px);
+  letter-spacing: -.04em;
+  line-height: 1.35;
+  margin-block: 4px;
+}
+.cc-balance span:nth-of-type(2) { color: #c0ebd8; font-size: 13px; }
+.cc-balance > div,
+.cc-summary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+}
+.cc-balance > div {
+  font-size: 13px;
+  padding-top: 10px;
+  margin-top: 12px;
+  border-top: 1px solid #ffffff45;
+}
+.cc-summary { margin: 20px 0 10px; }
+.cc-summary > div { padding-block: 10px; border-bottom: 1px solid var(--border); }
+.cc-summary dd { margin: 0; text-align: right; font-weight: 750; }
+.cc-mobile button, .cc-mobile select, .cc-mobile summary, .cc-mobile nav a {
+  min-height: 44px;
+  touch-action: manipulation;
+  scroll-margin-block: 10px 80px;
+}
+.cc-mobile .charthead { flex-wrap: wrap; gap: 4px; }
+.cc-mobile .charthead b { font-size: 14px; display: block; }
+.cc-mobile .switch { padding: 2px; }
+.cc-mobile .switch button { padding: 4px 8px; font-size: 12px; }
+.cc-mobile .plot { height: clamp(115px, 42cqi, 195px); margin: 8px 0; }
+.cc-mobile .plot text { font-size: 20px; }
+.cc-mobile .legend {
+  font-size: 12px;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+.cc-mobile .legend span { gap: 4px; }
+.cc-mobile .legend span:before { width: 12px; }
+.cc-mobile .reading { font-size: 13px; margin-top: 10px; padding: 2px 4px; gap: 4px; }
+.cc-mobile .reading .icon { width: 44px; }
+.cc-mobile .cc-next { margin-top: 12px; width: 100%; justify-content: center; }
+.cc-mobile details { margin-block: 12px; }
+.cc-mobile summary { cursor: pointer; color: var(--accent); font-weight: 700; padding-block: 10px; }
+.cc-mobile .scroll { max-height: 260px; overflow: auto; }
+.cc-mobile table { font-size: 13px; width: 100%; min-width: 0; }
+.cc-mobile td, .cc-mobile th { padding: 7px 4px; text-align: right; }
+.cc-mobile :is(.card, .sim-result) {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  min-width: 0;
+}
+.cc-mobile .owner-input h2, .cc-mobile .card h2 {
+  font-size: 17px;
+  line-height: 1.35;
+  margin: 0;
+  letter-spacing: -.025em;
+}
+.cc-mobile .owner-input label { display: grid; gap: 5px; margin-top: 12px; font-weight: 650; }
+.cc-mobile .owner-input button { font-size: 13px; padding: 5px 10px; color: var(--accent); }
+.cc-mobile .owner-input :is(input,select) {
+  min-height: 44px;
+  width: 100%;
+  min-width: 0;
+  accent-color: var(--accent);
+  margin: 0;
+  font-size: 16px;
+  background-color: var(--surface);
+  color: var(--ink);
+}
+.cc-mobile .cc-impact { margin-block: 12px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--soft); }
+.cc-mobile .sim-metrics { margin-top: 14px; display: grid; grid-template-columns: 1fr; gap: 0; }
+.cc-mobile .sim-metrics > div { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 5px 0; }
+.cc-mobile .sim-metrics strong { font-size: 17px; }
+.cc-mobile .sim-chart { height: 138px; }
+.cc-mobile .sim-key { gap: 8px; }
+.cc-mobile .owner-grid > * + * { margin-top: 20px; border-top: 1px solid var(--border); padding-top: 16px; }
+.cc-mobile .owner-doc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+.cc-mobile .owner-doc span { flex: 1 1 140px; }
+.cc-mobile .owner-doc button { font-size: 13px; padding-inline: 12px; }
+.cc-mobile .report-text { white-space: pre-wrap; }
+.cc-mobile .owner-report > svg { height: 44px; width: 44px; margin: 12px 0; color: var(--accent); }
+.cc-mobile .owner-report .kicker { margin-bottom: 12px; }
+.cc-mobile > nav {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 0;
+  padding: 4px 4px max(6px, env(safe-area-inset-bottom));
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  width: 100%;
+  color: var(--muted);
+}
+.cc-embedded > nav { position: static; padding-bottom: 6px; }
+.cc-mobile > nav :is(a,button) {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+  border-radius: 12px;
+  height: 56px;
+  padding: 2px;
+  font-size: clamp(11px, 3.35cqi, 13px);
+  color: var(--muted);
+}
+.cc-mobile > nav :is(a,button):is([aria-current],[aria-pressed="true"],:hover) {
+  color: var(--accent);
+  background: var(--soft);
+}
+.cc-mobile > nav svg { width: 21px; height: 21px; }
+@media print {
+  body:has(.cc-mobile) :is(header,footer,.cc-mobile-top,.cc-mobile nav,.owner-doc,.warning) { display: none !important; }
+  .cc-mobile, .cc-mobile .cc-content { overflow: visible; height: auto; width: 100%; }
+}
+

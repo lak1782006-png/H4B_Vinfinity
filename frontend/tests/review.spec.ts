@@ -48,6 +48,7 @@ test("Withdrawal removes pending authority, regrant never restores it", async ({
   page,
 }) => {
   await prepare(page, "SME0007");
+  page.once("dialog", d => d.accept());
   await submit(page);
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 880 });

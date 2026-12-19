@@ -1,3 +1,23 @@
+## Bản thử nghiệm ngày 19/12/2026
+
+Mở CashCompass_Demo.html trực tiếp trong Chrome hoặc Edge. Bản HTML chạy bằng dữ liệu giả lập và không yêu cầu máy chủ. Trên điện thoại, dùng trình duyệt có hỗ trợ mở HTML và chạy JavaScript. Trình xem trước tệp có thể chặn mã tương tác.
+
+### Lộ trình trải nghiệm
+
+1. Từ Tổng quan, kéo thanh trượt của điện thoại để đọc số dư từng tuần. Chọn Demo để xem bốn tình huống hoặc Dùng thử để tự đổi giả định.
+2. Mở Khách hàng trả chậm. Chọn Tự đi từng bước. Ở bước 3, so sánh một hóa đơn và mọi khoản thu cùng chậm 14 ngày. Nhu cầu gồm dự phòng lần lượt là 4,035 và 8,001 tỷ đồng khi chưa thêm vốn.
+3. Thử Hóa đơn đến hạn thứ Bảy. Ở bước 3, đổi hạn thanh toán 05/12 sang 20/12. Nhu cầu giảm từ 368 xuống 352 triệu đồng. Đây là giả định cần nhà cung cấp đồng ý.
+4. Kết thúc tình huống để mở giao diện SME độc lập hoặc hồ sơ chuyên viên mô phỏng. Hai nút này nằm ngoài màn hình điện thoại. Chế độ tự động chạy khoảng 72 giây mỗi tình huống và tạm dừng khi chạm vào ứng dụng.
+5. Để kiểm tra phát hành trên SME1091, hoàn tất danh sách, nhập ghi chú mẫu và chọn Kiểm soát. Cấp quyền bằng vai trò chủ doanh nghiệp, đổi sang RM để xác nhận và gửi, sau đó đổi sang người kiểm soát để kiểm tra, duyệt và phát hành. Chỉ sau khi phát hành mới có thể xem nội dung trong mục Tư vấn. Rút quyền sẽ khóa nội dung. SME0009 và SME1338 bị chặn khi chưa xác minh đủ nguồn trả.
+6. Trên cùng tab, có thể đổi phần sau dấu # thành /rm, /review/SME1091 hoặc /owner/SME1091?tab=try. Tải lại giữ lựa chọn mô phỏng trong URL của SME và đặt lại các bản ghi nghiệp vụ trong bộ nhớ.
+
+### Phạm vi kiểm chứng
+
+- Chạy ngoại tuyến trên Chrome, 17 bài kiểm thử Playwright đạt với URL trỏ vào tệp cục bộ. Phạm vi gồm trang giới thiệu, demo, giao diện doanh nghiệp, dự thảo, trợ lý, kiểm soát và mô phỏng công khai. Chế độ tự động dùng đồng hồ kiểm thử tăng tốc.
+- scripts/test-demo.mjs đã chạy riêng cho danh mục RM, dự báo, mô phỏng, phát hành, rút quyền và 24 bước demo. Không phát sinh yêu cầu HTTP hay lỗi JavaScript trong bài kiểm tra này.
+- Tệp HTML đi kèm được biên dịch bằng Babel với React 18 và phông chữ của bản ngoại tuyến trước, biểu tượng Lucide cục bộ. Có thể dựng lại từ nguồn bằng npm ci và npm run demo trong môi trường có npm registry. Chưa kiểm tra tsc, Vite, API thật, thiết bị vật lý hoặc quay video từ commit nộp thi. Các mô tả API phía dưới là tài liệu dự án, không phải kết quả kiểm thử mới.
+- Không sử dụng dữ liệu khách hàng thật. Quyền vai trò được mô phỏng trong một tab, cần xác thực và kiểm tra quyền phía máy chủ trước khi triển khai thực tế. Kiểm soát nội dung tư vấn không phải phê duyệt khoản vay.
+
 # Frontend Workspace — CashCompass (React + Vite + CSS)
 
 > **Quy tắc GitHub (`CONTRIBUTING.md`):** Thành viên Frontend **chỉ tạo/sửa file trong thư mục `frontend/`** và gửi Pull Request (PR) vào nhánh `main` để kiểm tra tự động qua `Frontend Scope Guard`.
@@ -8,7 +28,7 @@
 
 Trong thư mục frontend, chạy `npm ci` rồi `npm run demo`. Mở trực tiếp `dist/CashCompass_Demo.html` bằng trình duyệt. Có thể chép riêng tệp này sang máy khác. Chạy `npx playwright install chromium` nếu chưa có Chromium rồi dùng `node scripts/test-demo.mjs` để kiểm tra bản HTML đã dựng trong chế độ ngắt mạng.
 
-1. Chọn **Danh mục RM** (`#/rm`). Ngày tham chiếu cố định là 03/12/2026. Các chỉ số đầu trang luôn tính trên bốn hồ sơ giả lập. Lọc theo hạn bảy ngày hoặc phạm vi sản phẩm, tìm mã hoặc tên tình huống có dấu và không dấu.
+1. Trong khu vực chuyên viên, chọn **Danh mục RM** (`#/rm`). Ngày tham chiếu cố định là 03/12/2026. Các chỉ số đầu trang luôn tính trên bốn hồ sơ giả lập. Lọc theo hạn bảy ngày hoặc phạm vi sản phẩm, tìm mã hoặc tên tình huống có dấu và không dấu.
 2. Chọn tên hồ sơ để xem dự báo. Dùng **So sánh** hoặc **Mô phỏng**. Với SME1338, thử gia hạn AP-SME1338-0037 thêm 15 ngày. Nếu giá trị hóa đơn vượt dự báo của tuần gốc, ứng dụng hiển thị số tiền có thể dời.
 3. Chọn **Lập tư vấn**, ghi chú và trở về danh mục. Mở lại từ cột tư vấn để tiếp tục. Hồ sơ, chứng từ mẫu, quyền và các lần duyệt nằm trong bộ nhớ của tab hiện tại. Tải lại để bắt đầu phiên mới.
 
@@ -157,3 +177,4 @@ Chọn **Mở demo → Chủ doanh nghiệp** hoặc mở `#/owner/SME1091`. T�
 - **Tư vấn** chỉ hiển thị văn bản của phiên bản hiện hành đã được Checker duyệt rồi bấm **Phát hành** khi quyền còn hiệu lực. Mở **In hoặc lưu PDF** để dùng hộp thoại in của trình duyệt. Rút quyền sẽ khóa báo cáo. Cấp lại không mở phiên bản cũ. Không thể thu hồi bản đã xuất.
 
 Chạy `npm run test:e2e -- tests/owner.spec.ts` không cần FastAPI. Các vai trò và dữ liệu dùng chung bản frontend mẫu, chưa có đăng nhập riêng, API phân quyền hay lưu trữ lâu dài. Tải lại hoặc đóng tab sẽ xóa phiên.
+

@@ -24,11 +24,11 @@ export function useSampleSession() {
 }
 export function Advice({
   id,
-  owner,
+  owner, demoTab, demoDelay, onDelay, reviewing = false,
   session,
 }: {
   id: string;
-  owner: boolean;
+  owner: boolean; demoTab?: string; demoDelay?: number; onDelay?: (delay:number)=>void; reviewing?: boolean;
   session: ReturnType<typeof useSampleSession>;
 }) {
   const { evidence, record, drafts, save, states, setStates } = session;
@@ -45,7 +45,7 @@ export function Advice({
   const state = states[id] ?? { versions: [], consent: false };
   const last = state.versions.at(-1);
   const locked = !!last && !["changes", "withdrawn"].includes(last.status);
-  const checking = view === "review";
+  const checking = reviewing;
   const preview = locked || view === "preview";
   const s = samples[id],
     credit = s.loan > 0;
@@ -89,6 +89,7 @@ export function Advice({
       <Owner
         key={id}
         id={id}
+        demoTab={demoTab} demoDelay={demoDelay} onDelay={onDelay}
         consent={state.consent}
         sent={sent}
         mark={mark}
@@ -138,7 +139,7 @@ export function Advice({
           </a>
           <button
             className="review-toggle"
-            onClick={() => changeView(checking ? "edit" : "review")}
+            onClick={() => {location.hash = (checking ? "#/advice/" : "#/review/") + id;}}
           >
             {checking
               ? t("Về hồ sơ", "Back to case")
@@ -187,7 +188,7 @@ export function Advice({
           save={saveReview}
           toggleConsent={toggleConsent}
           draft={draft}
-          back={() => changeView("edit")}
+          back={() => { location.hash = "#/advice/" + id; }}
         />
       ) : (
         <>
@@ -313,7 +314,7 @@ export function Advice({
                     )}
                   />
                   <div className="row">
-                    <button className="back" onClick={() => edit(initial)}>
+                    <button className="back" onClick={() => { if (window.confirm(t("Xóa ghi chú và đặt lại danh sách kiểm tra của hồ sơ này?", "Clear notes and reset this checklist?"))) edit(initial); }}>
                       <RotateCcw />
                       {t("Đặt lại hồ sơ", "Reset case")}
                     </button>

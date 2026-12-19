@@ -1,65 +1,71 @@
 import { test, expect, type Page } from "@playwright/test";
+
 async function fits(page: Page) {
   for (const width of [320, 390, 768, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth),
-    ).toBe(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
   }
 }
-test("Public chooser stays offline and guided cases use the matching analysis", async ({
-  page,
-}) => {
+
+test("Public picker and all four stories stay offline and separate from staff tools", async ({ page }) => {
   const requests: string[] = [];
-  page.on("request", (r) => {
+  page.on("request", r => {
     if (r.url().includes("/api/v1/")) requests.push(r.url());
   });
-  await page.goto("/");
-  await page.locator('.actions a[href="#/demo"]').click();
-  await expect(page.locator(".tiles a")).toHaveCount(4);
+  await page.goto("/#/demo");
+  await expect(page.locator(".ct-choices a")).toHaveCount(4);
   await fits(page);
+  for (const id of ["SME0009", "SME1091", "SME0007", "SME1338"]) {
+    await page.locator('.ct-choices [href="#/demo/' + id + '/intro"]').click();
+    await page.getByText("Tự đi từng bước", { exact: true }).click();
+    const panel = page.locator(".ct-panel");
+    for (let step = 1; step <= 6; step++) {
+      await expect(panel).toContainText("Bước " + step + "/6");
+      await expect(page).toHaveURL(new RegExp("#/demo/" + id + "/step/" + step + "$"));
+      await expect(page.locator(".ct-device .cc-embedded")).toHaveCount(1);
+      await expect(page.locator('.ct-device a[href^="#/advice"], .ct-device a[href="#/rm"]')).toHaveCount(0);
+      if (step === 6) await expect(page.locator(".ct-device")).toContainText("Chưa có tư vấn");
+      await panel.locator(".ct-fill").click();
+    }
+    await expect(page).toHaveURL(new RegExp("#/demo/" + id + "/result$"));
+    await expect(page.locator('.ct-intro a[href="#/advice/' + id + '"]')).toHaveCount(1);
+    await page.locator('.ct-intro a[href="#/demo"]').click();
+  }
   expect(requests).toEqual([]);
-  await page.locator(".tiles a").first().click();
-  await expect(page.locator(".tour")).toContainText("MB · 10");
-  for (const id of ["SME1091", "SME0007", "SME1338"]) {
-    await page.locator(".tour-actions .button").click();
-    await expect(page.locator(".workspace section h2").first()).toContainText(
-      id,
-    );
-    if (id === "SME0007")
-      await expect(page.locator(".tour")).toContainText("W26 · -3.076.525.000");
-  }
-  await page.locator(".mode-switch button").last().click();
-  await page.locator(".presets button").click();
-  await page.locator("button[type=submit]").click();
-  await expect(page.getByTestId("adjusted")).toHaveText("352 triệu");
-  await page.locator(".lang").click();
+});
+
+test("Single and portfolio delays sync across the phone and story", async ({ page }) => {
+  await page.goto("/#/demo/SME1091/step/3");
+  const options = page.locator(".ct-shock button");
+  const phone = page.locator(".ct-device");
+  await expect(options.first()).toHaveAttribute("aria-pressed", "true");
+  await expect(phone).toContainText("4,035 tỷ");
+  await options.last().click();
+  await expect(phone).toContainText("8,001 tỷ");
+  await phone.locator("select").selectOption("0");
+  await expect(page.locator('.ct-shock [aria-pressed="true"]')).toHaveCount(0);
+  await phone.locator("select").selectOption("2");
+  await expect(options.first()).toHaveAttribute("aria-pressed", "true");
   await fits(page);
-  await page.getByRole("button", { name: "Reset to baseline" }).click();
-  await expect(page.locator(".metric strong").last()).toHaveText("368 m");
-  await page.getByRole("button", { name: "Finish" }).click();
-  await expect(page).toHaveURL(/#\/forecast\/SME1338$/);
+  await page.locator('.ct-panel a[href="#overview"]').click();
+  await expect(page).toHaveURL(/#overview$/);
 });
-test("Exit keeps live result and history without another analysis", async ({
-  page,
-}) => {
-  await page.goto("/#/demo/SME1091");
-  await page.locator(".mode-switch button").last().click();
-  for (const [i, value] of ["4,035 tỷ", "8,001 tỷ"].entries()) {
-    await page.locator(".presets button").nth(i).click();
-    await page.locator("button[type=submit]").click();
-    await expect(page.getByTestId("adjusted")).toHaveText(value);
+
+test("Playback advances, pauses, resumes and finishes without changing consent", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/#/demo/SME1091/intro");
+  await page.getByText("Xem tự động", { exact: true }).click();
+  const panel = page.locator(".ct-panel");
+  await expect(panel).toContainText("Bước 1/6");
+  await panel.getByRole("button", { name: "Tạm dừng" }).click();
+  await page.clock.fastForward(13000);
+  await expect(panel).toContainText("Bước 1/6");
+  await panel.getByRole("button", { name: "Phát" }).click();
+  for (let step = 2; step <= 6; step++) {
+    await page.clock.fastForward(12100);
+    await expect(panel).toContainText("Bước " + step + "/6");
   }
-  await page.getByRole("button", { name: "Thoát hướng dẫn" }).click();
-  await expect(page).toHaveURL(/#\/forecast\/SME1091\/sim$/);
-  await expect(page.locator(".tour")).toHaveCount(0);
-  await expect(page.getByTestId("adjusted")).toHaveText("8,001 tỷ");
-  await expect(page.locator(".saved>button")).toHaveCount(2);
-});
-test("Switching role drops the RM guide", async ({ page }) => {
-  await page.goto("/#/demo/SME0007");
-  await expect(page.locator(".tour")).toContainText("W26");
-  await page.locator(".title select").selectOption("sme");
-  await expect(page.locator(".tour")).toHaveCount(0);
-  await expect(page.locator(".mode-switch")).toHaveCount(0);
+  await expect(page.locator(".ct-device")).toContainText("Chưa có tư vấn");
+  await page.clock.fastForward(12100);
+  await expect(page).toHaveURL(/SME1091\/result$/);
 });

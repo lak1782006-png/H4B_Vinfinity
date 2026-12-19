@@ -6,15 +6,21 @@ test("Owner has cash, offline what-if and mock files without staff data", async 
   page.on("request", (r) => {
     if (["xhr", "fetch"].includes(r.resourceType())) calls.push(r.url());
   });
-  await page.goto("/#/demo");
-  await page.locator('a[href="#/owner"]').click();
-  await expect(page.locator(".owner-hero")).toContainText("4,035 tỷ");
+  await page.goto("/#/owner/SME1091");
+  await expect(page.locator(".cc-summary")).toContainText("4,035 tỷ");
+  await expect(page.locator('.owner a[href^="#/advice"], .owner a[href^="#/rm"]')).toHaveCount(0);
   await expect(page.locator(".tabs,.ledger,.draft-note")).toHaveCount(0);
   await page.locator(".owner article summary").click();
   await expect(page.locator("tbody tr")).toHaveCount(26);
-  const tabs = page.locator(".owner nav button");
+  const tabs = page.locator(".owner nav a");
+  await expect(tabs).toHaveCount(4);
   await tabs.nth(1).click();
+  await page.locator("select").selectOption("2");
+  await expect(page.getByTestId("adjusted")).toHaveText("4,035 tỷ");
+  await expect(page.locator(".cc-impact")).toContainText("tuần 11");
   await page.locator("select").selectOption("5");
+  await expect(page.getByTestId("adjusted")).toHaveText("8,001 tỷ");
+  await page.reload();
   await expect(page.getByTestId("adjusted")).toHaveText("8,001 tỷ");
   await page.locator("input[type=range]").press("ArrowRight");
   await expect(page.getByTestId("adjusted")).toHaveText("7,991 tỷ");
@@ -37,7 +43,7 @@ test("Owner has cash, offline what-if and mock files without staff data", async 
       ).toBe(width);
     }
   }
-  await page.locator(".owner-title a").click();
+  await page.evaluate(() => { location.hash = "#/advice/SME1091"; });
   await expect(page.locator(".evidence")).toContainText("Chờ đối chiếu");
   await expect(page.locator(".task input").nth(1)).not.toBeChecked();
   await page.locator('a[href="#/owner/SME1091"]').click();
@@ -67,22 +73,23 @@ test("Approval alone is insufficient. Release shows exact text and withdrawal lo
   await page.locator(".decisions button").first().click();
   const enter = async () => {
     await page.locator(".review aside a").click();
-    await page.locator(".owner nav button").last().click();
+    await page.locator(".owner nav a").last().click();
   };
   await enter();
   await expect(page.locator(".owner")).not.toContainText("Nội dung riêng");
-  await page.locator(".owner-title a").click();
+  await page.evaluate(() => { location.hash = "#/review/SME1091"; });
   await page.locator(".roles button").nth(1).click();
   await page.getByRole("button", { name: /Phát hành/ }).click();
   await enter();
   await expect(page.locator(".report-text")).toHaveText("Nội dung riêng V1");
   await expect(page.locator(".owner")).not.toContainText("Ghi chú nội bộ");
+  page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Rút đồng ý" }).click();
   await expect(page.locator(".report-text,.owner-report .button")).toHaveCount(
     0,
   );
-  await page.locator(".owner nav button").nth(2).click();
+  await page.locator(".owner nav a").nth(2).click();
   await page.locator(".owner .button").click();
-  await page.locator(".owner nav button").last().click();
+  await page.locator(".owner nav a").last().click();
   await expect(page.locator(".report-text")).toHaveCount(0);
 });

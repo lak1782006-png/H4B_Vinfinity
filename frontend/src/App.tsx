@@ -1,45 +1,53 @@
-import { Portfolio } from "./features/demo/Portfolio";
-import "./styles/workspace.css";
-import { Advice, useSampleSession } from "./features/advice/Advice";
-import { Demo } from "./features/demo/Demo";
-import "./styles/demo.css";
-import { useState, useEffect } from "react";
-import { Header, Disclaimer } from "./components/UI";
-import "./styles/simulation.css";
-import { Journey } from "./features/landing/Journey";
-import { Forecast } from "./features/forecast/Forecast";
+import { useEffect, useState } from "react";
 import { Language } from "./lib/language";
+import "./styles/workspace.css";
+import "./styles/simulation.css";
 import "./styles/landing.css";
+import "./styles/demo.css";
+import { Header, Disclaimer } from "./components/UI";
+import { Portfolio } from "./features/demo/Portfolio";
+import { Advice, useSampleSession } from "./features/advice/Advice";
+import { Forecast } from "./features/forecast/Forecast";
+import { Try } from "./features/simulation/Try";
+import { Overview, PublicHeader } from "./features/landing/Public";
+import { Tour } from "./features/demo/Tour";
+import "./styles/navigation.css";
+
+const cases = "(SME0009|SME1091|SME0007|SME1338)";
+const demoRoute = new RegExp("^#/demo(?:/" + cases + "(?:/(intro|result|step/([1-6])))?)?$");
+const caseRoute = new RegExp("^#/(owner|advice|review|forecast)(?:/" + cases + ")?(/sim|/compare)?$");
 
 export default function App() {
-  const [dark, setDark] = useState(
-    () => localStorage.getItem("cc.theme") === "dark",
-  );
+  const [dark, setDark] = useState(() => localStorage.getItem("cc.theme") === "dark");
   const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
   const [hash, setHash] = useState(location.hash);
-  const advice = /^#\/advice\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
-  const owner = /^#\/owner(?:\/(SME0009|SME1091|SME0007|SME1338))?$/.exec(hash);
+  const path = hash.split("?")[0];
   const session = useSampleSession();
-  const portfolio = hash === "#/rm";
-  const demo = hash === "#/demo";
-  const tour = /^#\/demo\/(SME0009|SME1091|SME0007|SME1338)$/.exec(hash);
-  const match =
-    tour ??
-    /^#\/forecast(?:\/(SME0009|SME1091|SME0007|SME1338))?(\/sim|\/compare)?$/.exec(
-      hash,
-    );
+  const demo = demoRoute.exec(path);
+  const match = caseRoute.exec(path);
+  const id = match?.[2] || "SME1091";
+  const owner = match?.[1] === "owner";
+  const portfolio = path === "#/rm";
+  const staff = portfolio || (!!match && !owner);
+  const trying = path === "#/try" || path === "#try";
+  const stage = demo?.[3] || demo?.[2] || "intro";
+  const label = en ? "Cash flow" : "Dòng tiền";
+  const page = demo ? "Demo" : owner ? label : staff ? "RM" : trying ? (en ? "Try it" : "Dùng thử") : label;
   useEffect(() => {
     const route = () => setHash(location.hash);
     window.addEventListener("hashchange", route);
     return () => window.removeEventListener("hashchange", route);
   }, []);
   useEffect(() => {
-    const el = document.getElementById(
-      hash === "#/try" ? "try" : hash.slice(1),
-    );
-    if (el) el.scrollIntoView();
+    const anchor = document.getElementById(path.slice(1));
+    if (anchor && path !== "#overview") anchor.scrollIntoView();
     else window.scrollTo(0, 0);
-  }, [hash]);
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && !main.contains(document.activeElement)) {
+      main.tabIndex = -1;
+      main.focus({preventScroll:true});
+    }
+  }, [path]);
   useEffect(() => {
     const mode = dark ? "dark" : "light";
     document.documentElement.dataset.theme = mode;
@@ -48,43 +56,24 @@ export default function App() {
   useEffect(() => {
     document.documentElement.lang = en ? "en" : "vi";
     localStorage.setItem("cc.lang", en ? "en" : "vi");
-    document.title = en
-      ? "CashCompass · Cash flow forecast"
-      : "CashCompass · Dự báo dòng tiền";
-  }, [en]);
+    document.title = "CashCompass · " + page;
+  }, [en, page]);
+  const header = { dark, toggle: () => setDark(d => !d), switchLang: () => setEn(e => !e) };
   return (
     <Language.Provider value={en}>
-      <Header
-        workspace={portfolio || !!owner || !!advice || demo || !!match}
-        dark={dark}
-        toggle={() => setDark(!dark)}
-        switchLang={() => setEn(!en)}
-      />
-      {portfolio ? (
-        <Portfolio session={session} />
-      ) : advice || owner ? (
-        <Advice
-          session={session}
-          owner={!!owner}
-          id={advice?.[1] || owner?.[1] || "SME1091"}
-        />
-      ) : demo ? (
-        <Demo />
-      ) : match ? (
-        <Forecast
-          key={hash}
-          guided={!!tour}
-          initialMode={
-            match[2] === "/compare" ? "/compare" : match[2] ? "/sim" : ""
-          }
-          initialId={match[1] || "SME1091"}
-        />
-      ) : (
-        <main>
-          <Journey />
-        </main>
-      )}
-      <Disclaimer />
+      <button className="cc-skip" onClick={() => document.querySelector<HTMLElement>("main")?.focus()}>
+        {en ? "Skip to content" : "Đến nội dung chính"}
+      </button>
+      {staff ? <Header workspace {...header}/> : <PublicHeader {...header}/>}
+      {portfolio ? <Portfolio session={session}/> :
+        match?.[1] === "forecast" ? <Forecast key={path} guided={false} initialId={id}
+          initialMode={match[3] === "/compare" ? "/compare" : match[3] === "/sim" ? "/sim" : ""}/> :
+        match ? <Advice key={path} id={id} session={session} owner={owner} reviewing={match[1] === "review"}/> :
+        demo ? <Tour key={demo[1]} id={demo[1]} stage={stage}
+          phone={(tab:string,delay = 0,onDelay?: (delay:number)=>void) => <Advice key={[demo[1],stage,tab].join("-")}
+            session={session} id={demo[1]} owner demoTab={tab} demoDelay={delay} onDelay={onDelay}/>}/> :
+        trying ? <main className="cc-try"><Try/></main> : <Overview/>}
+      {!demo && !owner && <Disclaimer/>}
     </Language.Provider>
   );
 }

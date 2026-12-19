@@ -144,7 +144,7 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
               "Allow the team to prepare and review advice for this sample case. Withdrawal locks pending or approved content. A new submission is needed after a new grant.",
             )}
           </p>
-          <button className="button" onClick={toggleConsent}>
+          <button className="button" onClick={() => { if (!consent || window.confirm(t("Rút quyền sẽ khóa tư vấn và xóa bản nháp cùng chứng từ mẫu. Tiếp tục?", "Withdrawal locks advice and clears the draft and sample documents. Continue?"))) toggleConsent(); }}>
             {consent
               ? t("Rút đồng ý", "Withdraw consent")
               : t("Đồng ý sử dụng dữ liệu", "Grant consent")}

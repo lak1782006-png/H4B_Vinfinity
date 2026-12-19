@@ -53,7 +53,7 @@ export function Header({
           {workspace ? (
             <>
               <a href="#/demo">{t("Bốn tình huống", "Case tour")}</a>
-              <a href="#try">{t("Tự thử", "Try it")}</a>
+              <a href="#/try">{t("Tự thử", "Try it")}</a>
               <a href="#process">{t("Cách hoạt động", "How it works")}</a>
             </>
           ) : (
@@ -133,7 +133,7 @@ export function Disclaimer() {
           CashCompass
         </a>
         <a href="#stories">{t("Bốn tình huống", "Four cases")}</a>
-        <a href="#/forecast">{t("Dự báo", "Forecast")}</a>
+        <a href="#/try">{t("Dùng thử", "Try it")}</a>
         <button
           className="icon"
           aria-label={t("Về đầu trang", "Back to top")}

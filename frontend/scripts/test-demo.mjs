@@ -15,7 +15,7 @@ try {
   });
   await p.goto(pathToFileURL(resolve("dist/CashCompass_Demo.html")).href);
   const dashboard = async () => {
-    await p.locator('#links a[href="#/rm"]').click();
+    await p.evaluate(() => { location.hash = '#/rm'; });
     await expect(p.locator(".client")).toHaveCount(4);
   };
   await dashboard();
@@ -102,18 +102,33 @@ try {
   await expect(file).toContainText("Đã phát hành");
   await file.click();
   await p.locator('a[href="#/owner/SME1091"]').first().click();
-  await p.locator(".owner nav button").last().click();
+  await p.locator(".owner nav a").last().click();
   await expect(p.locator(".report-text")).toHaveText("Bản ghi thử nghiệm");
+  p.once("dialog", d => d.accept());
   await p.getByRole("button", { name: "Rút đồng ý" }).click();
   await dashboard();
   await expect(file).toContainText("Rút quyền");
   await p.locator('#links a[href="#/demo"]').click();
-  await p.locator(".tiles a").first().click();
-  await expect(p.locator(".tour")).toContainText("MB · 10");
-  for (const id of ["SME1091", "SME0007", "SME1338"]) {
-    await p.locator(".tour-actions .button").click();
-    await expect(p.locator(".workspace section h2").first()).toContainText(id);
+  await expect(p.locator(".ct-choices a")).toHaveCount(4);
+  for (const id of ["SME0009","SME1091","SME0007","SME1338"]) {
+    const route = "#/demo/" + id + "/";
+    await p.locator(".ct-choices a[href=\"" + route + "intro\"]").click();
+    await p.getByText("Tự đi từng bước",{exact:true}).click();
+    for (let step=1;step<=6;step++){
+      await expect(p.locator(".ct-panel")).toContainText("Bước "+step+"/6");
+      await expect(p.locator(".ct-device .owner")).toBeVisible();
+      await p.locator(".ct-panel a.ct-fill").click();
+    }
+    await expect(p).toHaveURL(new RegExp(route+"result$"));
+    await p.locator(".ct-back").first().click();
   }
+  await p.evaluate(()=>{location.hash="#/owner/SME1338?tab=try"});
+  await p.locator("select[name=extension]").selectOption("15");
+  await expect(p.getByTestId("adjusted")).toHaveText("352 triệu");
+  await p.reload();
+  await expect(p.getByTestId("adjusted")).toHaveText("352 triệu");
+  await p.getByText("Đặt lại",{exact:true}).click();
+  await expect(p.getByTestId("adjusted")).toHaveText("368 triệu");
   expect(errors).toEqual([]);
   console.log("Offline demo passed without HTTP requests or page errors.");
 } finally {

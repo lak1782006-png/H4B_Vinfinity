@@ -14,7 +14,7 @@ export function Try() {
       <div className="kicker">
         SME1091 · {t("Dùng thử với dữ liệu mẫu", "Try a sample case")}
       </div>
-      <h2>{t("Nếu khách hàng trả chậm?", "What if customers pay late?")}</h2>
+      <h1>{t("Nếu khách hàng trả chậm?", "What if customers pay late?")}</h1>
       <div className="sim-layout">
         <div className="sim-controls">
           <p>
@@ -72,8 +72,8 @@ export function Try() {
                   )}
           </p>
           <div className="sim-actions">
-            <a className="button" href="#/forecast/SME1091/sim">
-              {t("Mô phỏng nâng cao", "Custom scenario")}
+            <a className="button" href={"#/owner/SME1091?tab=try&delay=" + (weeks ? (single ? 0 : 3) + weeks : 0)}>
+              {t("Mở trên điện thoại", "Open mobile view")}
               <ArrowUpRight />
             </a>
             <button
@@ -89,8 +89,8 @@ export function Try() {
           </div>
           <small>
             {t(
-              "Kết quả mẫu từ API · 03/12/2026. Mở mô phỏng nâng cao để tính lại từ dữ liệu gốc.",
-              "API snapshot · 3 Dec 2026. Custom scenarios start from the baseline.",
+              "Dữ liệu giả lập ngày 03/12/2026. Mở giao diện điện thoại để thử bổ sung vốn.",
+              "Sample data · 3 Dec 2026. Try adding owner funds in the mobile view.",
             )}
           </small>
         </div>
@@ -105,3 +105,4 @@ export function Try() {
     </section>
   );
 }
+

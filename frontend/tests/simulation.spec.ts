@@ -19,7 +19,7 @@ test("Public simulator uses six offline snapshots without staff API", async ({
   page.on("request", (r) => {
     if (r.url().includes("/api/v1")) calls.push(r.url());
   });
-  await page.goto("/#try");
+  await page.goto("/#/try");
   for (const scope of ["Một hóa đơn", "Tất cả khoản thu"]) {
     await page.getByRole("button", { name: scope, exact: true }).click();
     for (let i = 0; i < 3; i++) {
@@ -36,8 +36,12 @@ test("Public simulator uses six offline snapshots without staff API", async ({
   await page.locator(".try .clear").click();
   await expect(page.getByTestId("adjusted")).toHaveText("4,035 tỷ");
   expect(calls).toEqual([]);
-  await page.locator(".try a").click();
-  await expect(page.locator(".live")).toBeVisible();
+  await page.getByRole("button", { name: "14 ngày", exact: true }).click();
+  await page.locator(".try .sim-actions a").click();
+  await expect(page).toHaveURL(/#\/owner\/SME1091\?tab=try&delay=5$/);
+  await expect(page.locator('.owner select[name="delay"]')).toHaveValue("5");
+  await expect(page.locator(".owner")).toContainText("8,001 tỷ");
+  await expect(page.locator(".live")).toHaveCount(0);
 });
 test("Invoice vs all receipts, weekly differences and history", async ({
   page,
