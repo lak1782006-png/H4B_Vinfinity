@@ -478,3 +478,9 @@ body {
     font-size: 11px;
   }
 }
+
+/* Keep desktop grids from forcing mobile document width. */
+.workspace,.forecast-page,.case-layout,.case-panel,.columns,.card,.metrics,.mode-switch{min-width:0}
+.forecast-page .card,.case-panel,.simulator{overflow-wrap:anywhere}
+.forecast-page .row>*{min-width:0}
+@media(max-width:760px){.forecast-page .case-layout,.forecast-page .columns,.forecast-page .metrics{grid-template-columns:minmax(0,1fr)}.forecast-page .row{flex-wrap:wrap}.forecast-page .mode-switch{display:flex;flex-wrap:wrap}.forecast-page .tabs{max-width:100%;flex-wrap:wrap}.forecast-page svg{max-width:100%}}

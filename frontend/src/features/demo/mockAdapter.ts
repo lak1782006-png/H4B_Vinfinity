@@ -788,8 +788,8 @@ export function runMockAssistant(
       numbersVerified: true,
       userInputIsolated: /\d/.test(maskedQuery),
       citations,
-      noteVi: "verify_numbers(): 100% số liệu khớp lõi tất định (sai số 0%). Không tự gửi duyệt.",
-      noteEn: "verify_numbers(): 100% matched deterministic engine (0% drift). Never auto-submits.",
+      noteVi: "verify_numbers(): Số liệu từ fixture mô phỏng; không tự gửi duyệt.",
+      noteEn: "Numbers from offline fixture. Never auto-submits.",
     },
   };
 }
@@ -811,11 +811,11 @@ export interface SlaCheckResult {
  * 2026-12-03 + 2d = 2026-12-05 => PASS (slack = 0).
  * 2026-12-04 + 2d = 2026-12-06 > 2026-12-05 => HTTP 409 HARD BLOCK (no override allowed).
  */
-export function checkSlaLock(id: string, reviewDateIso: string): SlaCheckResult {
+export function checkSlaLock(id: string, reviewDateIso: string, planDays?:number): SlaCheckResult {
   const leadMap: Record<string, { lead: number; need: string }> = {
     SME1338: { lead: 2, need: "2026-12-05" },
     SME0007: { lead: 0, need: "2026-12-10" },
-    SME0009: { lead: 5, need: "2026-12-18" },
+    SME0009: { lead: 5, need: "2026-12-25" },
     SME1091: { lead: 4, need: "2026-12-19" },
   };
   const cfg = leadMap[id] ?? { lead: 2, need: "2026-12-19" };
@@ -832,12 +832,13 @@ export function checkSlaLock(id: string, reviewDateIso: string): SlaCheckResult 
       messageEn: "Disbursement SLA N/A for non-credit advisory (R-19).",
     };
   }
+  if(planDays!==undefined)cfg.lead=planDays;
   const revMs = Date.parse(reviewDateIso + "T00:00:00Z");
   const needMs = Date.parse(cfg.need + "T00:00:00Z");
   const projMs = revMs + cfg.lead * 86400000;
   const slack = Math.round((needMs - projMs) / 86400000);
-  const projectedDate = new Date(projMs).toISOString().slice(0, 10);
-  const blocked = slack < 0;
+  const projectedDate = Number.isFinite(projMs)?new Date(projMs).toISOString().slice(0, 10):"";
+  const blocked = !Number.isFinite(projMs)||id==="SME0009"||slack < 0;
   return {
     applicable: true,
     reviewDate: reviewDateIso,
@@ -846,10 +847,10 @@ export function checkSlaLock(id: string, reviewDateIso: string): SlaCheckResult 
     projectedDate,
     slackDays: slack,
     blocked,
-    messageVi: blocked
+    messageVi: id==="SME0009"?"Khóa phát hành: ngày 25/12/2026 trong dữ liệu xung đột ngày 18/12/2026 của quy tắc cũ.":blocked
       ? `HTTP 409 · KHÓA CỨNG SLA (AC-08-03): Duyệt ngày ${reviewDateIso} + ${cfg.lead} ngày giải ngân = ${projectedDate} > hạn ${cfg.need}. Không cho phép override duyệt (vẫn cho Trả sửa / Từ chối).`
       : `PASS SLA (AC-08-03): Duyệt ngày ${reviewDateIso} + ${cfg.lead} ngày = ${projectedDate} ≤ hạn ${cfg.need} (dư ${slack} ngày).`,
-    messageEn: blocked
+    messageEn: id==="SME0009"?"Release blocked: dataset date Dec 25 conflicts with legacy Dec 18 rule.":blocked
       ? `HTTP 409 · HARD SLA LOCK (AC-08-03): Review ${reviewDateIso} + ${cfg.lead}d = ${projectedDate} > due ${cfg.need}. No override allowed (Reject / Request Changes still permitted).`
       : `SLA PASS (AC-08-03): Review ${reviewDateIso} + ${cfg.lead}d = ${projectedDate} ≤ due ${cfg.need} (${slack}d slack).`,
   };

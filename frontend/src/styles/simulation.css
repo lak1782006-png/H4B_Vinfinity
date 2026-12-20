@@ -313,3 +313,9 @@
     font-size: 11px;
   }
 }
+
+@media(max-width:760px){
+ .forecast-page .simulator .cc-chip{white-space:normal;max-width:100%;min-width:0;overflow-wrap:anywhere;line-height:1.4}
+ .forecast-page .simulator .row{min-width:0;flex-wrap:wrap}
+ .forecast-page .simulator .cc-chip svg{flex-shrink:0}
+}

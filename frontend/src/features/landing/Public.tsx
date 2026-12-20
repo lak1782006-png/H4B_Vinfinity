@@ -227,8 +227,8 @@ export function Overview() {
       icon: LockKeyhole,
       title: t("Kiểm soát 4 mắt & phát hành có điều kiện", "4-eye review & consent release"),
       body: t(
-        "Chuyên viên RM đóng băng bản nháp trình Người kiểm soát độc lập (Maker != Checker). Chỉ phát hành khi còn đủ quyền Consent S7, vượt khóa SLA AC-08-03 và có nhật ký Audit SHA-256.",
-        "RM freezes a snapshot for an independent Checker (Maker != Checker). Advice releases only with valid S7 consent, SLA AC-08-03 pass, and SHA-256 audit.",
+        "Chuyên viên RM đóng băng bản nháp trình Người kiểm soát độc lập (Maker != Checker). Chỉ phát hành khi còn đủ quyền Consent S7, vượt khóa SLA AC-08-03 và có nhật ký nhật ký mô phỏng.",
+        "RM freezes a snapshot for an independent Checker (Maker != Checker). Advice releases only with valid S7 consent, SLA AC-08-03 pass, and demo audit log.",
       ),
       meta: [
         t("3 công tắc Consent S7 tách rời", "3 separate S7 consent controls"),
@@ -253,7 +253,7 @@ export function Overview() {
               </span>
               <span className="cc-chip cc-chip-ai">
                 <Sparkles aria-hidden="true" />
-                {t("AI 3 chốt · 0% bịa số", "3-gate AI · 0% drift")}
+                {t("AI có kiểm soát", "AI with verification gates")}
               </span>
             </div>
             <h1>
@@ -406,8 +406,8 @@ export function Overview() {
             <h2>{t("Cách CashCompass vận hành qua 4 chặng", "How CashCompass works across 4 stages")}</h2>
             <p>
               {t(
-                "Lõi tính toán tất định giữ độ chính xác 100%, lớp ML Cold-Start bổ sung tín hiệu cảnh báo, và AI Agent chỉ diễn giải trong 3 chốt kiểm soát.",
-                "A deterministic engine guarantees exact math, Cold-Start ML adds exploratory context, and the AI Agent explains strictly inside 3 safety gates.",
+                "Lõi tính toán tất định có thể đối chiếu, lớp ML Cold-Start bổ sung tín hiệu cảnh báo, và AI Agent chỉ diễn giải trong 3 chốt kiểm soát.",
+                "A deterministic engine enables reproducible calculations, Cold-Start ML adds exploratory context, and the AI Agent explains strictly inside 3 safety gates.",
               )}
             </p>
           </div>
@@ -515,8 +515,8 @@ export function Overview() {
                 {t("Xem tour tình huống", "Start guided tour")}
                 <ArrowRight aria-hidden="true" />
               </a>
-              <a className="cpGhostDark" href={`#/forecast/${activeCase.id}`}>
-                {t("Mở hồ sơ RM", "Open RM view")}
+              <a className="cpGhostDark" href={`#/owner/${activeCase.id}?tab=cash`}>
+                {t("Xem dòng tiền", "View cash flow")}
                 <ArrowUpRight aria-hidden="true" />
               </a>
             </div>
@@ -533,8 +533,8 @@ export function Overview() {
             <h2>{t("Bạn kiểm soát quyền sử dụng dữ liệu", "You control data access")}</h2>
             <p>
               {t(
-                "3 công tắc đồng ý (customer_data, cic_app_c1, cic_legal_c2) tách rời. Rút quyền sẽ khóa ngay tư vấn và xóa bản nháp. Nội dung chỉ được phát hành sau khi Checker độc lập duyệt, vượt khóa SLA và khớp số liệu 100%.",
-                "Three independent consent controls (customer_data, cic_app_c1, cic_legal_c2). Withdrawal immediately locks advice and clears drafts. Release requires independent review, SLA compliance and 100% numeric verification.",
+                "Hai quyền đồng ý riêng: dữ liệu dòng tiền và tra cứu CIC. Rút quyền sẽ khóa ngay tư vấn và xóa bản nháp. Nội dung chỉ được phát hành sau khi Checker độc lập duyệt, vượt khóa SLA và đối chiếu số liệu.",
+                "Two separate consent controls: cash-flow data and CIC inquiry. Withdrawal immediately locks advice and clears drafts. Release requires independent review, SLA compliance and numeric verification.",
               )}
             </p>
           </div>

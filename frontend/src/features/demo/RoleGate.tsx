@@ -54,7 +54,7 @@ export function RoleGate() {
               )}
             </p>
             <div className="rg-meta">
-              <span className="cc-mono">#/rm</span>
+              
               <span className="rg-cta">
                 {t("Mở danh mục RM", "Open RM portfolio")}
                 <ArrowRight aria-hidden="true" />
@@ -74,7 +74,7 @@ export function RoleGate() {
               )}
             </p>
             <div className="rg-meta">
-              <span className="cc-mono">#/demo/cases</span>
+              
               <span className="rg-cta">
                 {t("Xem 4 tình huống", "Explore 4 stories")}
                 <ArrowRight aria-hidden="true" />
@@ -120,7 +120,7 @@ export function CaseGallery() {
         "Cần trả nhà cung cấp trước khi thu tiền bán hàng. Chọn nguồn vốn nào?",
         "The supplier is due before sales arrive. Which funding options fit?",
       ),
-      due: "18/12/2026",
+      due: "25/12/2026",
       tag: t("Thị trường · Đối chứng", "Market · Benchmarked"),
       tone: "det",
     },
@@ -177,15 +177,12 @@ export function CaseGallery() {
           <h1>{t("Chọn một tình huống", "Choose a situation")}</h1>
           <p>
             {t(
-              "Mỗi tình huống chạy 6 bước trực quan (có chế độ tự động ~72 giây hoặc tự đi từng bước).",
-              "Each story walks through 6 visual steps (auto-play ~72s or step-by-step).",
+              "Mở dòng tiền để khám phá; có thể xem hướng dẫn tùy chọn.",
+              "Open cash flow; an optional walkthrough is available.",
             )}
           </p>
         </div>
-        <a className="rg-rm-switch" href="#/rm">
-          <BriefcaseBusiness aria-hidden="true" />
-          {t("Chuyển sang danh mục RM", "Switch to RM portfolio")}
-        </a>
+
       </div>
 
       <div className="rg-grid">
@@ -241,13 +238,11 @@ export function CaseGallery() {
                 </small>
               )}
               <div className="rg-case-actions">
-                <a className="cpPrimary" href={`#/demo/${id}/intro`}>
-                  {t("Bắt đầu hướng dẫn", "Start walkthrough")}
+                <a className="cpPrimary" href={`#/owner/${id}?tab=cash`}>
+                  {t("Xem dòng tiền", "View cash flow")}
                   <ArrowRight aria-hidden="true" />
                 </a>
-                <a className="rg-owner-link" href={`#/owner/${id}`}>
-                  {t("Mở cổng SME", "Open SME portal")}
-                </a>
+
               </div>
             </article>
           );

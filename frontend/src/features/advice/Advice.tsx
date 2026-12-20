@@ -1,7 +1,10 @@
+import "../../workflow/workflow.css";
+import { computeMockFingerprint } from "../demo/mockAdapter";
 import { Owner } from "../owner/Owner";
-import { Review, type ReviewState } from "./Review";
+import { maker, checker, portfolioCase } from "../../workflow/portfolio";
+import { Workspace } from "../../workflow/Workspace";
+import { useMemo, useReducer, useState } from "react";
 import { Assistant } from "./Assistant";
-import { useState } from "react";
 import {
   ArrowLeft,
   ClipboardList,
@@ -24,9 +27,10 @@ export type GranularConsent = {
 export function useSampleSession() {
   const [evidence, record] = useState<Record<string, string[]>>({});
   const [drafts, save] = useState<Record<string, Draft>>({});
-  const [states, setStates] = useState<Record<string, ReviewState>>({});
-  const [consents, setConsents] = useState<Record<string, GranularConsent>>({});
-  return { evidence, record, drafts, save, states, setStates, consents, setConsents };
+  const [,notify]=useReducer((n:number)=>n+1,0);
+  const [files]=useState(()=>Object.fromEntries(Object.keys(samples).map(id=>[id,portfolioCase(id,notify)])));
+  const [consents,setConsents]=useState<Record<string,GranularConsent>>({});
+  return { evidence, record, drafts, save, files,consents,setConsents };
 }
 export function Advice({
   id,
@@ -37,7 +41,7 @@ export function Advice({
   owner: boolean; demoTab?: string; demoDelay?: number; onDelay?: (delay:number)=>void; reviewing?: boolean;
   session: ReturnType<typeof useSampleSession>;
 }) {
-  const { evidence, record, drafts, save, states, setStates, consents, setConsents } = session;
+  const { evidence, record, drafts, save, files } = session;
   const t = useCopy(),
     { short } = useMoney();
 
@@ -46,212 +50,102 @@ export function Advice({
     record({ ...evidence, [id]: files });
   }
 
-  const [view, changeView] = useState<"edit" | "preview" | "review">("edit");
-
-  const state = states[id] ?? { versions: [], consent: false };
-  const granular: GranularConsent = consents[id] ?? {
-    customer_data: state.consent,
-    cic_app_c1: state.consent,
-    cic_legal_c2: false,
+  const [previewMode,previewDraft]=useState(false);
+  const [consentView,showOwner]=useState(false);
+  const file=files[id], current=file.state, consent=!!current;
+  const actor=reviewing?checker:maker;
+  const port=useMemo(()=>consent&&!owner?file.port(actor):undefined,[file,actor,consent,owner]);
+  const locked=!!current&&!["DRAFT","CHANGES_REQUESTED"].includes(current.status);
+  const preview=locked||previewMode||reviewing;
+  const s=samples[id], credit=s.loan>0;
+  const initial={done:s.items.map(row=>row[3]),note:""};
+  const draft=drafts[id]??initial;
+  const count=draft.done.filter(Boolean).length;
+  function edit(change:Partial<Draft>){
+    const next={...draft,...change};
+    file.record(next.note,next.done.filter(v=>!v).length);
+    save({...drafts,[id]:next});
+  }
+  const granular=session.consents[id]??{customer_data:false,cic_app_c1:false,cic_legal_c2:false};
+  function changeConsent(next:GranularConsent){
+    session.setConsents({...session.consents,[id]:next});
+    const allowed=next.customer_data&&next.cic_app_c1;
+    if(consent&&!allowed){file.withdraw();edit(initial);mark([]);}
+    if(!consent&&allowed){file.grant();showOwner(false);}
+  }
+  function updateGranularConsent(key:keyof GranularConsent){
+    if (granular[key] && consent && !window.confirm(t("Rút quyền sẽ khóa tư vấn và xóa bản nháp. Tiếp tục?", "Withdrawal locks advice and clears drafts. Continue?"))) return;
+    changeConsent({...granular,[key]:!granular[key],cic_legal_c2:false});
+  }
+  function toggleConsent(){
+    changeConsent({customer_data:!consent,cic_app_c1:!consent,cic_legal_c2:false});
+    showOwner(false);
+  }
+  if(owner)return <Owner key={id} id={id} demoTab={demoTab} demoDelay={demoDelay} onDelay={onDelay}
+    granularConsent={granular} onToggleGranular={updateGranularConsent} consent={consent} sent={sent} mark={mark} locked={locked} toggleConsent={toggleConsent} report={file.report}/>;
+  const last=file.history.at(-1);
+  const requirement=count<s.items.length?t("Đối chiếu chứng từ và công việc","Check documents and tasks")+" · "+count+"/"+s.items.length:
+    current?.status==="CHANGES_REQUESTED"&&last?.text===current.advice?.text&&last?.note.trim()===draft.note.trim()?
+      t("Cập nhật phương án hoặc ghi chú xử lý","Revise the selection or response"):undefined;
+  const ownerUrl="#/owner/"+id+(current?.visible?"?tab=report":"");
+  const statusLabel:Record<string,string>={
+    PENDING_REVIEW:t("Chờ duyệt","Pending"),
+    APPROVED:t("Đã phát hành","Released"),
+    REJECTED:t("Đã từ chối","Rejected"),
+    CHANGES_REQUESTED:t("Trả chỉnh sửa","Changes requested")
   };
-  const last = state.versions.at(-1);
-  const locked = !!last && !["changes", "withdrawn"].includes(last.status);
-  const checking = reviewing;
-  const preview = locked || view === "preview";
-  const s = samples[id],
-    credit = s.loan > 0;
-  const initial = { done: s.items.map((row) => row[3]), note: "" };
-  const draft = drafts[id] ?? initial;
-  const count = draft.done.filter(Boolean).length;
-  function edit(change: Partial<Draft>) {
-    save({ ...drafts, [id]: { ...draft, ...change } });
-  }
-  function saveReview(next: ReviewState) {
-    setStates({ ...states, [id]: next });
-  }
-  function updateGranularConsent(key: keyof GranularConsent) {
-    const nextGranular = { ...granular, [key]: !granular[key] };
-    setConsents({ ...consents, [id]: nextGranular });
-    const requiredOk = nextGranular.customer_data && nextGranular.cic_app_c1;
-    if (requiredOk !== state.consent) {
-      const when = new Date().toLocaleString("vi-VN", {
-        timeZone: "Asia/Ho_Chi_Minh",
-      });
-      if (state.consent && !requiredOk) {
-        edit(initial);
-        mark([]);
-      }
-      saveReview({
-        consent: requiredOk,
-        versions: state.consent && !requiredOk
-          ? state.versions.map((v) =>
-              v.withdrawn
-                ? v
-                : {
-                    ...v,
-                    withdrawn: when,
-                    status:
-                      v === last && v.status !== "rejected"
-                        ? "withdrawn"
-                        : v.status,
-                  },
-            )
-          : state.versions,
-      });
-    }
-  }
-  function toggleConsent() {
-    const next = !state.consent;
-    setConsents({
-      ...consents,
-      [id]: {
-        customer_data: next,
-        cic_app_c1: next,
-        cic_legal_c2: next ? granular.cic_legal_c2 : false,
-      },
-    });
-    const when = new Date().toLocaleString("vi-VN", {
-      timeZone: "Asia/Ho_Chi_Minh",
-    });
-    if (state.consent) {
-      edit(initial);
-      mark([]);
-    }
-    saveReview({
-      consent: next,
-      versions: state.consent
-        ? state.versions.map((v) =>
-            v.withdrawn
-              ? v
-              : {
-                  ...v,
-                  withdrawn: when,
-                  status:
-                    v === last && v.status !== "rejected"
-                      ? "withdrawn"
-                      : v.status,
-                },
-          )
-        : state.versions,
-    });
-  }
-  if (owner)
-    return (
-      <Owner
-        key={id}
-        id={id}
-        demoTab={demoTab} demoDelay={demoDelay} onDelay={onDelay}
-        consent={state.consent}
-        granularConsent={granular}
-        onToggleGranular={updateGranularConsent}
-        sent={sent}
-        mark={mark}
-        locked={locked}
-        toggleConsent={toggleConsent}
-        report={
-          state.consent &&
-          last?.status === "approved" &&
-          last.released &&
-          !last.withdrawn
-            ? {
-                text: last.text,
-                version: state.versions.length,
-                when: last.released,
-              }
-            : undefined
-        }
-      />
-    );
   const list = credit
     ? t("Chứng từ", "Documents")
     : t("Kế hoạch hành động", "Action plan");
   return (
-    <main className="wrap workspace advice">
-      <a className="back" href={"#/forecast/" + id}>
-        <ArrowLeft />
-        {t("Dự báo", "Forecast") + " · " + id}
-      </a>
-      <div className="row advice-heading">
-        <div>
-          <div className="kicker">
-            {t("Mô phỏng · Số liệu giả định", "Simulation · Illustrative data")}
-          </div>
-          <h1>
-            {checking
-              ? t("Kiểm soát tư vấn", "Advice review")
-              : locked
-                ? t("Hồ sơ đã khóa", "Locked case")
-                : preview
-                  ? t("Xem trước bản nháp", "Draft preview")
-                  : t("Tư vấn và hồ sơ", "Advice and documents")}
-          </h1>
-        </div>
-        <div className="draft-actions">
-          <a className="back" href={"#/owner/" + id}>
-            {t("Cổng chủ doanh nghiệp", "Owner portal")} ↗
-          </a>
-          <button
-            className="review-toggle"
-            onClick={() => {location.hash = (checking ? "#/advice/" : "#/review/") + id;}}
-          >
-            {checking
-              ? t("Về hồ sơ", "Back to case")
-              : t("Kiểm soát", "Review")}
-            {last && " · V" + state.versions.length}
-          </button>
-          {!checking && !preview && (
-            <Assistant
-              key={id}
-              id={id}
-              note={draft.note}
-              append={(note) => edit({ note })}
-            />
-          )}
-          {!checking && !locked && (
-            <button
-              className="button"
-              aria-pressed={preview}
-              onClick={() => changeView(preview ? "edit" : "preview")}
-            >
-              {preview ? <FilePenLine /> : <Eye />}
-              {preview
-                ? t("Tiếp tục chỉnh sửa", "Continue editing")
-                : t("Xem trước", "Preview")}
-            </button>
-          )}
-        </div>
+    <main className="wrap rm-case">
+      <div className="rm-links">
+        <a className="back" href={"#/forecast/"+id}><ArrowLeft size={16}/>{t("Dự báo","Forecast")} · {id}</a>
+        <a href="#/rm">{t("Danh mục RM","RM portfolio")}</a>
+        <a href={ownerUrl}>{t("Cổng chủ doanh nghiệp","Owner portal")} ↗</a>
       </div>
-      <nav className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
-        {Object.keys(samples).map((key) => (
-          <a
-            href={"#/advice/" + key}
-            key={key}
-            aria-current={key === id ? "page" : undefined}
-            onClick={() => changeView("edit")}
-          >
-            {key}
-          </a>
-        ))}
-      </nav>
-      {checking ? (
-        <Review
-          key={id}
-          id={id}
-          state={state}
-          save={saveReview}
-          toggleConsent={toggleConsent}
-          granularConsent={granular}
-          onToggleGranular={updateGranularConsent}
-          draft={draft}
-          back={() => { location.hash = "#/advice/" + id; }}
-        />
-      ) : (
-        <>
-          {last?.status === "changes" && (
-            <p className="risk">
-              {t("Yêu cầu sửa", "Changes requested")} · {last.comment}
-            </p>
-          )}
+      <div className="wf">
+        <div className="wf-tools">
+          <div className="rm-id"><small>{t("Hồ sơ mô phỏng","Sample file")} · {id} · {s.scope==="market"?t("Thị trường","Market"):"VPBank"}</small><h2>{t(...s.title)}</h2></div>
+          <div className="wf-roles" role="group" aria-label={t("Vai trò mô phỏng","Simulated roles")}>
+            <button aria-pressed={!reviewing&&!consentView} onClick={()=>{showOwner(false);location.hash="#/advice/"+id;}}>RM</button>
+            <button aria-pressed={reviewing&&!consentView} onClick={()=>{showOwner(false);location.hash="#/review/"+id;}}>Checker</button>
+            <button aria-pressed={consentView} onClick={()=>showOwner(true)}>SME</button>
+          </div>
+        </div>
+        <nav className="rm-switch" aria-label={t("Hồ sơ mẫu","Sample cases")}>
+          {Object.keys(samples).map(key=><a href={(reviewing?"#/review/":"#/advice/")+key} key={key} aria-current={key===id?"page":undefined}>{key}</a>)}
+        </nav>
+        {consentView?<div className="wf-inline">
+          <span>{t("Vai trò chủ doanh nghiệp","Business owner")} · {id}<br/>{!consent&&t("Cho phép sử dụng dữ liệu mẫu để phân tích, xếp hạng và kiểm duyệt khuyến nghị?","Allow sample data to be used for analysis, ranking and review?")}</span>
+          <div style={{display:"grid",gap:10,flexBasis:"100%"}}>
+            {(["customer_data","cic_app_c1"] as const).map(key=><label key={key} style={{display:"flex",gap:8,alignItems:"center"}}><input type="checkbox" checked={granular[key]} onChange={()=>updateGranularConsent(key)}/>{key==="customer_data"?t("Xử lý dữ liệu dòng tiền","Cash flow data"):key==="cic_app_c1"?t("Tra cứu CIC (C1)","CIC inquiry (C1)"):t("CIC (C2) · Tùy chọn","CIC (C2) · Optional")}</label>)}
+            <small>{t("Cần quyền dữ liệu dòng tiền và C1 để tư vấn. Nút đồng ý bật hai quyền này.","Advice requires cash flow and C1 permissions. Grant consent enables both.")}</small>
+          </div>
+          {current?.visible&&<a href={ownerUrl}>{t("Xem tư vấn","View advice")} ↗</a>}
+          <button onClick={()=>{if(!consent||window.confirm(t("Rút quyền và khóa tư vấn?","Withdraw access and lock advice?")))toggleConsent();}}>
+            {consent?t("Rút đồng ý","Withdraw consent"):t("Đồng ý sử dụng dữ liệu","Grant consent")}</button>
+        </div>:!port?<div className="rm-consent">
+          <h1>{t("Xác nhận quyền dữ liệu","Confirm data access")}</h1>
+          <p>{file.withdrawn?t("Đã rút quyền. Cần cấp lại và duyệt từ đầu.","Withdrawn. New consent and review required."):t("Cần SME đồng ý chia sẻ dữ liệu để xem xếp hạng.","SME consent is required to see the ranking.")}</p>
+          <button className="wf-primary" onClick={()=>showOwner(true)}>{t("Chuyển sang SME","Switch to SME")}</button>
+        </div>:<Workspace key={actor.role} port={port} actor={actor} requirement={requirement}
+          onRole={role=>{location.hash=role==="sme"?ownerUrl:role==="rm"?"#/advice/"+id:"#/review/"+id;}}/>}
+        {port&&!consentView&&file.history.length>0&&<div className="ledger">
+          {file.history.map((entry,i)=><details key={entry.version}><summary>{t("Bản trình","Submission")} {i+1} · {statusLabel[entry.status]}</summary>
+          <small className="cc-mono">V{entry.version} · {computeMockFingerprint(JSON.stringify([id,entry.version,entry.text,entry.note]))}</small><p>{entry.text}</p><p>RM · {entry.note||"—"}</p>{entry.comment&&<p>Checker · {entry.comment}</p>}</details>)}
+        </div>}
+      </div>
+      {consent&&!consentView&&(!reviewing||current?.status!=="DRAFT")&&<div className="workspace advice" id="case-checks" tabIndex={-1}>
+        <div className="row advice-heading">
+          <h2>{t("Đối chiếu hồ sơ gốc","Original file checks")}</h2>
+          <div className="draft-actions">
+            {!preview&&<Assistant key={id+"-"+current?.version+"-"+current?.advice?.planId} id={id} selectedAdvice={current?.advice} note={draft.note} append={note=>edit({note})}/>}
+            {!locked&&!reviewing&&<button className="button" onClick={()=>previewDraft(!previewMode)}>
+              {previewMode?<FilePenLine/>:<Eye/>}{previewMode?t("Tiếp tục chỉnh sửa","Continue editing"):t("Xem trước","Preview")}
+            </button>}
+          </div>
+        </div>
           <div className="advice-grid">
             <article className="card">
               <div className="advice-stamp">
@@ -267,7 +161,7 @@ export function Advice({
                   <strong>{short(s.need)}</strong>
                 </div>
                 <div>
-                  {t("Đề xuất vay", "Borrowing")}
+                  {t("Đề xuất ban đầu", "Initial proposal")}
                   <strong>{short(s.loan)}</strong>
                 </div>
                 <div>
@@ -329,7 +223,7 @@ export function Advice({
                   />
                   <span>
                     {t(...label)}
-                    {state.consent && sent.includes(label[0]) && (
+                    {consent && sent.includes(label[0]) && (
                       <small className="evidence">
                         {draft.done[i]
                           ? t("Đã đối chiếu bản mẫu", "Sample checked")
@@ -348,7 +242,7 @@ export function Advice({
               <h3>
                 <label htmlFor="rm-note">
                   {credit
-                    ? t("Dự thảo của RM", "RM draft")
+                    ? t("Ghi chú nội bộ của RM", "Internal RM notes")
                     : t("Ghi chú theo dõi", "Follow-up note")}
                 </label>
               </h3>
@@ -385,8 +279,8 @@ export function Advice({
               </p>
             </aside>
           </div>
-        </>
-      )}{" "}
+        <a className="back" href={"#/advice/"+id} onClick={e=>{e.preventDefault();document.querySelector<HTMLElement>(".wf-review")?.scrollIntoView({block:"center"});}}>{t("Quay lại xác minh","Back to verification")} ↑</a>
+      </div>}
     </main>
   );
 }

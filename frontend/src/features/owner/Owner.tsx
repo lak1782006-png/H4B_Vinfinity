@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
-import { Assistant } from "../advice/Assistant";
+
 import type { GranularConsent } from "../advice/Advice";
 import { examples } from "../simulation/examples";
 import { series } from "../landing/sample";
@@ -37,7 +37,7 @@ type Props = {
   mark: (files: string[]) => void;
   locked: boolean;
   toggleConsent: () => void;
-  report?: { text: string; version: number; when?: string };
+  report?: { text: string; version: number; when?: string; conditional?:boolean; requested:boolean; request?:(()=>Promise<unknown>) };
 };
 export function Owner({
   id,
@@ -62,6 +62,8 @@ export function Owner({
     { short, amount } = useMoney();
   const embedded = demoTab !== undefined;
   const query = new URLSearchParams(location.hash.split("?")[1]);
+  const [sending,setSending]=useState(false);
+  const [requestError,setRequestError]=useState(false);
   const [active, setActive] = useState(demoTab);
   const content = useRef<HTMLDivElement>(null);
   const [extra, invest] = useState(() => {
@@ -153,10 +155,10 @@ export function Owner({
         {tab === "cash" && (
           <>
             <section className="cc-balance">
-              <span>{t("Có thể thiếu tiền từ tuần ", "Possible shortfall from week ")}{first}</span>
+              <span>{t("Âm tiền từ tuần ", "Negative balance from week ")}{first||"—"}</span>
               <strong title={amount(-low)}>{short(-low)}{t(" đồng", " VND")}</strong>
               <span>{t("Mức thiếu cao nhất ở tuần ", "Peak shortfall in week ")}{trough}</span>
-              <div>{t("Ngày cần vốn", "Funding date")} <b>{s.due}</b></div>
+              <div>{t("Dưới dự phòng từ tuần", "Below buffer from week")} <b>{base.findIndex(n=>n<buffer)+1||"—"}</b></div><div>{t("Ngày cần vốn", "Funding date")} <b>{s.due}</b></div>
             </section>
             <article className="cc-cash">
               <CashChart compact
@@ -169,17 +171,7 @@ export function Owner({
               <button className="button cc-next" onClick={() => open("try")}>
                 {t("Thử kịch bản", "Try a scenario")} <ArrowRight aria-hidden="true" />
               </button>
-              {!embedded && (
-                <div style={{ marginTop: 10 }}>
-                  <Assistant
-                    key={id + "-sme"}
-                    id={id}
-                    note=""
-                    role="sme"
-                    append={() => {}}
-                  />
-                </div>
-              )}
+              {!embedded && <a className="back" href={"#/demo/"+id+"/intro"}>{t("Xem hướng dẫn tùy chọn","Optional walkthrough")}</a>}
               <dl className="cc-summary">
                 <div><dt>{t("Dự phòng", "Safety buffer")}</dt><dd>{short(buffer)}</dd></div>
                 <div><dt>{t("Nhu cầu gồm dự phòng", "Need including buffer")}</dt><dd>{short(s.need)}</dd></div>
@@ -289,14 +281,14 @@ export function Owner({
         <div className="owner-grid">
           <section className="card">
             <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-              <h2>{t("Quyền dữ liệu (S7)", "Data consent (S7)")}</h2>
+              <h2>{t("Quyền dữ liệu", "Data consent (S7)")}</h2>
               <span className="cc-chip cc-chip-sme cc-mono">PDPL 91/2025</span>
             </div>
             <p>
               {consent
                 ? t(
-                    "Bạn đã cấp đủ quyền tư vấn. Rút customer_data hoặc cic_app_c1 sẽ khóa tư vấn, xóa nháp và đặt lại chứng từ mẫu.",
-                    "Required consent granted. Withdrawing customer_data or cic_app_c1 locks advice, clears drafts and resets sample files.",
+                    "Bạn đã cấp đủ quyền tư vấn. Rút một trong hai quyền sẽ khóa tư vấn, xóa nháp và đặt lại chứng từ mẫu.",
+                    "Required consent granted. Withdrawing either permission locks advice, clears drafts and resets sample files.",
                   )
                 : t(
                     "Bật 2 quyền bắt buộc để nhóm tư vấn xử lý hồ sơ. Bạn vẫn xem được dòng tiền khi chưa cấp quyền.",
@@ -308,7 +300,6 @@ export function Owner({
                 [
                   ["customer_data", t("Xử lý dữ liệu dòng tiền", "Cashflow data")],
                   ["cic_app_c1", t("Tra cứu CIC (C1)", "CIC inquiry (C1)")],
-                  ["cic_legal_c2", t("Lưu trữ pháp lý (C2)", "Legal archive (C2)")],
                 ] as const
               ).map(([key, label]) => (
                 <div key={key} className="owner-doc" style={{ paddingBlock: 6 }}>
@@ -402,8 +393,17 @@ export function Owner({
               <div className="kicker">
                 CashCompass · {id} · V{report.version} · {report.when}
               </div>
-              <h2>{t("Tư vấn đã kiểm tra", "Reviewed advice")}</h2>
-              <p className="report-text">{report.text}</p>
+              <h2>{report.conditional?t("Tư vấn có điều kiện","Conditional advice"):t("Tư vấn đã kiểm tra", "Reviewed advice")}</h2>
+              {report.conditional&&<div className="cc-report-hold" role="status"><b>{t("Chưa thể gửi nhu cầu vay","Financing request unavailable")}</b><p>{report.text.split("\n").at(-1)}</p></div>}
+              <div className="report-text cc-report-sections">{report.text.split("\n").filter((_line,i,all)=>!report.conditional||i!==all.length-1).map((line,i)=><p key={i}>{line}</p>)}</div>
+              {!embedded&&(report.requested||report.request)&&(report.requested?<p role="status">{t("Đã gửi nhu cầu. Chờ ngân hàng tiếp nhận.","Request sent. Awaiting bank intake.")}</p>:
+                <button className="button" disabled={sending} onClick={async()=>{
+                  if(!window.confirm(t("Gửi nhu cầu vay mô phỏng để ngân hàng xem xét?","Send a simulated request for bank review?")))return;
+                  setSending(true);setRequestError(false);
+                  try{await report.request?.();}catch{setRequestError(true);}finally{setSending(false);}
+                }}>{t("Gửi nhu cầu vay","Request financing")}</button>)}
+              {requestError&&<p role="alert">{t("Không gửi được. Kiểm tra lại phiên bản.","Request failed. Check the version.")}</p>}
+
               <div
                 style={{
                   padding: 12,
@@ -414,10 +414,10 @@ export function Owner({
                 }}
               >
                 <b className="cc-mono">
-                  {t("BF-12 · Hành động tiếp theo", "BF-12 · Next action")}
+                  {t("Hành động tiếp theo", "Next action")}
                 </b>
                 <p style={{ marginTop: 4 }}>
-                  {s.loan
+                  {report.conditional?t("Chỉ tham khảo. Cần xác định nguồn bù phần vốn thiếu trước khi đề nghị thẩm định; hiện chưa thể gửi nhu cầu.","Advisory only: confirm the uncovered funding before requesting appraisal.") : s.loan
                     ? t(
                         "Bàn giao hồ sơ đầy đủ cho chuyên viên ngân hàng để tiếp nhận thẩm định chính thức (không tự động duyệt vay).",
                         "Hand off the verified file to your banking specialist for formal credit appraisal (not automatic loan approval).",

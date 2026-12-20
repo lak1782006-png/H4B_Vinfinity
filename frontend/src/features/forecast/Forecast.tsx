@@ -39,9 +39,10 @@ import { useMoney } from "../../lib/money";
 export function Forecast({
   initialId,
   guided,
-  initialMode,
+  initialMode, allowed = [],
 }: {
   initialId: string;
+  allowed?: string[];
   guided: boolean;
   initialMode: "" | "/compare" | "/sim";
 }) {
@@ -78,7 +79,7 @@ export function Forecast({
     let current = true;
     if (USE_MOCK) {
       setCases(
-        DEMO_CASE_IDS.map((id) => {
+        DEMO_CASE_IDS.filter(id=>allowed.includes(id)).map((id) => {
           const a = getMockAnalysis(id, role);
           return {
             sme_id: id,
@@ -186,7 +187,7 @@ export function Forecast({
               onChange={(e) => {
                 setSeasonalOn(false);
                 setCfarOn(false);
-                setRole(e.target.value as Role);
+                if(e.target.value==="sme"){location.hash="#/owner/"+selectedId+"?tab=cash";return;} setRole(e.target.value as Role);
               }}
             >
               <option value="rm">{t("Chuyên viên RM", "Relationship manager")}</option>
@@ -195,7 +196,7 @@ export function Forecast({
             </select>
           </label>
           <a className="button" href={"#/advice/" + selectedId}>
-            {t("Lập tư vấn", "Prepare advice")} ↗
+            {t("Xếp hạng và xác minh", "Rank and verify")} ↗
           </a>
         </div>
       </div>
@@ -324,7 +325,7 @@ export function Forecast({
                 <div className="rail-links">
                   <a href={"#/advice/" + selectedId}>
                     <FilePenLine />
-                    {t("Hồ sơ tư vấn", "Advice file")}
+                    {t("Xếp hạng và xác minh", "Rank and verify")}
                   </a>
                   <a href={"#/owner/" + selectedId}>
                     <UserRound />

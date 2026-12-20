@@ -98,7 +98,8 @@ export default function App() {
       {portfolio ? (
         <Portfolio session={session} />
       ) : match?.[1] === "forecast" ? (
-        <Forecast
+        <ForecastGate
+          session={session}
           key={path}
           guided={false}
           initialId={id}
@@ -148,9 +149,15 @@ export default function App() {
           <Try />
         </main>
       ) : (
-        <Overview />
+        (path.startsWith("#/") ? <main className="wrap workspace"><h1>Không tìm thấy trang / Page not found</h1><a className="button" href="#/demo">Chọn vai trò / Choose role</a></main> : <Overview />)
       )}
       {!demoStory && !owner && <Disclaimer />}
     </Language.Provider>
   );
+}
+
+function ForecastGate({session,initialId,initialMode,guided}: {session:ReturnType<typeof useSampleSession>;initialId:string;initialMode:""|"/compare"|"/sim";guided:boolean}){
+ const granted = !!session.files[initialId]?.state;
+ if(!granted)return <main className="wrap workspace"><h1>Chưa có quyền xem hồ sơ nội bộ</h1><p>Cần SME cấp quyền dữ liệu và CIC trước khi mở dự báo, so sánh hoặc mô phỏng nội bộ.</p><a className="button" href={"#/advice/"+initialId}>Xác nhận quyền dữ liệu</a> <a href="#/rm">Danh mục RM</a></main>;
+ return <Forecast key={initialId} initialId={initialId} initialMode={initialMode} guided={guided} allowed={Object.keys(session.files).filter(id=>!!session.files[id].state)}/>;
 }

@@ -26,11 +26,13 @@ export function Assistant({
   note,
   append,
   role = "rm",
+  selectedAdvice,
 }: {
   id: string;
   note: string;
   append: (text: string) => void;
   role?: "rm" | "sme";
+  selectedAdvice?: import("../../workflow/contract").Advice | null;
 }) {
   const t = useCopy();
   const { short } = useMoney();
@@ -71,6 +73,9 @@ export function Assistant({
       persona,
       role,
     );
+    if(!result.blocked && selectedAdvice && role==="rm") {
+      result.answer = selectedAdvice.text + "\n" + (selectedAdvice.summary?.label ?? "Không đề xuất vay") + (selectedAdvice.permission?.shortageVnd ? " · Còn thiếu " + selectedAdvice.permission.shortageVnd.toLocaleString("vi-VN")+" VND" : "");
+    }
     set(result);
   }
 
@@ -82,7 +87,7 @@ export function Assistant({
     <>
       <button className="ask-ai" onClick={() => dialog.current?.showModal()}>
         <Sparkles aria-hidden="true" />
-        {t("Trợ lý AI (3 chốt)", "AI assistant (3-gate)")}
+        {t("Trợ lý AI (mẫu)", "AI assistant (demo)")}
       </button>
       <dialog
         className="assistant"
@@ -98,7 +103,7 @@ export function Assistant({
           <div>
             <b id="assist-title">
               <Sparkles aria-hidden="true" />{" "}
-              {t("Trợ lý CashCompass · Pipeline TO-BE", "CashCompass AI · TO-BE Pipeline")}
+              {t("Trợ lý CashCompass · Mô phỏng", "CashCompass AI · Simulation")}
             </b>
             <small className="cc-mono">
               {id} · BF-08a → AI Draft → BF-08b ·{" "}

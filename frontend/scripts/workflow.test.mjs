@@ -1,0 +1,8 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {createDemo} from "../src/workflow/demo.ts";
+import {mayRequest,parseSnapshot} from "../src/workflow/contract.ts";
+const rm={role:"rm",id:"rm1"},checker={role:"credit_checker",id:"checker"},owner={role:"sme",id:"sme"};
+test("conditional release forbids request at command guard",async()=>{const port=createDemo();let s=await port(rm).read();s=await port(rm).send(s.version,{type:"SELECT",id:"C",reason:"partial"});s=await port(rm).send(s.version,{type:"SUBMIT",verified:true});s=await port(checker).send(s.version,{type:"APPROVE",comment:""});const o=await port(owner).read();assert.equal(o.advice.permission.shortageVnd,200000000);assert.equal(mayRequest(o),false);await assert.rejects(port(owner).send(o.version,{type:"REQUEST_LOAN",confirmed:true}))});
+test("maker cannot self-approve and stale command rejected",async()=>{const port=createDemo();const s=await port(rm).read();const sent=await port(rm).send(s.version,{type:"SUBMIT",verified:true});await assert.rejects(port({role:"credit_checker",id:"rm1"}).send(sent.version,{type:"APPROVE",comment:""}));await assert.rejects(port(checker).send(s.version,{type:"APPROVE",comment:""}))});
+test("no permission, identity mismatch, withdraw",async()=>{const p=createDemo("published");const s=await p(owner).read();assert(mayRequest(s));assert.throws(()=>parseSnapshot({...s,caseId:"bad"},"sme",s.caseId));assert.throws(()=>parseSnapshot({...s,advice:{...s.advice,permission:undefined}},"sme",s.caseId));const next=await p(owner).send(s.version,{type:"WITHDRAW"});assert.equal(next.advice,null);assert.equal(next.staff,null);await assert.rejects(p(owner).send(next.version,{type:"REQUEST_LOAN",confirmed:true}))});

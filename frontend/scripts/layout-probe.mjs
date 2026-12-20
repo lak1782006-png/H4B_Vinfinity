@@ -1,0 +1,5 @@
+import {chromium} from "playwright";
+import {pathToFileURL} from "node:url";import {resolve} from "node:path";
+let b=await chromium.launch({executablePath:"C:/Program Files/Google/Chrome/Application/chrome.exe"});let p=await b.newPage({viewport:{width:320,height:900},offline:true});let u=pathToFileURL(resolve("dist/CashCompass_Demo.html")).href;
+await p.goto(u+"#/advice/SME1091");await p.getByRole("button",{name:"Chuyển sang SME",exact:true}).click();await p.getByRole("button",{name:"Đồng ý sử dụng dữ liệu",exact:true}).click();await p.locator(".wf-rank").waitFor();await p.goto(u+"#/forecast/SME1091/sim");await p.waitForTimeout(500);console.log(await p.locator("main").innerText().then(x=>x.slice(0,250)));console.log(await p.evaluate(()=>[...document.querySelectorAll("*")].map(e=>({c:e.className?.baseVal??e.className,t:e.tagName,w:Math.round(e.getBoundingClientRect().width),x:Math.round(e.getBoundingClientRect().right),o:getComputedStyle(e).overflowX,s:e.scrollWidth})).filter(z=>z.w>0&&(z.x>321||z.s>z.w+10)).slice(0,45)));await b.close()
+

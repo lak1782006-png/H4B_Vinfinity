@@ -29,8 +29,10 @@ export function Portfolio({
 }) {
   const t = useCopy();
   const { short } = useMoney();
-  const [query, search] = useState("");
-  const [filter, select] = useState("all");
+  const [query, search] = useState(()=>sessionStorage.getItem("cc.rm.query")||"");
+  const [filter, setFilter] = useState(()=>sessionStorage.getItem("cc.rm.filter")||"all");
+  function select(v:string){sessionStorage.setItem("cc.rm.filter",v);setFilter(v);}
+  function setQuery(v:string){sessionStorage.setItem("cc.rm.query",v);search(v);}
 
   const cases = useStories()
     .map((story) => {
@@ -127,7 +129,7 @@ export function Portfolio({
           <button
             onClick={() => {
               select("urgent");
-              search("");
+              setQuery("");
             }}
           >
             {t("Xem hồ sơ sắp đến hạn", "Show upcoming cases")} <ArrowUpRight />
@@ -144,7 +146,7 @@ export function Portfolio({
           <button
             onClick={() => {
               select("sf03");
-              search("");
+              setQuery("");
             }}
           >
             {t("Lọc hồ sơ cần xác minh", "Filter unverified")} <ShieldAlert />
@@ -195,7 +197,7 @@ export function Portfolio({
           <input
             type="search"
             value={query}
-            onChange={(e) => search(e.target.value)}
+            onChange={(e) => setQuery(e.target.value)}
             aria-label={t("Tìm hồ sơ", "Search cases")}
             placeholder={t("Tìm mã hoặc tình huống", "Search ID or case")}
           />
@@ -219,23 +221,15 @@ export function Portfolio({
           const lo = Math.min(...values);
           const hi = Math.max(...values, 0);
           const y = (v: number) => 4 + (36 * (hi - v)) / Math.max(1, hi - lo);
-          const v = session.states[id]?.versions.at(-1);
-          const state =
-            v?.status === "withdrawn"
-              ? t("Rút quyền", "Withdrawn")
-              : v?.released
-                ? t("Đã phát hành", "Released")
-                : v?.status === "approved"
-                  ? t("Chờ phát hành", "Awaiting release")
-                  : v?.status === "changes"
-                    ? t("Cần sửa", "Revise")
-                    : v?.status === "rejected"
-                      ? t("Từ chối", "Rejected")
-                      : v?.status === "pending"
-                        ? t("Chờ duyệt", "In review")
-                        : session.drafts[id]?.note
-                          ? t("Bản nháp", "Draft")
-                          : t("Lập tư vấn", "Prepare");
+          const file=session.files[id], v=file.state;
+          const state=file.withdrawn?t("Rút quyền","Withdrawn"):
+            v?.loan==="REQUESTED"?t("Đã gửi nhu cầu","Requested"):
+            v?.visible?t("Đã phát hành","Released"):
+            v?.status==="CHANGES_REQUESTED"?t("Cần sửa","Revise"):
+            v?.status==="REJECTED"?t("Từ chối","Rejected"):
+            v?.status==="PENDING_REVIEW"?t("Chờ duyệt","In review"):
+            samples[id].repaymentBlocked?t("Có ngoại lệ","Exception"):
+            v?t("Bản nháp","Draft"):t("Xem phương án","View options");
           return (
             <article
               className="portfolio-row"
@@ -315,7 +309,7 @@ export function Portfolio({
             {t("Không tìm thấy hồ sơ phù hợp.", "No matching cases.")}{" "}
             <button
               onClick={() => {
-                search("");
+                setQuery("");
                 select("all");
               }}
             >
