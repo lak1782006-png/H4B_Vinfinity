@@ -234,7 +234,7 @@ body {
 }
 @media (max-width: 950px) {
   .portfolio-row {
-    grid-template-columns: 1.6fr 1fr 0.8fr 1fr;
+    grid-template-columns: minmax(170px, 1.6fr) 1fr 1fr 0.8fr 1fr !important;
   }
   .portfolio-row > :nth-child(3) {
     display: none;
@@ -279,7 +279,7 @@ body {
     display: none;
   }
   .portfolio-row {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr 1fr !important;
     padding: 18px 14px;
     gap: 12px;
   }
@@ -480,7 +480,9 @@ body {
 }
 
 /* Keep desktop grids from forcing mobile document width. */
-.workspace,.forecast-page,.case-layout,.case-panel,.columns,.card,.metrics,.mode-switch{min-width:0}
+.workspace,.forecast-page,.case-layout,.case-panel,.columns,.card,.metrics,.mode-switch,.portfolio-title>div,.chart,.chart details,.chart .scroll{min-width:0;max-width:100%}
+.chart .scroll{overflow-x:auto;display:block}
+.portfolio-title .cc-chip,.forecast-page .cc-chip{white-space:normal;max-width:100%;line-height:1.35;text-align:left}
 .forecast-page .card,.case-panel,.simulator{overflow-wrap:anywhere}
 .forecast-page .row>*{min-width:0}
-@media(max-width:760px){.forecast-page .case-layout,.forecast-page .columns,.forecast-page .metrics{grid-template-columns:minmax(0,1fr)}.forecast-page .row{flex-wrap:wrap}.forecast-page .mode-switch{display:flex;flex-wrap:wrap}.forecast-page .tabs{max-width:100%;flex-wrap:wrap}.forecast-page svg{max-width:100%}}
+@media(max-width:760px){.forecast-page .case-layout,.forecast-page .columns,.forecast-page .metrics{grid-template-columns:minmax(0,1fr)}.forecast-page .row{flex-wrap:wrap}.forecast-page .mode-switch{display:flex;flex-wrap:wrap}.forecast-page .tabs{max-width:100%;flex-wrap:wrap}.forecast-page svg{max-width:100%}.forecast-page .card,.forecast-page details{overflow-x:clip}}

@@ -36,10 +36,16 @@ export function Advice({
   id,
   owner, demoTab, demoDelay, onDelay, reviewing = false,
   session,
+  independentRm = false,
+  basePrefix = "",
+  onResetRm,
 }: {
   id: string;
   owner: boolean; demoTab?: string; demoDelay?: number; onDelay?: (delay:number)=>void; reviewing?: boolean;
   session: ReturnType<typeof useSampleSession>;
+  independentRm?: boolean;
+  basePrefix?: string;
+  onResetRm?: () => void;
 }) {
   const { evidence, record, drafts, save, files } = session;
   const t = useCopy(),
@@ -87,7 +93,7 @@ export function Advice({
   const requirement=count<s.items.length?t("Đối chiếu chứng từ và công việc","Check documents and tasks")+" · "+count+"/"+s.items.length:
     current?.status==="CHANGES_REQUESTED"&&last?.text===current.advice?.text&&last?.note.trim()===draft.note.trim()?
       t("Cập nhật phương án hoặc ghi chú xử lý","Revise the selection or response"):undefined;
-  const ownerUrl="#/owner/"+id+(current?.visible?"?tab=report":"");
+  const ownerUrl = "#" + basePrefix + "/owner/" + id + (current?.visible ? "?tab=report" : "");
   const statusLabel:Record<string,string>={
     PENDING_REVIEW:t("Chờ duyệt","Pending"),
     APPROVED:t("Đã phát hành","Released"),
@@ -100,21 +106,51 @@ export function Advice({
   return (
     <main className="wrap rm-case">
       <div className="rm-links">
-        <a className="back" href={"#/forecast/"+id}><ArrowLeft size={16}/>{t("Dự báo","Forecast")} · {id}</a>
+        <a className="back" href={"#" + basePrefix + "/forecast/" + id}><ArrowLeft size={16}/>{t("Dự báo","Forecast")} · {id}</a>
         <a href="#/rm">{t("Danh mục RM","RM portfolio")}</a>
-        <a href={ownerUrl}>{t("Cổng chủ doanh nghiệp","Owner portal")} ↗</a>
+        {independentRm ? (
+          onResetRm && (
+            <button type="button" className="rg-reset-btn" onClick={onResetRm}>
+              <RotateCcw size={14} aria-hidden="true" />
+              {t("Đặt lại phiên RM", "Reset RM session")}
+            </button>
+          )
+        ) : (
+          <a href={ownerUrl}>{t("Cổng chủ doanh nghiệp","Owner portal")} ↗</a>
+        )}
       </div>
+      {independentRm && (
+        <p className="wf-session-tag">
+          {t(
+            "Phiên RM & Checker độc lập · Dữ liệu mẫu · Doanh nghiệp đã chia sẻ từ trước · Không ảnh hưởng tour SME.",
+            "Independent RM & Checker session · Sample data · Shared by business beforehand · Isolated from SME tour.",
+          )}
+        </p>
+      )}
+      {!independentRm && basePrefix && (
+        <p className="wf-session-tag wf-session-linked">
+          {t(
+            "Demo liên thông (SME → RM → Checker → SME) · Tách biệt với hai trải nghiệm độc lập.",
+            "Linked demo (SME → RM → Checker → SME) · Separate from the two independent flows.",
+          )}{" "}
+          {onResetRm && (
+            <button type="button" className="rg-reset-btn" onClick={onResetRm}>
+              {t("Đặt lại phiên liên thông", "Reset linked session")}
+            </button>
+          )}
+        </p>
+      )}
       <div className="wf">
         <div className="wf-tools">
           <div className="rm-id"><small>{t("Hồ sơ mô phỏng","Sample file")} · {id} · {s.scope==="market"?t("Thị trường","Market"):"VPBank"}</small><h2>{t(...s.title)}</h2></div>
           <div className="wf-roles" role="group" aria-label={t("Vai trò mô phỏng","Simulated roles")}>
-            <button aria-pressed={!reviewing&&!consentView} onClick={()=>{showOwner(false);location.hash="#/advice/"+id;}}>RM</button>
-            <button aria-pressed={reviewing&&!consentView} onClick={()=>{showOwner(false);location.hash="#/review/"+id;}}>Checker</button>
-            <button aria-pressed={consentView} onClick={()=>showOwner(true)}>SME</button>
+            <button type="button" aria-pressed={!reviewing&&!consentView} onClick={()=>{showOwner(false);location.hash="#" + basePrefix + "/advice/"+id;}}>RM</button>
+            <button type="button" aria-pressed={reviewing&&!consentView} onClick={()=>{showOwner(false);location.hash="#" + basePrefix + "/review/"+id;}}>Checker</button>
+            {!independentRm && <button type="button" aria-pressed={consentView} onClick={()=>showOwner(true)}>SME</button>}
           </div>
         </div>
         <nav className="rm-switch" aria-label={t("Hồ sơ mẫu","Sample cases")}>
-          {Object.keys(samples).map(key=><a href={(reviewing?"#/review/":"#/advice/")+key} key={key} aria-current={key===id?"page":undefined}>{key}</a>)}
+          {Object.keys(samples).map(key=><a href={"#" + basePrefix + (reviewing?"/review/":"/advice/")+key} key={key} aria-current={key===id?"page":undefined}>{key}</a>)}
         </nav>
         {consentView?<div className="wf-inline">
           <span>{t("Vai trò chủ doanh nghiệp","Business owner")} · {id}<br/>{!consent&&t("Cho phép sử dụng dữ liệu mẫu để phân tích, xếp hạng và kiểm duyệt khuyến nghị?","Allow sample data to be used for analysis, ranking and review?")}</span>
@@ -128,9 +164,18 @@ export function Advice({
         </div>:!port?<div className="rm-consent">
           <h1>{t("Xác nhận quyền dữ liệu","Confirm data access")}</h1>
           <p>{file.withdrawn?t("Đã rút quyền. Cần cấp lại và duyệt từ đầu.","Withdrawn. New consent and review required."):t("Cần SME đồng ý chia sẻ dữ liệu để xem xếp hạng.","SME consent is required to see the ranking.")}</p>
-          <button className="wf-primary" onClick={()=>showOwner(true)}>{t("Chuyển sang SME","Switch to SME")}</button>
-        </div>:<Workspace key={actor.role} port={port} actor={actor} requirement={requirement}
-          onRole={role=>{location.hash=role==="sme"?ownerUrl:role==="rm"?"#/advice/"+id:"#/review/"+id;}}/>}
+          {independentRm ? (
+            onResetRm && (
+              <button type="button" className="wf-primary" onClick={onResetRm}>
+                {t("Khởi tạo lại phiên RM mẫu", "Reset sample RM session")}
+              </button>
+            )
+          ) : (
+            <button type="button" className="wf-primary" onClick={()=>showOwner(true)}>{t("Chuyển sang SME","Switch to SME")}</button>
+          )}
+        </div>:<Workspace key={actor.role} port={port} actor={actor} requirement={requirement} independentRm={independentRm}
+          onGoToChecks={()=>{document.getElementById("case-checks")?.scrollIntoView({block:"start"});document.getElementById("case-checks")?.focus();}}
+          onRole={role=>{location.hash=role==="sme"?ownerUrl:"#" + basePrefix + (role==="rm"?"/advice/":"/review/")+id;}}/>}
         {port&&!consentView&&file.history.length>0&&<div className="ledger">
           {file.history.map((entry,i)=><details key={entry.version}><summary>{t("Bản trình","Submission")} {i+1} · {statusLabel[entry.status]}</summary>
           <small className="cc-mono">V{entry.version} · {computeMockFingerprint(JSON.stringify([id,entry.version,entry.text,entry.note]))}</small><p>{entry.text}</p><p>RM · {entry.note||"—"}</p>{entry.comment&&<p>Checker · {entry.comment}</p>}</details>)}
@@ -279,7 +324,7 @@ export function Advice({
               </p>
             </aside>
           </div>
-        <a className="back" href={"#/advice/"+id} onClick={e=>{e.preventDefault();document.querySelector<HTMLElement>(".wf-review")?.scrollIntoView({block:"center"});}}>{t("Quay lại xác minh","Back to verification")} ↑</a>
+        <a className="back" href={"#" + basePrefix + "/advice/"+id} onClick={e=>{e.preventDefault();document.querySelector<HTMLElement>(".wf-review")?.scrollIntoView({block:"center"});}}>{t("Quay lại xác minh","Back to verification")} ↑</a>
       </div>}
     </main>
   );

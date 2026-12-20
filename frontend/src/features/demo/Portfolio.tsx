@@ -1,11 +1,12 @@
-import { useState } from "react";
 import {
   ArrowUpRight,
   CalendarDays,
-  FilePenLine,
+  FileSearch,
   PlayCircle,
+  RotateCcw,
   Search,
   ShieldAlert,
+  ShieldCheck,
   Sparkles,
   TriangleAlert,
 } from "lucide-react";
@@ -24,15 +25,25 @@ import {
 
 export function Portfolio({
   session,
+  query,
+  setQuery,
+  filter,
+  setFilter,
+  onResetRm,
+  basePrefix = "",
+  samplePreSeeded = false,
 }: {
   session: ReturnType<typeof useSampleSession>;
+  query: string;
+  setQuery: (v: string) => void;
+  filter: string;
+  setFilter: (v: string) => void;
+  onResetRm?: () => void;
+  basePrefix?: string;
+  samplePreSeeded?: boolean;
 }) {
   const t = useCopy();
   const { short } = useMoney();
-  const [query, search] = useState(()=>sessionStorage.getItem("cc.rm.query")||"");
-  const [filter, setFilter] = useState(()=>sessionStorage.getItem("cc.rm.filter")||"all");
-  function select(v:string){sessionStorage.setItem("cc.rm.filter",v);setFilter(v);}
-  function setQuery(v:string){sessionStorage.setItem("cc.rm.query",v);search(v);}
 
   const cases = useStories()
     .map((story) => {
@@ -82,6 +93,15 @@ export function Portfolio({
             <span className="cc-chip cc-chip-gold cc-mono">
               {t("BF-01 · DANH MỤC RM · PII ĐÃ CHE", "BF-01 · RM PORTFOLIO · PII MASKED")}
             </span>
+            {samplePreSeeded && (
+              <span className="cc-chip cc-chip-sme">
+                <ShieldCheck aria-hidden="true" />
+                {t(
+                  "Dữ liệu mẫu · Doanh nghiệp đã chia sẻ từ trước",
+                  "Sample data · Shared by business beforehand",
+                )}
+              </span>
+            )}
             <span className="cc-chip cc-chip-ai">
               <Sparkles aria-hidden="true" />
               {t("Cold-Start ML (D-13)", "Cold-Start ML (D-13)")}
@@ -90,9 +110,23 @@ export function Portfolio({
           <h1>{t("Danh mục khách hàng", "Client portfolio")}</h1>
         </div>
         <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
-          <a href="#/demo/cases" className="button" style={{ background: "var(--soft)", color: "var(--ink)", border: "1px solid var(--border)" }}>
+          {onResetRm && (
+            <button type="button" onClick={onResetRm} className="rg-reset-btn">
+              <RotateCcw aria-hidden="true" style={{ width: 15, height: 15 }} />
+              {t("Đặt lại phiên RM", "Reset RM session")}
+            </button>
+          )}
+          <a
+            href="#/demo/cases"
+            className="button"
+            style={{
+              background: "var(--soft)",
+              color: "var(--ink)",
+              border: "1px solid var(--border)",
+            }}
+          >
             <PlayCircle aria-hidden="true" />
-            {t("Xem 4 tình huống Demo", "View 4 Demo cases")}
+            {t("Xem 4 tình huống SME", "View 4 SME stories")}
           </a>
           <span className="cc-chip cc-mono">
             <CalendarDays aria-hidden="true" />
@@ -101,7 +135,10 @@ export function Portfolio({
         </div>
       </div>
 
-      <div className="portfolio-summary" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
+      <div
+        className="portfolio-summary"
+        style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}
+      >
         <section>
           <span>{t("Nhu cầu vốn · 26 tuần", "Funding need · 26 weeks")}</span>
           <strong>{short(total)}</strong>
@@ -127,8 +164,9 @@ export function Portfolio({
             {urgent.length} / {cases.length}
           </strong>
           <button
+            type="button"
             onClick={() => {
-              select("urgent");
+              setFilter("urgent");
               setQuery("");
             }}
           >
@@ -141,11 +179,13 @@ export function Portfolio({
             {heldCount} / {cases.length}
           </strong>
           <small>
-            {anomalyCount} {t("hồ sơ có cờ Anomaly quá khứ", "cases with past-only anomaly flag")}
+            {anomalyCount}{" "}
+            {t("hồ sơ có cờ Anomaly quá khứ", "cases with past-only anomaly flag")}
           </small>
           <button
+            type="button"
             onClick={() => {
-              select("sf03");
+              setFilter("sf03");
               setQuery("");
             }}
           >
@@ -158,13 +198,16 @@ export function Portfolio({
           <p className="cc-mono" style={{ fontSize: 13 }}>
             {cases[0].id} · {cases[0].due}
           </p>
-          <a href={"#/forecast/" + cases[0].id}>
+          <a href={`#${basePrefix}/forecast/${cases[0].id}`}>
             {t("Mở dự báo", "View forecast")} <ArrowUpRight />
           </a>
         </section>
       </div>
 
-      <p className="note" style={{ fontSize: 13, marginTop: 14, display: "flex", gap: 8, alignItems: "center" }}>
+      <p
+        className="note"
+        style={{ fontSize: 13, marginTop: 14, display: "flex", gap: 8, alignItems: "center" }}
+      >
         <Sparkles aria-hidden="true" style={{ color: "var(--ai)" }} />
         <span>
           {t(
@@ -184,16 +227,17 @@ export function Portfolio({
             ["vpbank", t("Chỉ VPBank", "VPBank only")],
           ].map(([key, label]) => (
             <button
+              type="button"
               key={key}
               aria-pressed={filter === key}
-              onClick={() => select(key)}
+              onClick={() => setFilter(key)}
             >
               {label}
             </button>
           ))}
         </div>
         <label>
-          <Search />
+          <Search aria-hidden="true" />
           <input
             type="search"
             value={query}
@@ -207,37 +251,58 @@ export function Portfolio({
       <div className="portfolio-rows">
         <div
           className="portfolio-row headings"
-          style={{ gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 135px 110px 130px" }}
+          style={{ gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 140px 110px 150px" }}
         >
           <span>{t("Hồ sơ (đã che PII)", "Case (PII masked)")}</span>
           <span>{t("Ngày cần vốn", "Need date")} ↑</span>
           <span>{t("Dòng tiền", "Cash flow")}</span>
           <span>{t("Tín hiệu AI (D-13)", "AI signal (D-13)")}</span>
           <span>{t("Nhu cầu", "Need")}</span>
-          <span>{t("Tư vấn", "Advice")}</span>
+          <span>{t("Tình trạng / Mở", "Status / Open")}</span>
         </div>
         {visible.map(({ id, label, icon: Icon, due, need, days, scope, masked, ml, sf03 }) => {
           const values = series[id];
           const lo = Math.min(...values);
           const hi = Math.max(...values, 0);
           const y = (v: number) => 4 + (36 * (hi - v)) / Math.max(1, hi - lo);
-          const file=session.files[id], v=file.state;
-          const state=file.withdrawn?t("Rút quyền","Withdrawn"):
-            v?.loan==="REQUESTED"?t("Đã gửi nhu cầu","Requested"):
-            v?.visible?t("Đã phát hành","Released"):
-            v?.status==="CHANGES_REQUESTED"?t("Cần sửa","Revise"):
-            v?.status==="REJECTED"?t("Từ chối","Rejected"):
-            v?.status==="PENDING_REVIEW"?t("Chờ duyệt","In review"):
-            samples[id].repaymentBlocked?t("Có ngoại lệ","Exception"):
-            v?t("Bản nháp","Draft"):t("Xem phương án","View options");
+          const file = session.files[id];
+          const v = file.state;
+          const state = file.withdrawn
+            ? t("Rút quyền", "Withdrawn")
+            : v?.loan === "REQUESTED"
+              ? t("Đã gửi nhu cầu", "Requested")
+              : v?.visible
+                ? t("Đã phát hành", "Released")
+                : v?.status === "CHANGES_REQUESTED"
+                  ? t("Cần sửa", "Revise")
+                  : v?.status === "REJECTED"
+                    ? t("Từ chối", "Rejected")
+                    : v?.status === "PENDING_REVIEW"
+                      ? t("Chờ duyệt", "In review")
+                      : samples[id].repaymentBlocked
+                        ? t("Có ngoại lệ", "Exception")
+                        : v
+                          ? t("Quyền mẫu sẵn", "Sample shared")
+                          : t("Chờ quyền", "Needs consent");
+          const tone =
+            file.withdrawn || v?.status === "REJECTED" || samples[id].repaymentBlocked
+              ? "cc-chip-red"
+              : v?.status === "CHANGES_REQUESTED" || v?.status === "PENDING_REVIEW"
+                ? "cc-chip-gold"
+                : v?.visible
+                  ? "cc-chip-det"
+                  : "cc-chip-sme";
+          const forecastHref = `#${basePrefix}/forecast/${id}`;
           return (
             <article
               className="portfolio-row"
               key={id}
-              style={{ gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 135px 110px 130px" }}
+              style={{
+                gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 140px 110px 150px",
+              }}
             >
-              <a className="client" href={"#/forecast/" + id}>
-                <Icon />
+              <a className="client" href={forecastHref}>
+                <Icon aria-hidden="true" />
                 <span>
                   {label}
                   <small className="cc-mono">
@@ -263,9 +328,7 @@ export function Portfolio({
                   strokeDasharray="3 3"
                 />
                 <polyline
-                  points={values
-                    .map((val, i) => [5 + i * 4, y(val)].join(","))
-                    .join(" ")}
+                  points={values.map((val, i) => [5 + i * 4, y(val)].join(",")).join(" ")}
                   fill="none"
                   stroke="var(--line)"
                   strokeWidth="2"
@@ -285,7 +348,9 @@ export function Portfolio({
                   Health {ml.healthScore}/100
                 </span>
                 {ml.anomalyFlag && (
-                  <small style={{ color: "var(--ai)", display: "flex", alignItems: "center", gap: 4 }}>
+                  <small
+                    style={{ color: "var(--ai)", display: "flex", alignItems: "center", gap: 4 }}
+                  >
                     <TriangleAlert aria-hidden="true" style={{ width: 12, height: 12 }} />
                     {t("Anomaly quá khứ", "Past anomaly")}
                   </small>
@@ -297,10 +362,14 @@ export function Portfolio({
                 )}
               </div>
               <strong>{short(need)}</strong>
-              <a className="to-file" href={"#/advice/" + id}>
-                <FilePenLine />
-                {state}
-              </a>
+              <div style={{ display: "grid", gap: 6, justifyItems: "start" }}>
+                <span className={`cc-chip ${tone}`}>{state}</span>
+                {/* Both entry paths open Forecast first (V3.1 AC08) */}
+                <a className="to-file" href={forecastHref}>
+                  <FileSearch aria-hidden="true" />
+                  {t("Mở hồ sơ", "Open case")}
+                </a>
+              </div>
             </article>
           );
         })}
@@ -308,9 +377,10 @@ export function Portfolio({
           <p role="status">
             {t("Không tìm thấy hồ sơ phù hợp.", "No matching cases.")}{" "}
             <button
+              type="button"
               onClick={() => {
                 setQuery("");
-                select("all");
+                setFilter("all");
               }}
             >
               {t("Xóa bộ lọc", "Clear filters")}

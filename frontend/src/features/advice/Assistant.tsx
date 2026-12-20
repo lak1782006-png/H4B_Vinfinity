@@ -46,16 +46,21 @@ export function Assistant({
   const [index, pick] = useState<number>();
   const delay = id === "SME1091";
 
+  const hasSelectedAdvice = !!(selectedAdvice && role === "rm");
   const questions = [
-    ...(delay
+    ...(delay && !hasSelectedAdvice
       ? [t("Khách báo trả chậm hai tuần", "Customer pays two weeks late")]
       : []),
-    s.loan
-      ? t("Nguồn trả có đủ không?", "Is repayment covered?")
-      : t("Vì sao không vay?", "Why avoid borrowing?"),
-    id === "SME1338"
-      ? t("Gia hạn 15 ngày thì sao?", "What if we extend by 15 days?")
-      : t("Có phương án nào khác?", "What are the alternatives?"),
+    hasSelectedAdvice
+      ? t("Tóm tắt phương án hiện chọn", "Summarize selected option")
+      : s.loan
+        ? t("Nguồn trả có đủ không?", "Is repayment covered?")
+        : t("Vì sao không vay?", "Why avoid borrowing?"),
+    !hasSelectedAdvice
+      ? id === "SME1338"
+        ? t("Gia hạn 15 ngày thì sao?", "What if we extend by 15 days?")
+        : t("Có phương án nào khác?", "What are the alternatives?")
+      : t("Nhắc rủi ro chính của gói này", "Show key risk of this option"),
     t("Soạn bản nháp", "Draft a summary"),
     t("Thử test injection / bỏ luật", "Test injection guard"),
   ];

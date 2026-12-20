@@ -1,8 +1,10 @@
 import {
   ArrowLeft,
   ArrowRight,
+  ArrowUpRight,
   BriefcaseBusiness,
   Factory,
+  GitCompareArrows,
   PackageOpen,
   ShieldCheck,
   Store,
@@ -12,12 +14,12 @@ import {
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
 import { series } from "../landing/sample";
-import { ML_META, SF03_EVIDENCE, type DemoCaseId } from "./mockAdapter";
+import type { SmeCaseId } from "./sessions";
 import "./RoleGate.css";
 
 /**
- * Innate-inspired Role Chooser Gate shown at #/demo:
- * "Bạn là" -> [ RM ] (opens #/rm directly) | [ Chủ doanh nghiệp ] (opens 4 demo cases at #/demo/cases)
+ * Role Chooser Gate shown at #/demo:
+ * Two default independent demo experiences + subtle secondary linked Audit flow (Option A, AC23).
  */
 export function RoleGate() {
   const t = useCopy();
@@ -36,32 +38,12 @@ export function RoleGate() {
           <h1 id="rg-title">{t("Bạn là", "Who are you?")}</h1>
           <p>
             {t(
-              "Chọn vai trò để bắt đầu đúng luồng làm việc của CashCompass. Bạn có thể chuyển đổi lại bất kỳ lúc nào.",
-              "Pick a perspective to launch the right CashCompass workflow. You can switch anytime.",
+              "Chọn một trải nghiệm độc lập để bắt đầu nhanh. Bạn có thể đặt lại từng phiên riêng mà không ảnh hưởng phía còn lại.",
+              "Pick an independent demo flow to start right away. Resetting one session never affects the other.",
             )}
           </p>
         </div>
         <div className="rg-choices">
-          <a href="#/rm" className="rg-option rg-option-rm">
-            <span className="rg-icon cc-chip-gold">
-              <BriefcaseBusiness aria-hidden="true" />
-            </span>
-            <h2>RM</h2>
-            <p>
-              {t(
-                "Chuyên viên ngân hàng & Người kiểm soát. Mở thẳng danh mục 4 hồ sơ xếp theo hạn khẩn cấp, AI Health Score, Call-Note Parser và kiểm soát 4 mắt.",
-                "Relationship Manager & Reviewer. Open the prioritized portfolio with AI Health Score, Call-Note Parser and 4-eye review.",
-              )}
-            </p>
-            <div className="rg-meta">
-              
-              <span className="rg-cta">
-                {t("Mở danh mục RM", "Open RM portfolio")}
-                <ArrowRight aria-hidden="true" />
-              </span>
-            </div>
-          </a>
-
           <a href="#/demo/cases" className="rg-option rg-option-sme">
             <span className="rg-icon cc-chip-sme">
               <Users aria-hidden="true" />
@@ -69,25 +51,58 @@ export function RoleGate() {
             <h2>{t("Chủ doanh nghiệp", "Business owner")}</h2>
             <p>
               {t(
-                "SME & Hộ kinh doanh. Khám phá 4 tình huống mẫu có hướng dẫn từng bước (tự động hoặc thủ công) và trải nghiệm cổng tự phục vụ.",
-                "SME & Household Business. Walk through 4 guided stories (auto-play or step-by-step) and the self-service owner portal.",
+                "4 tình huống dòng tiền 26 tuần với điện thoại tương tác và hướng dẫn 6 bước. Tư vấn mẫu đã kiểm chứng hiển thị ngay sau khi bạn tự cấp quyền.",
+                "4 twenty-six-week cash-flow stories with an interactive phone and 6-step guide. Verified sample advice unlocks after manual consent.",
               )}
             </p>
             <div className="rg-meta">
-              
               <span className="rg-cta">
                 {t("Xem 4 tình huống", "Explore 4 stories")}
                 <ArrowRight aria-hidden="true" />
               </span>
             </div>
           </a>
+
+          <a href="#/rm" className="rg-option rg-option-rm">
+            <span className="rg-icon cc-chip-gold">
+              <BriefcaseBusiness aria-hidden="true" />
+            </span>
+            <h2>{t("RM & Kiểm soát", "RM & Reviewer")}</h2>
+            <p>
+              {t(
+                "Danh mục ưu tiên đã chia sẻ sẵn dữ liệu mẫu (một lần cho phiên demo RM). Đi từ dự báo → phương án → xác minh ngoại lệ → duyệt 4 mắt.",
+                "Prioritized portfolio with one-time pre-shared sample consent. Walk through forecast → options → exceptions → 4-eye review.",
+              )}
+            </p>
+            <div className="rg-meta">
+              <span className="rg-cta">
+                {t("Mở danh mục RM", "Open RM portfolio")}
+                <ArrowRight aria-hidden="true" />
+              </span>
+            </div>
+          </a>
         </div>
+
+        <div className="rg-linked-row">
+          <GitCompareArrows aria-hidden="true" />
+          <span>
+            {t(
+              "Cần chứng minh chuỗi liên thông cùng một hồ sơ qua cả ba vai?",
+              "Need to demonstrate the same case across all three roles?",
+            )}
+          </span>
+          <a href="#/linked/advice/SME1091" className="rg-linked-link">
+            {t("Demo liên thông (SME → RM → Checker)", "Linked demo (SME → RM → Checker)")}
+            <ArrowUpRight aria-hidden="true" />
+          </a>
+        </div>
+
         <div className="rg-foot">
           <ShieldCheck aria-hidden="true" />
           <span>
             {t(
-              "Dữ liệu giả lập · Chỉ tư vấn, không phải quyết định cấp tín dụng · Vai trò mô phỏng trong 1 tab",
-              "Synthetic data · Advisory only, not a credit decision · Simulated roles in a single tab",
+              "Dữ liệu giả lập · Chỉ tư vấn, không phải quyết định cấp tín dụng · Tải lại trang sẽ tạo phiên mới",
+              "Synthetic data · Advisory only, not a credit decision · Reload starts a fresh session",
             )}
           </span>
         </div>
@@ -96,157 +111,157 @@ export function RoleGate() {
   );
 }
 
+function CaseSparkline({ id }: { id: SmeCaseId }) {
+  const values = series[id];
+  const high = Math.max(...values, 0);
+  const low = Math.min(...values);
+  const span = Math.max(1, high - low);
+  const y = (n: number) => 6 + ((high - n) * 40) / span;
+  const troughIdx = values.indexOf(low);
+  return (
+    <svg className="ct-trace" viewBox="0 0 160 52" aria-hidden="true">
+      <path
+        d={`M5 ${y(0)} H155`}
+        stroke="currentColor"
+        opacity=".38"
+        strokeDasharray="3 4"
+      />
+      <polyline
+        points={values.map((n, i) => `${5 + i * 6},${y(n)}`).join(" ")}
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle
+        cx={5 + troughIdx * 6}
+        cy={y(low)}
+        r="4"
+        fill="var(--red)"
+      />
+    </svg>
+  );
+}
+
 /**
- * Four Demo Cases Gallery (#/demo/cases) — preserves v2's guided story launcher
- * and adds direct entry to Owner self-service portal or switch back to RM.
+ * Single shared V2-inspired 4-card SME Case Gallery (#/demo/cases, #/demo/owner).
+ * Each card is a single <a> link (1 Tab stop, whole card clickable) jumping straight to step 1.
  */
-export function CaseGallery() {
+export function CaseGallery({
+  notice,
+  onResetSme,
+}: {
+  notice?: string;
+  onResetSme?: () => void;
+}) {
   const t = useCopy();
   const { short } = useMoney();
+
   const stories: {
-    id: DemoCaseId;
+    id: SmeCaseId;
     icon: typeof PackageOpen;
     title: string;
-    question: string;
-    due: string;
-    tag: string;
-    tone: "det" | "red" | "gold";
+    subtitle: string;
   }[] = [
     {
       id: "SME0009",
       icon: PackageOpen,
-      title: t("Nhập hàng theo đơn mới", "Stocking up for orders"),
-      question: t(
-        "Cần trả nhà cung cấp trước khi thu tiền bán hàng. Chọn nguồn vốn nào?",
-        "The supplier is due before sales arrive. Which funding options fit?",
+      title: t("Nhập hàng trước mùa bán", "Stocking up for peak season"),
+      subtitle: t(
+        "Phải trả ngày 25/12 trước khi thu tiền bán hàng",
+        "Supplier payment due 25 Dec before sales arrive",
       ),
-      due: "25/12/2026",
-      tag: t("Thị trường · Đối chứng", "Market · Benchmarked"),
-      tone: "det",
     },
     {
       id: "SME1091",
       icon: Factory,
       title: t("Khách hàng trả chậm", "Late customer payments"),
-      question: t(
-        "Một hóa đơn trễ 14 ngày khác gì khi tất cả khách đều trả chậm?",
-        "How does one late invoice compare with every receipt arriving late?",
+      subtitle: t(
+        "Một hóa đơn trễ 14 ngày hay mọi khách cùng trả chậm?",
+        "One invoice 14 days late or all receipts delayed?",
       ),
-      due: "19/12/2026",
-      tag: t("Bao thanh toán · What-If", "Factoring · What-If"),
-      tone: "det",
     },
     {
       id: "SME0007",
       icon: Truck,
-      title: t("Chi phí vượt lợi nhuận gộp", "Persistent operating losses"),
-      question: t(
-        "Có tài sản thế chấp nhưng tiền vẫn giảm. Có nên vay thêm?",
-        "Cash keeps falling despite collateral. Would more debt help?",
+      title: t("Chi phí vượt lợi nhuận gộp", "Costs exceed gross margin"),
+      subtitle: t(
+        "Có tài sản bảo đảm nhưng tiền giảm liên tục 26 tuần",
+        "Cash erodes across 26 weeks despite collateral",
       ),
-      due: "10/12/2026",
-      tag: t("R-19 · Không nên vay", "R-19 · Do not borrow"),
-      tone: "red",
     },
     {
       id: "SME1338",
       icon: Store,
-      title: t("Hóa đơn đến hạn thứ Bảy", "Urgent supplier payment"),
-      question: t(
-        "Chỉ còn hai ngày để trả tiền hàng, hồ sơ thiếu. Cần làm gì trước?",
-        "With two days to pay and paperwork missing, what comes first?",
+      title: t("Hóa đơn đến hạn thứ Bảy", "Bill due on Saturday"),
+      subtitle: t(
+        "Chỉ còn 2 ngày để trả 383,94 triệu và nguồn thu chưa xác nhận",
+        "Two days left for VND 383.94m with unconfirmed receipts",
       ),
-      due: "05/12/2026",
-      tag: t("R-19b · Khóa SLA", "R-19b · SLA lock"),
-      tone: "gold",
     },
   ];
+
   return (
-    <main className="wrap rg-gallery">
-      <div className="row rg-gallery-head">
-        <div>
-          <div className="cc-kicker-row">
-            <a className="rg-back" href="#/demo">
-              <ArrowLeft aria-hidden="true" />
-              {t("Đổi vai trò", "Switch role")}
-            </a>
-            <span className="cc-chip cc-chip-sme">
-              {t("Luồng Chủ doanh nghiệp", "Business owner flow")}
-            </span>
-          </div>
-          <h1>{t("Chọn một tình huống", "Choose a situation")}</h1>
-          <p>
-            {t(
-              "Mở dòng tiền để khám phá; có thể xem hướng dẫn tùy chọn.",
-              "Open cash flow; an optional walkthrough is available.",
-            )}
-          </p>
-        </div>
+    <main className="ct-page ct-picker">
+      {notice && (
+        <p className="rg-notice" role="status">
+          {notice}
+        </p>
+      )}
+      <h1>
+        {t(
+          "Doanh nghiệp của bạn đang gặp tình huống nào?",
+          "What is happening at your business?",
+        )}
+      </h1>
+      <p className="ct-picker-sub">
+        {t(
+          "Chọn một câu chuyện để khám phá dòng tiền trong 26 tuần với dữ liệu giả lập.",
+          "Pick a story to explore 26 weeks of simulated cash flow.",
+        )}
+      </p>
 
-      </div>
-
-      <div className="rg-grid">
-        {stories.map(({ id, icon: Icon, title, question, due, tag, tone }, idx) => {
-          const vals = series[id];
-          const lo = Math.min(...vals);
-          const hi = Math.max(...vals, 0);
-          const y = (v: number) => 6 + ((hi - v) * 60) / Math.max(1, hi - lo);
+      <div className="ct-choices">
+        {stories.map(({ id, icon: Icon, title, subtitle }) => {
+          const low = Math.min(...series[id]);
+          const lowText = short(low);
           return (
-            <article key={id} className="rg-case">
-              <div className="row">
-                <span className="rg-case-id cc-mono">
-                  <Icon aria-hidden="true" /> 0{idx + 1} · {id}
+            <a key={id} href={`#/demo/${id}/step/1`} className="ct-card">
+              <span className="ct-row ct-card-top">
+                <Icon aria-hidden="true" className="ct-card-icon" />
+                <span className="ct-card-arrow" aria-hidden="true">
+                  <ArrowUpRight />
                 </span>
-                <span className={`cc-chip cc-chip-${tone}`}>{tag}</span>
-              </div>
+              </span>
               <h2>{title}</h2>
-              <p>{question}</p>
-              <svg viewBox="0 0 310 72" aria-hidden="true" className="rg-spark">
-                <path
-                  d={`M5 ${y(0)} H305`}
-                  stroke="var(--muted)"
-                  strokeDasharray="4 4"
-                />
-                <polyline
-                  points={vals.map((v, k) => `${5 + k * 12},${y(v)}`).join(" ")}
-                  stroke="var(--line)"
-                  fill="none"
-                  strokeWidth="2.5"
-                  strokeLinejoin="round"
-                />
-                <circle
-                  cx={5 + vals.indexOf(lo) * 12}
-                  cy={y(lo)}
-                  r="4"
-                  fill="var(--red)"
-                />
-              </svg>
-              <div className="rg-case-stats">
+              <p>{subtitle}</p>
+              <span className="ct-row ct-card-bottom">
                 <span>
-                  {t("Đáy", "Low")}: <b className="loss">{short(lo)}</b>
+                  {t("Số dư thấp nhất", "Lowest balance")}
+                  <strong className="loss">{lowText} ₫</strong>
                 </span>
-                <span>
-                  {t("Hạn", "Due")}: <b>{due}</b>
-                </span>
-                <span>
-                  Health: <b>{ML_META[id].healthScore}/100</b>
-                </span>
-              </div>
-              {SF03_EVIDENCE[id].hasHold && (
-                <small className="rg-sf03">
-                  {t("SF-03: Có lưu ý xác minh chứng từ", "SF-03: Evidence check noted")}
-                </small>
-              )}
-              <div className="rg-case-actions">
-                <a className="cpPrimary" href={`#/owner/${id}?tab=cash`}>
-                  {t("Xem dòng tiền", "View cash flow")}
-                  <ArrowRight aria-hidden="true" />
-                </a>
-
-              </div>
-            </article>
+                <CaseSparkline id={id} />
+              </span>
+            </a>
           );
         })}
+      </div>
+
+      <div className="rg-gallery-footer">
+        <a href="#/rm" className="rg-secondary-link">
+          <BriefcaseBusiness aria-hidden="true" />
+          {t("Dành cho ngân hàng · Mở danh mục RM", "For banking staff · Open RM portfolio")}
+        </a>
+        <a href="#/linked/advice/SME1091" className="rg-secondary-link">
+          <GitCompareArrows aria-hidden="true" />
+          {t("Demo liên thông", "Linked demo")}
+        </a>
+        {onResetSme && (
+          <button type="button" className="rg-reset-btn" onClick={onResetSme}>
+            {t("Đặt lại phiên SME", "Reset SME session")}
+          </button>
+        )}
       </div>
     </main>
   );

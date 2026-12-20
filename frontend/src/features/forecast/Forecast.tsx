@@ -39,12 +39,17 @@ import { useMoney } from "../../lib/money";
 export function Forecast({
   initialId,
   guided,
-  initialMode, allowed = [],
+  initialMode,
+  allowed = [],
+  basePrefix = "",
+  samplePreSeeded = false,
 }: {
   initialId: string;
   allowed?: string[];
   guided: boolean;
   initialMode: "" | "/compare" | "/sim";
+  basePrefix?: string;
+  samplePreSeeded?: boolean;
 }) {
   const { amount, short } = useMoney();
   const t = useCopy();
@@ -60,11 +65,11 @@ export function Forecast({
     window.history.replaceState(
       null,
       "",
-      keepTour ? "#/demo/" + selectedId : "#/forecast/" + selectedId + active,
+      keepTour ? "#/demo/" + selectedId + "/step/1" : "#" + basePrefix + "/forecast/" + selectedId + active,
     );
   }
   const [retry, reload] = useState(0);
-  const [role, setRole] = useState<Role>("rm");
+  const [role] = useState<Role>("rm");
   const [selectedId, setSelectedId] = useState(initialId);
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [cases, setCases] = useState<Pick<CaseListItem, "sme_id" | "nganh">[]>(
@@ -180,24 +185,23 @@ export function Forecast({
           <h1>{t("Dự báo dòng tiền", "Cash flow forecast")}</h1>
         </div>
         <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
-          <label>
-            {t("Vai trò mô phỏng", "Simulated role")}
-            <select
-              value={role}
-              onChange={(e) => {
-                setSeasonalOn(false);
-                setCfarOn(false);
-                if(e.target.value==="sme"){location.hash="#/owner/"+selectedId+"?tab=cash";return;} setRole(e.target.value as Role);
-              }}
-            >
-              <option value="rm">{t("Chuyên viên RM", "Relationship manager")}</option>
-              <option value="sme">{t("Chủ doanh nghiệp", "Business owner")}</option>
-              <option value="credit_checker">{t("Người kiểm soát", "Independent reviewer")}</option>
-            </select>
-          </label>
-          <a className="button" href={"#/advice/" + selectedId}>
-            {t("Xếp hạng và xác minh", "Rank and verify")} ↗
-          </a>
+          {samplePreSeeded && (
+            <span className="cc-chip cc-chip-sme">
+              {t(
+                "Dữ liệu mẫu · Doanh nghiệp đã chia sẻ từ trước",
+                "Sample data · Shared by business beforehand",
+              )}
+            </span>
+          )}
+          {!view && role === "rm" ? (
+            <button type="button" className="button" onClick={() => mode("/compare")}>
+              {t("Xem phương án", "View options")} →
+            </button>
+          ) : (
+            <a className="button" href={"#" + basePrefix + "/advice/" + selectedId}>
+              {t("Xếp hạng và xác minh", "Rank and verify")} ↗
+            </a>
+          )}
         </div>
       </div>
 
@@ -225,7 +229,7 @@ export function Forecast({
                 window.history.replaceState(
                   null,
                   "",
-                  "#/forecast/" + c.sme_id + view,
+                  "#" + basePrefix + "/forecast/" + c.sme_id + view,
                 );
                 setSelectedId(c.sme_id);
               }}
@@ -323,17 +327,19 @@ export function Forecast({
                   {t("Mô phỏng", "What-if")}
                 </button>
                 <div className="rail-links">
-                  <a href={"#/advice/" + selectedId}>
+                  <a href={"#" + basePrefix + "/advice/" + selectedId}>
                     <FilePenLine />
                     {t("Xếp hạng và xác minh", "Rank and verify")}
                   </a>
-                  <a href={"#/owner/" + selectedId}>
-                    <UserRound />
-                    {t("Chủ doanh nghiệp", "Owner portal")}
-                  </a>
-                  <a href="#/rm">
+                  {basePrefix && (
+                    <a href={"#" + basePrefix + "/owner/" + selectedId}>
+                      <UserRound />
+                      {t("Chủ doanh nghiệp", "Owner portal")}
+                    </a>
+                  )}
+                  <a href={basePrefix ? "#/linked/advice/" + selectedId : "#/rm"}>
                     <BriefcaseBusiness />
-                    {t("Về danh mục", "Portfolio")}
+                    {basePrefix ? t("Hồ sơ liên thông", "Linked case") : t("Về danh mục", "Portfolio")}
                   </a>
                 </div>
               </div>
