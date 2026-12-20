@@ -1,6 +1,13 @@
-import { offline, project, type Scenario } from "../demo/offline";
+import { project, type Scenario } from "../demo/offline";
+import {
+  CALL_NOTE_SAMPLES,
+  USE_MOCK,
+  parseMockCallNote,
+  type DemoCaseId,
+  type ParsedCallNote,
+} from "../demo/mockAdapter";
 import { useState, useRef, type FormEvent } from "react";
-import { ChartNoAxesCombined, RotateCcw } from "lucide-react";
+import { ChartNoAxesCombined, RotateCcw, Sparkles } from "lucide-react";
 import { cashcompassApi, type AnalyzeResponse } from "../../api/cashcompassApi";
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
@@ -38,6 +45,8 @@ export function Simulator({
   const [result, show] = useState<Scenario | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [callNote, setCallNote] = useState("");
+  const [parsed, setParsed] = useState<ParsedCallNote | null>(null);
   const seq = useRef(0);
   const id = analysis.sme_id;
   const options = examples[id as keyof typeof examples];
@@ -83,7 +92,7 @@ export function Simulator({
         revenue_shock_pct: Number(form.percent),
         owner_equity_vnd: equity,
       };
-      const data = offline
+      const data = USE_MOCK
         ? project(analysis, payload)
         : await cashcompassApi.simulateWhatIf(id, payload, "rm");
       if (request !== seq.current) return;
@@ -137,6 +146,79 @@ export function Simulator({
       .join(" · ") || t("Dự báo gốc", "Baseline");
   return (
     <div className="simulator live">
+      <div className="card" style={{ marginBottom: 16, background: "var(--ai-soft)", borderColor: "color-mix(in srgb, var(--ai) 35%, transparent)" }}>
+        <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
+          <span className="cc-chip cc-chip-ai cc-mono">
+            <Sparkles aria-hidden="true" />
+            {t("AI Call-Note Parser (BF-03 · mock POST /call-note)", "AI Call-Note Parser (BF-03 · mock POST /call-note)")}
+          </span>
+          <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+            {(CALL_NOTE_SAMPLES[id as DemoCaseId] ?? []).map((smp) => (
+              <button
+                key={smp.labelVi}
+                type="button"
+                style={{ fontSize: 12, padding: "4px 10px" }}
+                onClick={() => {
+                  setCallNote(smp.text);
+                  setParsed(null);
+                }}
+              >
+                {t(smp.labelVi, smp.labelEn)}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input
+            type="text"
+            value={callNote}
+            onChange={(e) => setCallNote(e.target.value)}
+            placeholder={t(
+              "Dán ghi chú cuộc gọi RM (vd: khách báo hóa đơn AR-SME1091-0061 trễ 14 ngày)…",
+              "Paste an RM call note (e.g., invoice AR-SME1091-0061 delayed 14 days)…",
+            )}
+            style={{
+              flex: 1,
+              minWidth: 240,
+              padding: "10px 14px",
+              borderRadius: 14,
+              border: "1px solid var(--border)",
+              background: "var(--surface)",
+              color: "var(--ink)",
+              font: "inherit",
+            }}
+          />
+          <button
+            type="button"
+            disabled={!callNote.trim()}
+            onClick={() => setParsed(parseMockCallNote(id, callNote))}
+          >
+            <Sparkles aria-hidden="true" />
+            {t("Trích xuất What-If", "Extract What-If")}
+          </button>
+        </div>
+        {parsed && (
+          <div style={{ marginTop: 10, padding: "10px 12px", borderRadius: 12, background: "var(--surface)", border: "1px solid var(--border)", fontSize: 13 }}>
+            <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+              <b className="cc-mono">{t(parsed.confidenceLabelVi, parsed.confidenceLabelEn)}</b>
+              <span className="cc-chip cc-chip-sme cc-mono">
+                {t("Số user nhập đã cách ly", "Isolated user input")}
+              </span>
+            </div>
+            <p style={{ marginTop: 6 }}>{t(parsed.summaryVi, parsed.summaryEn)}</p>
+            <small>{t(parsed.warningsVi[0], parsed.warningsEn[0])}</small>
+            {Object.keys(parsed.patch).length > 0 && (
+              <button
+                type="button"
+                style={{ marginTop: 8, fontSize: 12, padding: "6px 12px" }}
+                onClick={() => change({ ...initial, ...parsed.patch })}
+              >
+                {t("Áp dụng vào biểu mẫu mô phỏng (chưa ghi đè gốc)", "Load into simulator form (baseline untouched)")}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       <div className="sim-layout">
         <form className="sim-controls" onSubmit={run}>
           {guided && (id === "SME1091" || id === "SME1338") && (

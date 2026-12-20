@@ -9,6 +9,8 @@ import {
 } from "lucide-react";
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
+import { Assistant } from "../advice/Assistant";
+import type { GranularConsent } from "../advice/Advice";
 import { examples } from "../simulation/examples";
 import { series } from "../landing/sample";
 import { CashChart } from "../forecast/CashChart";
@@ -29,6 +31,8 @@ type Props = {
   onDelay?: (delay: number) => void;
   id: string;
   consent: boolean;
+  granularConsent?: GranularConsent;
+  onToggleGranular?: (key: keyof GranularConsent) => void;
   sent: string[];
   mark: (files: string[]) => void;
   locked: boolean;
@@ -41,12 +45,19 @@ export function Owner({
   demoDelay,
   onDelay,
   consent,
+  granularConsent,
+  onToggleGranular,
   toggleConsent,
   report,
   sent,
   mark,
   locked,
 }: Props) {
+  const g: GranularConsent = granularConsent ?? {
+    customer_data: consent,
+    cic_app_c1: consent,
+    cic_legal_c2: false,
+  };
   const t = useCopy(),
     { short, amount } = useMoney();
   const embedded = demoTab !== undefined;
@@ -158,6 +169,17 @@ export function Owner({
               <button className="button cc-next" onClick={() => open("try")}>
                 {t("Thử kịch bản", "Try a scenario")} <ArrowRight aria-hidden="true" />
               </button>
+              {!embedded && (
+                <div style={{ marginTop: 10 }}>
+                  <Assistant
+                    key={id + "-sme"}
+                    id={id}
+                    note=""
+                    role="sme"
+                    append={() => {}}
+                  />
+                </div>
+              )}
               <dl className="cc-summary">
                 <div><dt>{t("Dự phòng", "Safety buffer")}</dt><dd>{short(buffer)}</dd></div>
                 <div><dt>{t("Nhu cầu gồm dự phòng", "Need including buffer")}</dt><dd>{short(s.need)}</dd></div>
@@ -266,18 +288,44 @@ export function Owner({
       {tab === "files" && (
         <div className="owner-grid">
           <section className="card">
-            <h2>{t("Quyền dữ liệu", "Data consent")}</h2>
+            <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
+              <h2>{t("Quyền dữ liệu (S7)", "Data consent (S7)")}</h2>
+              <span className="cc-chip cc-chip-sme cc-mono">PDPL 91/2025</span>
+            </div>
             <p>
               {consent
                 ? t(
-                    "Bạn đã cho phép xử lý dữ liệu để tư vấn. Rút quyền sẽ khóa tư vấn hiện tại, xóa bản nháp và đặt lại chứng từ mẫu. Cấp lại cần duyệt phiên bản mới.",
-                    "Consent granted. Withdrawal locks advice, clears the draft and resets sample files. A new review is required after regrant.",
+                    "Bạn đã cấp đủ quyền tư vấn. Rút customer_data hoặc cic_app_c1 sẽ khóa tư vấn, xóa nháp và đặt lại chứng từ mẫu.",
+                    "Required consent granted. Withdrawing customer_data or cic_app_c1 locks advice, clears drafts and resets sample files.",
                   )
                 : t(
-                    "Cấp quyền cho nhóm tư vấn xử lý dữ liệu hồ sơ mẫu. Bạn vẫn xem được dòng tiền khi chưa cấp quyền.",
-                    "Allow the team to process sample case data for advice. Cash flow remains accessible without consent.",
+                    "Bật 2 quyền bắt buộc để nhóm tư vấn xử lý hồ sơ. Bạn vẫn xem được dòng tiền khi chưa cấp quyền.",
+                    "Enable the 2 required permissions to allow advisory processing. Cash flow stays visible without consent.",
                   )}
             </p>
+            <div style={{ display: "grid", gap: 8, marginBlock: 10 }}>
+              {(
+                [
+                  ["customer_data", t("Xử lý dữ liệu dòng tiền", "Cashflow data")],
+                  ["cic_app_c1", t("Tra cứu CIC (C1)", "CIC inquiry (C1)")],
+                  ["cic_legal_c2", t("Lưu trữ pháp lý (C2)", "Legal archive (C2)")],
+                ] as const
+              ).map(([key, label]) => (
+                <div key={key} className="owner-doc" style={{ paddingBlock: 6 }}>
+                  <span>
+                    <b className="cc-mono" style={{ fontSize: 12 }}>{key}</b>
+                    <small>{label}</small>
+                  </span>
+                  <button
+                    type="button"
+                    aria-pressed={g[key]}
+                    onClick={() => (onToggleGranular ? onToggleGranular(key) : consentAction())}
+                  >
+                    {g[key] ? t("Đang bật", "On") : t("Tắt", "Off")}
+                  </button>
+                </div>
+              ))}
+            </div>
             <button className="button" onClick={consentAction}>
               {consent
                 ? t("Rút đồng ý", "Withdraw consent")
@@ -356,6 +404,30 @@ export function Owner({
               </div>
               <h2>{t("Tư vấn đã kiểm tra", "Reviewed advice")}</h2>
               <p className="report-text">{report.text}</p>
+              <div
+                style={{
+                  padding: 12,
+                  borderRadius: 12,
+                  background: s.loan ? "var(--soft)" : "var(--gold-soft)",
+                  border: "1px solid var(--border)",
+                  fontSize: 13,
+                }}
+              >
+                <b className="cc-mono">
+                  {t("BF-12 · Hành động tiếp theo", "BF-12 · Next action")}
+                </b>
+                <p style={{ marginTop: 4 }}>
+                  {s.loan
+                    ? t(
+                        "Bàn giao hồ sơ đầy đủ cho chuyên viên ngân hàng để tiếp nhận thẩm định chính thức (không tự động duyệt vay).",
+                        "Hand off the verified file to your banking specialist for formal credit appraisal (not automatic loan approval).",
+                      )
+                    : t(
+                        "Ưu tiên thực hiện kế hoạch không vay: thu hồi công nợ quá hạn và rà soát cấu trúc chi phí trước khi đánh giá lại.",
+                        "Execute the non-credit action plan: collect overdue receivables and review operating costs before reassessing.",
+                      )}
+                </p>
+              </div>
               <small>
                 {t(
                   "Dữ liệu giả định · Không phải quyết định tín dụng",

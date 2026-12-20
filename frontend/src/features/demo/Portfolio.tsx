@@ -1,61 +1,105 @@
 import { useState } from "react";
-import { ArrowUpRight, Search, CalendarDays, FilePenLine } from "lucide-react";
+import {
+  ArrowUpRight,
+  CalendarDays,
+  FilePenLine,
+  PlayCircle,
+  Search,
+  ShieldAlert,
+  Sparkles,
+  TriangleAlert,
+} from "lucide-react";
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
 import { useStories } from "../landing/Journey";
 import { samples } from "../advice/samples";
 import type { useSampleSession } from "../advice/Advice";
 import { series } from "../landing/sample";
+import {
+  MASKED_NAMES,
+  ML_META,
+  SF03_EVIDENCE,
+  type DemoCaseId,
+} from "./mockAdapter";
 
 export function Portfolio({
   session,
 }: {
   session: ReturnType<typeof useSampleSession>;
 }) {
-  const t = useCopy(),
-    { short } = useMoney();
-  const [query, search] = useState(""),
-    [filter, select] = useState("all");
+  const t = useCopy();
+  const { short } = useMoney();
+  const [query, search] = useState("");
+  const [filter, select] = useState("all");
+
   const cases = useStories()
-    .map((story) => ({
-      ...story,
-      ...samples[story.id],
-      days:
-        (Date.parse(samples[story.id].due.split("/").reverse().join("-")) -
-          Date.parse("2026-12-03")) /
-        86400000,
-    }))
+    .map((story) => {
+      const id = story.id as DemoCaseId;
+      return {
+        ...story,
+        ...samples[story.id],
+        masked: MASKED_NAMES[id],
+        ml: ML_META[id],
+        sf03: SF03_EVIDENCE[id],
+        days:
+          (Date.parse(samples[story.id].due.split("/").reverse().join("-")) -
+            Date.parse("2026-12-03")) /
+          86400000,
+      };
+    })
     .sort((a, b) => a.days - b.days);
+
   const urgent = cases.filter((c) => c.days <= 7);
+  const heldCount = cases.filter((c) => c.sf03.hasHold).length;
+  const anomalyCount = cases.filter((c) => c.ml.anomalyFlag).length;
+
   const normalize = (s: string) =>
     s
       .toLowerCase()
       .normalize("NFD")
       .replace(/[\u0300-\u036f]/g, "")
       .replaceAll("đ", "d");
+
   const visible = cases.filter(
     (c) =>
       (filter === "all" ||
         c.scope === filter ||
-        (filter === "urgent" && c.days <= 7)) &&
-      normalize(c.id + " " + c.label).includes(normalize(query.trim())),
+        (filter === "urgent" && c.days <= 7) ||
+        (filter === "sf03" && c.sf03.hasHold)) &&
+      normalize(c.id + " " + c.label + " " + c.masked.vi).includes(
+        normalize(query.trim()),
+      ),
   );
   const total = cases.reduce((sum, c) => sum + c.need, 0);
+
   return (
     <main className="wrap workspace portfolio">
-      <div className="row portfolio-title">
+      <div className="row portfolio-title" style={{ flexWrap: "wrap", gap: 14 }}>
         <div>
-          <div className="kicker">
-            {t("RM · Dữ liệu giả lập", "RM · Sample portfolio")}
+          <div className="cc-kicker-row" style={{ marginBottom: 6 }}>
+            <span className="cc-chip cc-chip-gold cc-mono">
+              {t("BF-01 · DANH MỤC RM · PII ĐÃ CHE", "BF-01 · RM PORTFOLIO · PII MASKED")}
+            </span>
+            <span className="cc-chip cc-chip-ai">
+              <Sparkles aria-hidden="true" />
+              {t("Cold-Start ML (D-13)", "Cold-Start ML (D-13)")}
+            </span>
           </div>
           <h1>{t("Danh mục khách hàng", "Client portfolio")}</h1>
         </div>
-        <span>
-          <CalendarDays />
-          03/12/2026
-        </span>
+        <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+          <a href="#/demo/cases" className="button" style={{ background: "var(--soft)", color: "var(--ink)", border: "1px solid var(--border)" }}>
+            <PlayCircle aria-hidden="true" />
+            {t("Xem 4 tình huống Demo", "View 4 Demo cases")}
+          </a>
+          <span className="cc-chip cc-mono">
+            <CalendarDays aria-hidden="true" />
+            03/12/2026
+          </span>
+        </div>
       </div>
-      <div className="portfolio-summary">
+
+      <div className="portfolio-summary" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))" }}>
         <section>
           <span>{t("Nhu cầu vốn · 26 tuần", "Funding need · 26 weeks")}</span>
           <strong>{short(total)}</strong>
@@ -90,9 +134,26 @@ export function Portfolio({
           </button>
         </section>
         <section>
+          <span>{t("Cảnh báo SF-03 & Anomaly", "SF-03 & Anomaly flags")}</span>
+          <strong>
+            {heldCount} / {cases.length}
+          </strong>
+          <small>
+            {anomalyCount} {t("hồ sơ có cờ Anomaly quá khứ", "cases with past-only anomaly flag")}
+          </small>
+          <button
+            onClick={() => {
+              select("sf03");
+              search("");
+            }}
+          >
+            {t("Lọc hồ sơ cần xác minh", "Filter unverified")} <ShieldAlert />
+          </button>
+        </section>
+        <section>
           <span>{t("Ưu tiên hôm nay", "First up today")}</span>
           <h2>{cases[0].label}</h2>
-          <p>
+          <p className="cc-mono" style={{ fontSize: 13 }}>
             {cases[0].id} · {cases[0].due}
           </p>
           <a href={"#/forecast/" + cases[0].id}>
@@ -100,11 +161,23 @@ export function Portfolio({
           </a>
         </section>
       </div>
+
+      <p className="note" style={{ fontSize: 13, marginTop: 14, display: "flex", gap: 8, alignItems: "center" }}>
+        <Sparkles aria-hidden="true" style={{ color: "var(--ai)" }} />
+        <span>
+          {t(
+            "Chỉ báo Cashflow Health Score (0–100) và Anomaly sử dụng Chế độ 1 Cold-Start (D-13 / BRD §9.3C): không dùng CIC/BCTC, không tuyên bố AUC/hit-rate hay PD, và KHÔNG ghi đè dòng tiền B(k) hay Phụ lục A.",
+            "Cashflow Health Score (0–100) and Anomaly use D-13 Cold-Start Mode (BRD §9.3C): no CIC/FS inputs, no AUC/hit-rate or PD claims, and never override B(k) or Appendix A.",
+          )}
+        </span>
+      </p>
+
       <div className="portfolio-tools">
         <div role="group" aria-label={t("Lọc hồ sơ", "Filter cases")}>
           {[
             ["all", t("Tất cả", "All")],
             ["urgent", t("Trong 7 ngày", "Within 7 days")],
+            ["sf03", t("Cần xác minh SF-03", "SF-03 hold")],
             ["market", t("Thị trường", "Market")],
             ["vpbank", t("Chỉ VPBank", "VPBank only")],
           ].map(([key, label]) => (
@@ -128,19 +201,24 @@ export function Portfolio({
           />
         </label>
       </div>
+
       <div className="portfolio-rows">
-        <div className="portfolio-row headings">
-          <span>{t("Hồ sơ", "Case")}</span>
+        <div
+          className="portfolio-row headings"
+          style={{ gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 135px 110px 130px" }}
+        >
+          <span>{t("Hồ sơ (đã che PII)", "Case (PII masked)")}</span>
           <span>{t("Ngày cần vốn", "Need date")} ↑</span>
           <span>{t("Dòng tiền", "Cash flow")}</span>
+          <span>{t("Tín hiệu AI (D-13)", "AI signal (D-13)")}</span>
           <span>{t("Nhu cầu", "Need")}</span>
           <span>{t("Tư vấn", "Advice")}</span>
         </div>
-        {visible.map(({ id, label, icon: Icon, due, need, days, scope }) => {
-          const values = series[id],
-            lo = Math.min(...values),
-            hi = Math.max(...values, 0),
-            y = (v: number) => 4 + (36 * (hi - v)) / (hi - lo);
+        {visible.map(({ id, label, icon: Icon, due, need, days, scope, masked, ml, sf03 }) => {
+          const values = series[id];
+          const lo = Math.min(...values);
+          const hi = Math.max(...values, 0);
+          const y = (v: number) => 4 + (36 * (hi - v)) / Math.max(1, hi - lo);
           const v = session.states[id]?.versions.at(-1);
           const state =
             v?.status === "withdrawn"
@@ -159,13 +237,17 @@ export function Portfolio({
                           ? t("Bản nháp", "Draft")
                           : t("Lập tư vấn", "Prepare");
           return (
-            <article className="portfolio-row" key={id}>
+            <article
+              className="portfolio-row"
+              key={id}
+              style={{ gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 135px 110px 130px" }}
+            >
               <a className="client" href={"#/forecast/" + id}>
                 <Icon />
                 <span>
                   {label}
-                  <small>
-                    {id} ·{" "}
+                  <small className="cc-mono">
+                    {id} · {t(masked.vi, masked.en)} ·{" "}
                     {scope === "market" ? t("Thị trường", "Market") : "VPBank"}
                   </small>
                 </span>
@@ -188,7 +270,7 @@ export function Portfolio({
                 />
                 <polyline
                   points={values
-                    .map((v, i) => [5 + i * 4, y(v)].join(","))
+                    .map((val, i) => [5 + i * 4, y(val)].join(","))
                     .join(" ")}
                   fill="none"
                   stroke="var(--line)"
@@ -201,6 +283,25 @@ export function Portfolio({
                   fill="var(--red)"
                 />
               </svg>
+              <div style={{ display: "grid", gap: 4 }}>
+                <span
+                  className={`cc-chip cc-mono ${ml.healthScore >= 70 ? "cc-chip-det" : ml.healthScore >= 50 ? "cc-chip-gold" : "cc-chip-red"}`}
+                  style={{ width: "fit-content" }}
+                >
+                  Health {ml.healthScore}/100
+                </span>
+                {ml.anomalyFlag && (
+                  <small style={{ color: "var(--ai)", display: "flex", alignItems: "center", gap: 4 }}>
+                    <TriangleAlert aria-hidden="true" style={{ width: 12, height: 12 }} />
+                    {t("Anomaly quá khứ", "Past anomaly")}
+                  </small>
+                )}
+                {sf03.hasHold && (
+                  <small style={{ color: "var(--gold)" }}>
+                    {t("SF-03: Chờ xác minh", "SF-03: Verify")}
+                  </small>
+                )}
+              </div>
               <strong>{short(need)}</strong>
               <a className="to-file" href={"#/advice/" + id}>
                 <FilePenLine />

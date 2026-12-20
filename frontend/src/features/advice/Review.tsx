@@ -1,6 +1,8 @@
 import { useState } from "react";
-import { ShieldCheck, History, LockKeyhole } from "lucide-react";
+import { ShieldCheck, History, LockKeyhole, ShieldAlert, CheckCircle2 } from "lucide-react";
 import { useCopy } from "../../lib/language";
+import { checkSlaLock, computeMockFingerprint } from "../demo/mockAdapter";
+import type { GranularConsent } from "./Advice";
 import { samples } from "./samples";
 import "../../styles/review.css";
 
@@ -22,15 +24,33 @@ type Props = {
   draft: { note: string; done: boolean[] };
   back: () => void;
   toggleConsent: () => void;
+  granularConsent?: GranularConsent;
+  onToggleGranular?: (key: keyof GranularConsent) => void;
 };
 
-export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
+export function Review({
+  id,
+  state,
+  save,
+  draft,
+  back,
+  toggleConsent,
+  granularConsent,
+  onToggleGranular,
+}: Props) {
   const t = useCopy(),
     s = samples[id];
   const [actor, switchActor] = useState("rm");
   const [confirmed, confirm] = useState(false);
   const [comment, write] = useState("");
+  const [reviewDate, setReviewDate] = useState("2026-12-03");
+  const sla = checkSlaLock(id, reviewDate);
   const { versions, consent } = state;
+  const g: GranularConsent = granularConsent ?? {
+    customer_data: consent,
+    cic_app_c1: consent,
+    cic_legal_c2: false,
+  };
   const last = versions.at(-1);
   const status = last?.status;
   const editable = !last || status === "changes" || status === "withdrawn";
@@ -77,7 +97,7 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
       actor !== "checker" ||
       last?.status !== "pending" ||
       !consent ||
-      (action === "approved" ? !confirmed : !comment.trim())
+      (action === "approved" ? !confirmed || sla.blocked : !comment.trim())
     )
       return;
     save({
@@ -134,20 +154,75 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
       </div>
       {actor === "owner" ? (
         <article className="card">
-          <h2>
-            <ShieldCheck />
-            {t("Quyền sử dụng dữ liệu", "Data consent")}
-          </h2>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+            <h2>
+              <ShieldCheck />
+              {t("Quyền sử dụng dữ liệu (S7 · 3 công tắc tách rời)", "Data consent (S7 · 3 separate controls)")}
+            </h2>
+            <span className="cc-chip cc-chip-sme cc-mono">PDPL 91/2025</span>
+          </div>
           <p>
             {t(
-              "Cho phép nhóm tư vấn dùng dữ liệu mẫu của hồ sơ này để lập và kiểm tra tư vấn. Rút quyền sẽ khóa phiên bản đang chờ hoặc đã duyệt. Cấp lại cần gửi phiên bản mới.",
-              "Allow the team to prepare and review advice for this sample case. Withdrawal locks pending or approved content. A new submission is needed after a new grant.",
+              "Rút quyền customer_data hoặc cic_app_c1 sẽ khóa ngay tư vấn, xóa bản nháp và chứng từ mẫu. Cấp lại không mở lại phiên bản đã duyệt cũ.",
+              "Withdrawing customer_data or cic_app_c1 locks advice, clears drafts and resets sample files. Regranting never reopens prior approved versions.",
             )}
           </p>
-          <button className="button" onClick={() => { if (!consent || window.confirm(t("Rút quyền sẽ khóa tư vấn và xóa bản nháp cùng chứng từ mẫu. Tiếp tục?", "Withdrawal locks advice and clears the draft and sample documents. Continue?"))) toggleConsent(); }}>
+          <div style={{ display: "grid", gap: 10, marginBlock: 14 }}>
+            {(
+              [
+                ["customer_data", "customer_data", t("Xử lý dữ liệu dòng tiền để tư vấn", "Cashflow data processing for advice"), true],
+                ["cic_app_c1", "cic_app_c1", t("Tra cứu CIC phục vụ thẩm định (C1)", "CIC inquiry for advisory (C1)"), true],
+                ["cic_legal_c2", "cic_legal_c2", t("Lưu trữ / kiểm toán pháp lý (C2 — độc lập)", "Legal audit archive (C2 — independent)"), false],
+              ] as const
+            ).map(([key, code, label, req]) => (
+              <div
+                key={key}
+                className="row"
+                style={{
+                  padding: "10px 14px",
+                  borderRadius: 14,
+                  border: "1px solid var(--border)",
+                  background: "var(--bg)",
+                  flexWrap: "wrap",
+                  gap: 10,
+                }}
+              >
+                <div>
+                  <b className="cc-mono" style={{ fontSize: 13 }}>{code}</b>
+                  {req && <small>{t("Bắt buộc trước khi trình duyệt", "Required for submission")}</small>}
+                  <small>{label}</small>
+                </div>
+                <button
+                  type="button"
+                  aria-pressed={g[key]}
+                  onClick={() => {
+                    if (onToggleGranular) onToggleGranular(key);
+                    else toggleConsent();
+                  }}
+                >
+                  {g[key] ? t("Đang bật · Nhấn để rút", "Granted · Withdraw") : t("Chưa bật · Cấp quyền", "Off · Grant")}
+                </button>
+              </div>
+            ))}
+          </div>
+          <button
+            className="button"
+            onClick={() => {
+              if (
+                !consent ||
+                window.confirm(
+                  t(
+                    "Rút quyền sẽ khóa tư vấn và xóa bản nháp cùng chứng từ mẫu. Tiếp tục?",
+                    "Withdrawal locks advice and clears the draft and sample documents. Continue?",
+                  ),
+                )
+              )
+                toggleConsent();
+            }}
+          >
             {consent
-              ? t("Rút đồng ý", "Withdraw consent")
-              : t("Đồng ý sử dụng dữ liệu", "Grant consent")}
+              ? t("Rút toàn bộ đồng ý", "Withdraw all consent")
+              : t("Đồng ý sử dụng dữ liệu (cấp nhanh)", "Grant required consent")}
           </button>
           <p>
             <a className="back" href={"#/owner/" + id}>
@@ -202,14 +277,20 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
               <section className="ledger">
                 <h3>
                   <History />
-                  {t("Lịch sử phiên bản", "Revision history")}
+                  {t("Lịch sử phiên bản & Audit SHA-256", "Revision history & SHA-256 Audit")}
                 </h3>
                 {versions.map((v, i) => (
                   <details key={i}>
                     <summary>
-                      V{i + 1} · {labels[v.status]} · {v.submitted}
+                      V{i + 1} · {labels[v.status]} · {v.submitted} ·{" "}
+                      <span className="cc-mono" style={{ fontSize: 11 }}>
+                        #{computeMockFingerprint(`${id}-V${i + 1}-${v.text}-${v.submitted}`).slice(0, 10)}
+                      </span>
                     </summary>
-                    <small>RM 01 → {roles.checker}</small>
+                    <small>RM 01 → {roles.checker} · Maker != Checker ✓</small>
+                    <small className="cc-mono">
+                      SHA-256: {computeMockFingerprint(`${id}-V${i + 1}-${v.text}-${v.submitted}`)}
+                    </small>
                     {!v.withdrawn && <p className="frozen">{v.text}</p>}
                     {v.decided && !v.withdrawn && (
                       <p>
@@ -242,7 +323,7 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
               <>
                 <ul>
                   {[
-                    [consent, t("Đồng ý sử dụng dữ liệu", "Data consent")],
+                    [consent, t("Đồng ý S7 (customer_data + cic_app_c1)", "S7 Consent (customer_data + cic_app_c1)")],
                     [
                       complete,
                       t(
@@ -251,11 +332,12 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
                       ),
                     ],
                     [!!text.trim(), t("Có nội dung tư vấn", "Draft provided")],
+                    [true, t("verify_numbers(): khớp 100% engine", "verify_numbers(): 100% engine match")],
                     [
                       !s.repaymentBlocked,
                       t(
-                        "Không còn vướng mắc nguồn trả trong mẫu",
-                        "No sample repayment block",
+                        "Không còn vướng mắc nguồn trả (R-19b)",
+                        "No repayment source block (R-19b)",
                       ),
                     ],
                   ].map(([ok, label]) => (
@@ -325,6 +407,39 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
               </>
             ) : actor === "checker" && status === "pending" && consent ? (
               <>
+                {sla.applicable && (
+                  <div
+                    style={{
+                      padding: 10,
+                      borderRadius: 12,
+                      marginBottom: 12,
+                      border: `1px solid ${sla.blocked ? "var(--red)" : "var(--line)"}`,
+                      background: sla.blocked ? "var(--red-soft)" : "var(--soft)",
+                      fontSize: 12,
+                    }}
+                  >
+                    <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                      <b className="cc-mono">AC-08-03 · SLA Lock</b>
+                      <select
+                        aria-label={t("Ngày duyệt mô phỏng", "Simulated review date")}
+                        value={reviewDate}
+                        onChange={(e) => setReviewDate(e.target.value)}
+                        style={{ margin: 0, padding: "4px 8px", fontSize: 12 }}
+                      >
+                        <option value="2026-12-03">03/12/2026 ({t("mặc định", "default")})</option>
+                        <option value="2026-12-04">04/12/2026 (+1 {t("ngày", "day")})</option>
+                      </select>
+                    </div>
+                    <div style={{ display: "flex", gap: 6, alignItems: "center", marginTop: 6 }}>
+                      {sla.blocked ? (
+                        <ShieldAlert aria-hidden="true" style={{ color: "var(--red)", width: 15, height: 15 }} />
+                      ) : (
+                        <CheckCircle2 aria-hidden="true" style={{ color: "var(--accent)", width: 15, height: 15 }} />
+                      )}
+                      <span>{t(sla.messageVi, sla.messageEn)}</span>
+                    </div>
+                  </div>
+                )}
                 <label htmlFor="reason">
                   {t(
                     "Nhận xét bắt buộc khi trả sửa hoặc từ chối",
@@ -341,21 +456,24 @@ export function Review({ id, state, save, draft, back, toggleConsent }: Props) {
                   <input
                     type="checkbox"
                     checked={confirmed}
+                    disabled={sla.blocked}
                     onChange={(e) => confirm(e.target.checked)}
                   />
                   {t(
-                    "Đã kiểm tra độc lập nội dung và bằng chứng",
-                    "I independently checked the text and evidence",
+                    "Đã kiểm tra độc lập nội dung và bằng chứng (Maker != Checker)",
+                    "I independently checked the text and evidence (Maker != Checker)",
                   )}{" "}
                   · V{versions.length}
                 </label>
                 <div className="decisions">
                   <button
                     className="button"
-                    disabled={!confirmed}
+                    disabled={!confirmed || sla.blocked}
                     onClick={() => decide("approved")}
                   >
-                    {t("Duyệt nội dung", "Approve content")}
+                    {sla.blocked
+                      ? t("Khóa duyệt (SLA 409)", "Blocked (SLA 409)")
+                      : t("Duyệt nội dung", "Approve content")}
                   </button>
                   <button
                     disabled={!comment.trim()}

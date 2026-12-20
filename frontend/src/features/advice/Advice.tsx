@@ -16,11 +16,17 @@ import { samples } from "./samples";
 import "../../styles/advice.css";
 
 type Draft = { done: boolean[]; note: string };
+export type GranularConsent = {
+  customer_data: boolean;
+  cic_app_c1: boolean;
+  cic_legal_c2: boolean;
+};
 export function useSampleSession() {
   const [evidence, record] = useState<Record<string, string[]>>({});
   const [drafts, save] = useState<Record<string, Draft>>({});
   const [states, setStates] = useState<Record<string, ReviewState>>({});
-  return { evidence, record, drafts, save, states, setStates };
+  const [consents, setConsents] = useState<Record<string, GranularConsent>>({});
+  return { evidence, record, drafts, save, states, setStates, consents, setConsents };
 }
 export function Advice({
   id,
@@ -31,7 +37,7 @@ export function Advice({
   owner: boolean; demoTab?: string; demoDelay?: number; onDelay?: (delay:number)=>void; reviewing?: boolean;
   session: ReturnType<typeof useSampleSession>;
 }) {
-  const { evidence, record, drafts, save, states, setStates } = session;
+  const { evidence, record, drafts, save, states, setStates, consents, setConsents } = session;
   const t = useCopy(),
     { short } = useMoney();
 
@@ -43,6 +49,11 @@ export function Advice({
   const [view, changeView] = useState<"edit" | "preview" | "review">("edit");
 
   const state = states[id] ?? { versions: [], consent: false };
+  const granular: GranularConsent = consents[id] ?? {
+    customer_data: state.consent,
+    cic_app_c1: state.consent,
+    cic_legal_c2: false,
+  };
   const last = state.versions.at(-1);
   const locked = !!last && !["changes", "withdrawn"].includes(last.status);
   const checking = reviewing;
@@ -58,7 +69,47 @@ export function Advice({
   function saveReview(next: ReviewState) {
     setStates({ ...states, [id]: next });
   }
+  function updateGranularConsent(key: keyof GranularConsent) {
+    const nextGranular = { ...granular, [key]: !granular[key] };
+    setConsents({ ...consents, [id]: nextGranular });
+    const requiredOk = nextGranular.customer_data && nextGranular.cic_app_c1;
+    if (requiredOk !== state.consent) {
+      const when = new Date().toLocaleString("vi-VN", {
+        timeZone: "Asia/Ho_Chi_Minh",
+      });
+      if (state.consent && !requiredOk) {
+        edit(initial);
+        mark([]);
+      }
+      saveReview({
+        consent: requiredOk,
+        versions: state.consent && !requiredOk
+          ? state.versions.map((v) =>
+              v.withdrawn
+                ? v
+                : {
+                    ...v,
+                    withdrawn: when,
+                    status:
+                      v === last && v.status !== "rejected"
+                        ? "withdrawn"
+                        : v.status,
+                  },
+            )
+          : state.versions,
+      });
+    }
+  }
   function toggleConsent() {
+    const next = !state.consent;
+    setConsents({
+      ...consents,
+      [id]: {
+        customer_data: next,
+        cic_app_c1: next,
+        cic_legal_c2: next ? granular.cic_legal_c2 : false,
+      },
+    });
     const when = new Date().toLocaleString("vi-VN", {
       timeZone: "Asia/Ho_Chi_Minh",
     });
@@ -67,7 +118,7 @@ export function Advice({
       mark([]);
     }
     saveReview({
-      consent: !state.consent,
+      consent: next,
       versions: state.consent
         ? state.versions.map((v) =>
             v.withdrawn
@@ -91,6 +142,8 @@ export function Advice({
         id={id}
         demoTab={demoTab} demoDelay={demoDelay} onDelay={onDelay}
         consent={state.consent}
+        granularConsent={granular}
+        onToggleGranular={updateGranularConsent}
         sent={sent}
         mark={mark}
         locked={locked}
@@ -187,6 +240,8 @@ export function Advice({
           state={state}
           save={saveReview}
           toggleConsent={toggleConsent}
+          granularConsent={granular}
+          onToggleGranular={updateGranularConsent}
           draft={draft}
           back={() => { location.hash = "#/advice/" + id; }}
         />

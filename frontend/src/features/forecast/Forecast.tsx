@@ -1,12 +1,24 @@
 import {
+  BriefcaseBusiness,
   ChartLine,
   Columns2,
-  SlidersHorizontal,
-  BriefcaseBusiness,
   FilePenLine,
+  RefreshCw,
+  ShieldAlert,
+  SlidersHorizontal,
+  Sparkles,
+  TriangleAlert,
   UserRound,
 } from "lucide-react";
-import { offline } from "../demo/offline";
+import {
+  DEMO_CASE_IDS,
+  ML_META,
+  SF03_EVIDENCE,
+  USE_MOCK,
+  computeCfarPoints,
+  getMockAnalysis,
+  type DemoCaseId,
+} from "../demo/mockAdapter";
 import { Options } from "./Options";
 import { Guide } from "../demo/Demo";
 import { Simulator } from "../simulation/Simulator";
@@ -33,11 +45,15 @@ export function Forecast({
   guided: boolean;
   initialMode: "" | "/compare" | "/sim";
 }) {
-  const { amount } = useMoney();
+  const { amount, short } = useMoney();
   const t = useCopy();
   const [tour, guide] = useState(guided);
   const [reset, clear] = useState(0);
   const [view, setView] = useState(initialMode);
+  const [seasonalOn, setSeasonalOn] = useState(false);
+  const [cfarOn, setCfarOn] = useState(false);
+  const [sf03Checked, setSf03Checked] = useState<Record<string, boolean>>({});
+
   function mode(active: typeof view, keepTour = tour) {
     setView(active);
     window.history.replaceState(
@@ -53,21 +69,22 @@ export function Forecast({
   const [cases, setCases] = useState<Pick<CaseListItem, "sme_id" | "nganh">[]>(
     [],
   );
-
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  // Sandbox only. The selected demo case represents the simulated owner.
   const ownerId = role === "sme" ? selectedId : undefined;
   useEffect(() => {
     let current = true;
-    if (offline) {
+    if (USE_MOCK) {
       setCases(
-        Object.values(offline).map((a) => ({
-          sme_id: a.sme_id,
-          nganh: String(a.case_summary.nganh),
-        })),
+        DEMO_CASE_IDS.map((id) => {
+          const a = getMockAnalysis(id, role);
+          return {
+            sme_id: id,
+            nganh: String(a?.case_summary.nganh ?? "Demo"),
+          };
+        }),
       );
       return;
     }
@@ -75,7 +92,6 @@ export function Forecast({
     setListError(null);
     if (role === "sme" && !ownerId) return;
     const opts = ownerId ? { actorSmeId: ownerId } : undefined;
-    // Skip a cancelled effect before dispatching a network request.
     queueMicrotask(() => {
       if (!current) return;
       Promise.all([
@@ -105,8 +121,8 @@ export function Forecast({
     setAnalysis(null);
     setError(null);
     if (!selectedId) return;
-    if (offline) {
-      setAnalysis(offline[selectedId]);
+    if (USE_MOCK) {
+      setAnalysis(getMockAnalysis(selectedId, role));
       return;
     }
     const opts = ownerId ? { actorSmeId: ownerId } : undefined;
@@ -134,14 +150,26 @@ export function Forecast({
   const current =
     analysis?.role === role && analysis.sme_id === selectedId ? analysis : null;
   const gap = current?.gap_metrics;
+  const mlMeta = ML_META[selectedId as DemoCaseId];
+  const sf03 = SF03_EVIDENCE[selectedId as DemoCaseId];
+  const rechecked = !!sf03Checked[selectedId];
+
+  const cfarSeries =
+    current && current.cashflow_26w.length === 26
+      ? computeCfarPoints(
+          current.cashflow_26w,
+          seasonalOn && mlMeta ? mlMeta.seasonalShockPct : 0,
+        )
+      : [];
+
   return (
     <main className="wrap workspace forecast-page">
       <div className="row title">
         <div>
           <div className="kicker">
             {t("Hồ sơ giả lập", "Demo case")} ·{" "}
-            {offline
-              ? t("Ngoại tuyến · Số liệu giả định", "Offline · Sample figures")
+            {USE_MOCK
+              ? t("Ngoại tuyến · Mock Adapter", "Offline · Mock Adapter")
               : health?.sqlite_available
                 ? "SQLite"
                 : health
@@ -150,36 +178,28 @@ export function Forecast({
           </div>
           <h1>{t("Dự báo dòng tiền", "Cash flow forecast")}</h1>
         </div>
-        {offline ? (
-          <a className="button" href={"#/advice/" + selectedId}>
-            {t("Lập tư vấn", "Prepare advice")} ↗
-          </a>
-        ) : (
+        <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
           <label>
             {t("Vai trò mô phỏng", "Simulated role")}
             <select
               value={role}
               onChange={(e) => {
-                setCases([]);
-                setAnalysis(null);
-                guide(false);
-                mode("", false);
+                setSeasonalOn(false);
+                setCfarOn(false);
                 setRole(e.target.value as Role);
               }}
             >
-              <option value="rm">
-                {t("Chuyên viên RM", "Relationship manager")}
-              </option>
-              <option value="sme">
-                {t("Chủ doanh nghiệp", "Business owner")}
-              </option>
-              <option value="credit_checker">
-                {t("Người kiểm soát", "Independent reviewer")}
-              </option>
+              <option value="rm">{t("Chuyên viên RM", "Relationship manager")}</option>
+              <option value="sme">{t("Chủ doanh nghiệp", "Business owner")}</option>
+              <option value="credit_checker">{t("Người kiểm soát", "Independent reviewer")}</option>
             </select>
           </label>
-        )}
+          <a className="button" href={"#/advice/" + selectedId}>
+            {t("Lập tư vấn", "Prepare advice")} ↗
+          </a>
+        </div>
       </div>
+
       {tour ? (
         <Guide
           id={selectedId}
@@ -214,6 +234,48 @@ export function Forecast({
           ))}
         </div>
       )}
+
+      {/* SF-03 Check Evidence Hold Banner */}
+      {sf03?.hasHold && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 16,
+            borderColor: rechecked ? "var(--line)" : "var(--gold)",
+            background: rechecked ? "var(--soft)" : "var(--gold-soft)",
+            padding: "14px 18px",
+          }}
+        >
+          <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+            <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+              <ShieldAlert
+                aria-hidden="true"
+                style={{ color: rechecked ? "var(--accent)" : "var(--gold)" }}
+              />
+              <div>
+                <b style={{ fontSize: 14 }}>
+                  {rechecked
+                    ? t("SF-03 · Đã rà soát lại BF-02–06 (giữ nguyên các điều kiện chờ xác nhận)", "SF-03 · Rechecked BF-02–06 (open items retained)")
+                    : t(sf03.headlineVi, sf03.headlineEn)}
+                </b>
+                <small style={{ marginTop: 2 }}>
+                  {(t("vi", "en") === "vi" ? sf03.itemsVi : sf03.itemsEn).join(" · ")}
+                </small>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() =>
+                setSf03Checked((prev) => ({ ...prev, [selectedId]: !prev[selectedId] }))
+              }
+            >
+              <RefreshCw aria-hidden="true" />
+              {t("Kiểm tra lại BF-02–06", "Recheck BF-02–06")}
+            </button>
+          </div>
+        </div>
+      )}
+
       {(error || listError) && (
         <div role="alert" className="card">
           {t("Không tải được dữ liệu.", "Unable to load data.")}{" "}
@@ -231,7 +293,6 @@ export function Forecast({
       {current && gap && (
         <section key={selectedId + role + reset}>
           <div className="case-layout">
-            {" "}
             {role === "rm" && (
               <div
                 className="mode-switch"
@@ -277,7 +338,6 @@ export function Forecast({
               </div>
             )}
             <div className="case-panel" key={view}>
-              {" "}
               <h2>
                 {selectedId} ·{" "}
                 {cases.find((c) => c.sme_id === selectedId)?.nganh ||
@@ -289,7 +349,6 @@ export function Forecast({
                 <Simulator guided={tour} analysis={current} />
               ) : (
                 <>
-                  {" "}
                   <div className="metrics">
                     <Metric
                       label={t("Thiếu hụt lớn nhất", "Peak shortfall")}
@@ -308,10 +367,74 @@ export function Forecast({
                   <div className="columns">
                     <div className="card">
                       {current.cashflow_26w.length === 26 ? (
-                        <CashChart
-                          points={current.cashflow_26w}
-                          buffer={gap.safety_buffer_vnd}
-                        />
+                        <>
+                          <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
+                            <span className="cc-chip cc-chip-ai cc-mono">
+                              <Sparkles aria-hidden="true" />
+                              {t("Lớp tham khảo (không ghi đè B(k))", "Reference overlay (never alters B(k))")}
+                            </span>
+                            <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                aria-pressed={seasonalOn}
+                                onClick={() => setSeasonalOn((v) => !v)}
+                                style={{ fontSize: 12, padding: "6px 12px" }}
+                              >
+                                {t("Preset mùa vụ", "Seasonal preset")}{" "}
+                                {mlMeta ? `(${mlMeta.seasonalShockPct}%)` : ""}
+                              </button>
+                              <button
+                                type="button"
+                                aria-pressed={cfarOn}
+                                onClick={() => setCfarOn((v) => !v)}
+                                style={{ fontSize: 12, padding: "6px 12px" }}
+                              >
+                                {t("Dải bất định CFaR", "CFaR P50/P90/P95")}
+                              </button>
+                            </div>
+                          </div>
+                          <CashChart
+                            points={
+                              seasonalOn
+                                ? cfarSeries.map((p) => ({
+                                    ...p,
+                                    so_du_cuoi_vnd: p.ml_seasonal_overlay_vnd,
+                                  }))
+                                : current.cashflow_26w
+                            }
+                            buffer={gap.safety_buffer_vnd}
+                          />
+                          {cfarOn && cfarSeries.length > 0 && (
+                            <div
+                              style={{
+                                marginTop: 12,
+                                padding: "12px 14px",
+                                borderRadius: 14,
+                                border: "1px solid var(--border)",
+                                background: "var(--ai-soft)",
+                                fontSize: 13,
+                              }}
+                            >
+                              <b className="cc-mono">
+                                {t("Dải bất định CFaR tại Tuần đáy (tổng hợp)", "CFaR uncertainty band at trough (synthetic)")}
+                              </b>
+                              <div className="figures" style={{ marginTop: 8 }}>
+                                <div>
+                                  P50 (Trung vị)
+                                  <b>{short(cfarSeries[gap.min_26w_week - 1]?.cfar_p50_vnd ?? gap.min_26w_bal_vnd)}</b>
+                                </div>
+                                <div>
+                                  P90 (Thận trọng)
+                                  <b className="loss">{short(cfarSeries[gap.min_26w_week - 1]?.cfar_p90_vnd ?? gap.min_26w_bal_vnd)}</b>
+                                </div>
+                                <div>
+                                  P95 (Căng thẳng)
+                                  <b className="loss">{short(cfarSeries[gap.min_26w_week - 1]?.cfar_p95_vnd ?? gap.min_26w_bal_vnd)}</b>
+                                </div>
+                              </div>
+                            </div>
+                          )}
+                        </>
                       ) : (
                         <p>
                           {t(
@@ -354,23 +477,14 @@ export function Forecast({
                         </summary>
                         <p>
                           {t("Dữ liệu giả lập", "Synthetic data")} ·{" "}
-                          {offline
-                            ? t(
-                                "Ngoại tuyến · Số liệu giả định",
-                                "Offline · Sample figures",
-                              )
+                          {USE_MOCK
+                            ? t("Ngoại tuyến · Mock Adapter", "Offline · Mock Adapter")
                             : health?.sqlite_available
                               ? "weekly_cashflow_forecast"
                               : t("Bộ dữ liệu demo", "Demo dataset")}{" "}
                           · {selectedId}.{" "}
                           {t("Số dư thấp nhất là", "Lowest balance")}{" "}
                           {amount(gap.min_26w_bal_vnd)}.
-                        </p>
-                        <p>
-                          {t(
-                            "Thiếu hụt là phần dưới 0. Nhu cầu bằng mức dự phòng trừ số dư thấp nhất, tối thiểu 0, rồi làm tròn theo quy tắc. Các thẻ luôn tính theo 26 tuần.",
-                            "The deficit is the amount below zero. Funding need is the buffer minus the lowest balance, floored at zero and rounded by the engine. Cards always use 26 weeks.",
-                          )}
                         </p>
                       </details>
                       <div className="note">
@@ -403,8 +517,91 @@ export function Forecast({
                       </div>
                     </aside>
                   </div>
+
+                  {/* D-13 Cold-Start ML Panel (clearly separated from deterministic B(k)) */}
+                  {mlMeta && (
+                    <article className="card" style={{ marginTop: 18 }}>
+                      <div className="row" style={{ flexWrap: "wrap", gap: 10 }}>
+                        <div>
+                          <span className="cc-chip cc-chip-ai cc-mono">
+                            <Sparkles aria-hidden="true" />
+                            {t("D-13 · Chế độ 1 Cold-Start ML (không dùng CIC/BCTC, không PD)", "D-13 · Cold-Start ML Mode (no CIC/FS, no PD claim)")}
+                          </span>
+                          <h2 style={{ marginTop: 8 }}>
+                            {t("Cashflow Health Score", "Cashflow Health Score")}:{" "}
+                            <span className="cc-mono">{mlMeta.healthScore}/100</span>{" "}
+                            <small style={{ display: "inline", color: "var(--muted)" }}>
+                              ({t(mlMeta.healthTier, mlMeta.healthTierEn)})
+                            </small>
+                          </h2>
+                        </div>
+                        <span
+                          className={`cc-chip ${mlMeta.anomalyFlag ? "cc-chip-ai" : "cc-chip-det"}`}
+                        >
+                          {mlMeta.anomalyFlag && <TriangleAlert aria-hidden="true" />}
+                          {mlMeta.anomalyFlag
+                            ? t("Cờ bất thường quá khứ (exploratory)", "Past-only anomaly (exploratory)")
+                            : t("Sao kê quá khứ ổn định", "Past statements steady")}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
+                          gap: 12,
+                          marginTop: 14,
+                        }}
+                      >
+                        {mlMeta.factors.map((f) => (
+                          <div
+                            key={f.code}
+                            style={{
+                              padding: 12,
+                              borderRadius: 14,
+                              border: "1px solid var(--border)",
+                              background: "var(--bg)",
+                            }}
+                          >
+                            <div className="row" style={{ fontSize: 13, alignItems: "flex-start" }}>
+                              <b>{t(f.labelVi, f.labelEn)}</b>
+                              <span className="cc-mono" style={{ whiteSpace: "nowrap" }}>{f.score} ({f.weightPct}%)</span>
+                            </div>
+                            <div
+                              style={{
+                                height: 6,
+                                borderRadius: 99,
+                                background: "var(--border)",
+                                overflow: "hidden",
+                                marginBlock: 8,
+                              }}
+                            >
+                              <div
+                                style={{
+                                  width: `${f.score}%`,
+                                  height: "100%",
+                                  background: f.score >= 70 ? "var(--line)" : f.score >= 50 ? "var(--gold)" : "var(--red)",
+                                }}
+                              />
+                            </div>
+                            <small>{t(f.noteVi, f.noteEn)}</small>
+                          </div>
+                        ))}
+                      </div>
+                      <p style={{ fontSize: 13, marginTop: 12 }}>
+                        <b>{t("Mùa vụ 12 tháng:", "12m Seasonal:")}</b>{" "}
+                        {t(mlMeta.seasonalSummaryVi, mlMeta.seasonalSummaryEn)}
+                      </p>
+                      <p style={{ fontSize: 13, marginTop: 6 }}>
+                        <b>{t("Anomaly quá khứ (median/MAD):", "Past-only anomaly (median/MAD):")}</b>{" "}
+                        {t(mlMeta.anomalySummaryVi, mlMeta.anomalySummaryEn)}{" "}
+                        <em style={{ color: "var(--muted)" }}>
+                          ({t(mlMeta.anomalyDisclaimerVi, mlMeta.anomalyDisclaimerEn)})
+                        </em>
+                      </p>
+                    </article>
+                  )}
                 </>
-              )}{" "}
+              )}
             </div>
           </div>
         </section>

@@ -1,4 +1,5 @@
 import type { AnalyzeResponse, ProductOption } from "../../api/cashcompassApi";
+import { APPENDIX_A_RULES, type DemoCaseId } from "../demo/mockAdapter";
 import { useMoney } from "../../lib/money";
 import { useCopy } from "../../lib/language";
 import "../../styles/options.css";
@@ -44,9 +45,23 @@ export function Options({ data }: { data: AnalyzeResponse }) {
   return (
     <div className="options">
       <article className="card">
-        <div className="kicker">
-          {market ? t("Thị trường", "Market") : t("Chỉ VPBank", "VPBank only")}{" "}
-          · {t("Phân tích nội bộ", "Internal analysis")}
+        <div className="cc-kicker-row">
+          <div className="kicker">
+            {market ? t("Thị trường", "Market") : t("Chỉ VPBank", "VPBank only")}{" "}
+            · {t("Phân tích nội bộ", "Internal analysis")}
+          </div>
+          <span
+            className={`cc-chip cc-mono ${
+              stop ? "cc-chip-red" : "cc-chip-det"
+            }`}
+          >
+            Outcome: {d.recommendation_type}
+          </span>
+          {data.sme_id === "SME1338" && (
+            <span className="cc-chip cc-chip-gold cc-mono">
+              {t("Pre-submit gate: R-19b (không phải outcome thứ 8)", "Pre-submit gate: R-19b (not 8th outcome)")}
+            </span>
+          )}
         </div>
         <h2 lang="vi">{d.headline_vi}</h2>
         <p>
@@ -268,6 +283,66 @@ export function Options({ data }: { data: AnalyzeResponse }) {
             </p>
           ))}
         </details>
+      </article>
+      {market && d.vpbank_alternative && (
+        <article className="card" style={{ borderColor: "var(--line)", background: "var(--soft)" }}>
+          <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+            <span className="cc-chip cc-chip-det cc-mono">
+              {t("VPBank Alternative · Chỉ hiển thị RM", "VPBank Alternative · RM-only")}
+            </span>
+            <span className="cc-chip cc-mono">{d.vpbank_alternative.product_id}</span>
+          </div>
+          <h2 style={{ marginTop: 8 }}>{d.vpbank_alternative.product_name}</h2>
+          <p style={{ fontSize: 14 }}>
+            {t("Lãi suất tham khảo:", "Rate:")}{" "}
+            <b>{d.vpbank_alternative.interest_rate_pct}%</b> ·{" "}
+            {d.vpbank_alternative.break_even_rate_pct != null && (
+              <>
+                {t("Lãi suất hòa vốn (nội bộ RAROC):", "Break-even rate (RM RAROC only):")}{" "}
+                <b className="cc-mono" style={{ color: "var(--accent)" }}>
+                  {d.vpbank_alternative.break_even_rate_pct}%/năm
+                </b>{" "}
+                ·{" "}
+              </>
+            )}
+            {t("Ẩn hoàn toàn ở giao diện SME.", "Strictly hidden from SME views.")}
+          </p>
+        </article>
+      )}
+      <article className="card">
+        <div className="row" style={{ flexWrap: "wrap", gap: 8 }}>
+          <h2>{t("Ma trận 10 luật Phụ lục A (A1–A10)", "Appendix A 10-rule matrix (A1–A10)")}</h2>
+          <span className="cc-chip cc-chip-det cc-mono">BF-04 · BF-05 · BF-06</span>
+        </div>
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))",
+            gap: 10,
+            marginTop: 12,
+          }}
+        >
+          {(APPENDIX_A_RULES[data.sme_id as DemoCaseId] ?? []).map((r) => (
+            <div
+              key={r.code}
+              style={{
+                padding: 12,
+                borderRadius: 14,
+                border: `1px solid ${r.status === "FAIL" ? "var(--red)" : r.status === "WARN" ? "var(--gold)" : "var(--border)"}`,
+                background: r.status === "FAIL" ? "var(--red-soft)" : r.status === "WARN" ? "var(--gold-soft)" : "var(--bg)",
+                fontSize: 13,
+              }}
+            >
+              <div className="row" style={{ gap: 6 }}>
+                <b className="cc-mono">{r.code} · {t(r.titleVi, r.titleEn)}</b>
+                <span className={`cc-chip cc-mono ${r.status === "FAIL" ? "cc-chip-red" : r.status === "WARN" ? "cc-chip-gold" : "cc-chip-det"}`}>
+                  {r.status}
+                </span>
+              </div>
+              <small style={{ marginTop: 6 }}>{t(r.detailVi, r.detailEn)}</small>
+            </div>
+          ))}
+        </div>
       </article>
     </div>
   );

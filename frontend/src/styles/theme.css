@@ -12,6 +12,13 @@
   --action: #063729;
   --on: #fff;
   --wash: #d3f6df;
+  --ai: #5b3fd3;
+  --ai-soft: #f3f0ff;
+  --sme: #1d5fa7;
+  --sme-soft: #eff6ff;
+  --gold-soft: #fdf8ec;
+  --red-soft: #fef2f4;
+  --mono: "JetBrains Mono", "Consolas", ui-monospace, monospace;
 }
 [data-theme="dark"] {
   color-scheme: dark;
@@ -28,6 +35,12 @@
   --action: #80edb0;
   --on: #063729;
   --wash: #124633;
+  --ai: #c4b5fd;
+  --ai-soft: #251d47;
+  --sme: #93c5fd;
+  --sme-soft: #172d49;
+  --gold-soft: #3a2e11;
+  --red-soft: #3f1821;
 }
 * {
   box-sizing: border-box;

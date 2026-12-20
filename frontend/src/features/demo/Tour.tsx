@@ -148,7 +148,7 @@ function Player({ id, stage, phone }: Props & {id: Case}) {
   const labels = ["", t("Thiếu hụt lớn nhất", "Peak shortfall"), t("Dự phòng an toàn", "Safety buffer"), id === "SME0007" ? t("Tuần 13 → Tuần 26", "Week 13 → Week 26") : t("Nhu cầu gốc gồm dự phòng", "Baseline need with buffer"), t("Phạm vi sản phẩm", "Product scope"), t("Quy tắc kiểm soát", "Review rule"), t("Lưu ý", "Important")];
   const nextId = order[(order.indexOf(id)+1)%order.length];
   if (!step) return <main className="ct-page ct-intro">
-    <a className="ct-back" href="#/demo"><ArrowLeft aria-hidden="true"/>{t("Đổi tình huống", "Switch story")}</a>
+    <a className="ct-back" href="#/demo/cases"><ArrowLeft aria-hidden="true"/>{t("Đổi tình huống", "Switch story")}</a>
     <section>
       <div className="ct-row">{result ? <CircleCheck aria-hidden="true"/> : <Trace id={id}/>}<span>{result ? t("Tổng kết", "Recap") : t("6 bước · 72 giây", "6 steps · 72 seconds")}</span></div>
       <h1>{script.title}</h1><p>{result ? script.takeaway : script.intro}</p>
@@ -169,7 +169,7 @@ function Player({ id, stage, phone }: Props & {id: Case}) {
   return <main className="ct-page ct-stage">
     <div className="ct-row ct-title">
       <h1>{script.title}</h1>
-      <a className="ct-back" href="#/demo">{t("Đổi tình huống", "Switch story")}</a>
+      <a className="ct-back" href="#/demo/cases">{t("Đổi tình huống", "Switch story")}</a>
     </div>
     <div className="ct-layout">
       <div className="ct-device" onPointerDown={pause} onFocus={pause}>
