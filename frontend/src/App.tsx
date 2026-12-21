@@ -1,179 +1,329 @@
 import { useEffect, useState } from "react";
+import { Language } from "./lib/language";
+import "./styles/workspace.css";
+import "./styles/simulation.css";
+import "./styles/landing.css";
+import "./styles/demo.css";
+import { Header, Disclaimer } from "./components/UI";
+import { Portfolio } from "./features/demo/Portfolio";
+import { Advice, type useSampleSession } from "./features/advice/Advice";
+import { Forecast } from "./features/forecast/Forecast";
+import { Try } from "./features/simulation/Try";
+import { Overview, PublicHeader } from "./features/landing/Public";
+import { Tour } from "./features/demo/Tour";
+import { CaseGallery, RoleGate } from "./features/demo/RoleGate";
+import { Owner } from "./features/owner/Owner";
 import {
-  cashcompassApi,
-  type AnalyzeResponse,
-  type CaseListItem,
-  type HealthResponse,
-  type Role,
-} from "./api/cashcompassApi";
+  SME_CASE_IDS,
+  useDemoSessions,
+  type SmeCaseId,
+} from "./features/demo/sessions";
+import { readVerifiedSmeAdvice } from "./features/demo/verifiedAdvice";
+import "./styles/navigation.css";
 
-function formatVnd(amount: number): string {
-  if (amount >= 1_000_000_000) {
-    return `${(amount / 1_000_000_000).toFixed(3)} tỷ VND`;
-  }
-  return `${Math.round(amount / 1_000_000).toLocaleString("vi-VN")} triệu VND`;
-}
+const casesPattern = "(SME0009|SME1091|SME0007|SME1338)";
+const demoStoryRoute = new RegExp(
+  "^#/demo/" + casesPattern + "(?:/(intro|result|step/([1-6])))?$",
+);
+const caseRoute = new RegExp(
+  "^#/(linked/)?(owner|advice|review|forecast)(?:/" + casesPattern + ")?(/sim|/compare)?$",
+);
+const invalidCaseRoute = /^#\/(linked\/)?(demo|owner|advice|review|forecast)\/[^/?]+/;
 
 export default function App() {
-  const [theme, setTheme] = useState<"light" | "dark">("light");
-  const [role, setRole] = useState<Role>("rm");
-  const [health, setHealth] = useState<HealthResponse | null>(null);
-  const [cases, setCases] = useState<CaseListItem[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("SME0009");
-  const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [dark, setDark] = useState(
+    () => localStorage.getItem("cc.theme") === "dark",
+  );
+  const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
+  const [hash, setHash] = useState(location.hash);
+  const [notice, setNotice] = useState<string | undefined>(undefined);
+  const routePath = hash.split("?")[0];
+  const path = routePath === "#/" ? "#overview" : routePath;
+  const sessions = useDemoSessions();
+
+  const isRoleGate = path === "#/demo" || path === "#/demo/";
+  const isGallery = path === "#/demo/cases" || path === "#/demo/owner";
+  const demoStory = demoStoryRoute.exec(path);
+  const match = caseRoute.exec(path);
+  const isLinked = !!match?.[1];
+  const basePrefix = isLinked ? "/linked" : "";
+  const id = (match?.[3] || "SME1091") as SmeCaseId;
+  const owner = match?.[2] === "owner";
+  const portfolio = path === "#/rm";
+  const staff = portfolio || (!!match && !owner);
+  const trying = path === "#/try" || path === "#try";
+
+  // Detect invalid case IDs and redirect cleanly to the shared gallery with notice
+  const isInvalidCaseId =
+    !isRoleGate &&
+    !isGallery &&
+    !demoStory &&
+    !match &&
+    invalidCaseRoute.test(path);
 
   useEffect(() => {
-    document.documentElement.setAttribute("data-theme", theme);
-  }, [theme]);
-
-  useEffect(() => {
-    Promise.all([cashcompassApi.getHealth(), cashcompassApi.listCases()])
-      .then(([h, c]) => {
-        setHealth(h);
-        setCases(c.cases);
-        setError(null);
-      })
-      .catch((err: Error) => setError(err.message));
+    const route = () => setHash(location.hash);
+    window.addEventListener("hashchange", route);
+    return () => window.removeEventListener("hashchange", route);
   }, []);
 
+  // Legacy demo route normalization (#/demo/{id}, /intro -> /step/1; /result -> /step/6)
   useEffect(() => {
-    if (!selectedId) return;
-    cashcompassApi
-      .analyzeCase(selectedId, role)
-      .then((res) => {
-        setAnalysis(res);
-        setError(null);
-      })
-      .catch((err: Error) => setError(err.message));
-  }, [selectedId, role]);
+    if (demoStory && !demoStory[3]) {
+      const targetStep = demoStory[2] === "result" ? 6 : 1;
+      window.history.replaceState(null, "", `#/demo/${demoStory[1]}/step/${targetStep}`);
+      setHash(`#/demo/${demoStory[1]}/step/${targetStep}`);
+    }
+  }, [demoStory]);
+
+  useEffect(() => {
+    if (isInvalidCaseId) {
+      setNotice(
+        en
+          ? "Case not found. Returned to the scenario selector."
+          : "Không tìm thấy hồ sơ yêu cầu. Đã quay về chọn tình huống.",
+      );
+      window.history.replaceState(null, "", "#/demo/cases");
+      setHash("#/demo/cases");
+    }
+  }, [isInvalidCaseId, en]);
+
+  useEffect(() => {
+    if (demoStory || match || portfolio) setNotice(undefined);
+  }, [path]);
+
+  useEffect(() => {
+    const anchor = document.getElementById(path.slice(1));
+    if (anchor && path !== "#overview") anchor.scrollIntoView();
+    else if (!demoStory) window.scrollTo(0, 0);
+    const main = document.querySelector<HTMLElement>("main");
+    if (main && !main.contains(document.activeElement)) {
+      main.tabIndex = -1;
+      main.focus({ preventScroll: true });
+    }
+  }, [path]);
+
+  useEffect(() => {
+    const mode = dark ? "dark" : "light";
+    document.documentElement.dataset.theme = mode;
+    localStorage.setItem("cc.theme", mode);
+  }, [dark]);
+
+  useEffect(() => {
+    document.documentElement.lang = en ? "en" : "vi";
+    localStorage.setItem("cc.lang", en ? "en" : "vi");
+    const label = en ? "Cash flow" : "Dòng tiền";
+    const page =
+      isRoleGate || isGallery || demoStory
+        ? "Demo"
+        : owner
+          ? label
+          : staff
+            ? "RM"
+            : trying
+              ? en
+                ? "Try it"
+                : "Dùng thử"
+              : label;
+    document.title = "CashCompass · " + page;
+  }, [en, isRoleGate, isGallery, demoStory, owner, staff, trying]);
+
+  const header = {
+    dark,
+    toggle: () => setDark((d) => !d),
+    switchLang: () => setEn((e) => !e),
+  };
+
+  const renderIndependentOwner = (caseId: SmeCaseId, tourOpts?: {
+    activeTab: "cash" | "try" | "files" | "report";
+    step: number;
+    onTabChange: (tab: "cash" | "try" | "files" | "report") => void;
+    onInteract: () => void;
+  }) => {
+    const st = sessions.sme.states[caseId];
+    const hasBoth = st.consent.customer_data && st.consent.cic_app_c1;
+    const verified = readVerifiedSmeAdvice(caseId, hasBoth);
+    return (
+      <Owner
+        key={caseId + "-" + sessions.sme.gen}
+        id={caseId}
+        independentMode
+        sessionGen={sessions.sme.gen}
+        controlledTab={tourOpts?.activeTab}
+        tourStep={tourOpts?.step}
+        onTabChange={tourOpts?.onTabChange}
+        onInteract={tourOpts?.onInteract}
+        demoDelay={st.delay}
+        onDelay={(d) => sessions.sme.setSim(caseId, { delay: d })}
+        simExtra={st.extra}
+        onExtraChange={(extra) => sessions.sme.setSim(caseId, { extra })}
+        simExtended={st.extended}
+        onExtendedChange={(extended) => sessions.sme.setSim(caseId, { extended })}
+        consent={hasBoth}
+        granularConsent={{
+          customer_data: st.consent.customer_data,
+          cic_app_c1: st.consent.cic_app_c1,
+          cic_legal_c2: false,
+        }}
+        onToggleGranular={(k) => {
+          if (k === "customer_data" || k === "cic_app_c1") {
+            sessions.sme.setConsent(caseId, k, !st.consent[k]);
+          }
+        }}
+        toggleConsent={() => sessions.sme.setBothConsents(caseId, !hasBoth)}
+        sent={st.sent}
+        mark={(files) => sessions.sme.setDocs(caseId, files)}
+        locked={false}
+        verifiedAdvice={verified}
+        requested={st.requested}
+        onRequestLoan={() => sessions.sme.requestLoan(caseId, sessions.sme.gen)}
+        onResetSme={() => {
+          sessions.sme.reset();
+        }}
+      />
+    );
+  };
+
+  const activeDemoId = demoStory?.[1] as SmeCaseId | undefined;
+  const activeStep = demoStory?.[3] ? Number(demoStory[3]) : demoStory?.[2] === "result" ? 6 : 1;
 
   return (
-    <main className="cc-shell">
-      <header className="cc-header">
-        <div>
-          <h1 className="cc-brand-title">CashCompass — Team VINfinity</h1>
-          <p className="cc-brand-sub">
-            Starter UI (Theme Kit v1.0) · Backend:{" "}
-            {health ? `${health.version} (${health.contract_mode})` : "Chưa kết nối"}
-          </p>
-        </div>
+    <Language.Provider value={en}>
+      <button
+        type="button"
+        className="cc-skip"
+        onClick={() => document.querySelector<HTMLElement>("main")?.focus()}
+      >
+        {en ? "Skip to content" : "Đến nội dung chính"}
+      </button>
+      {staff ? <Header workspace {...header} /> : <PublicHeader {...header} />}
 
-        <div className="cc-controls">
-          <select
-            className="cc-select"
-            value={role}
-            onChange={(e) => setRole(e.target.value as Role)}
-            aria-label="Chọn vai trò xem"
-          >
-            <option value="rm">Vai trò: RM (Maker)</option>
-            <option value="sme">Vai trò: Chủ DN / HKD (SME)</option>
-            <option value="credit_checker">Vai trò: Credit Checker</option>
-          </select>
-
-          <button
-            type="button"
-            className="cc-btn"
-            onClick={() => setTheme((prev) => (prev === "light" ? "dark" : "light"))}
-          >
-            {theme === "light" ? "Dark Mode" : "Light Mode"}
-          </button>
-
-          <a
-            className="cc-btn cc-btn-primary"
-            href={`${cashcompassApi.baseUrl}/docs`}
-            target="_blank"
-            rel="noreferrer"
-            style={{ textDecoration: "none" }}
-          >
-            Mở Swagger /docs
+      {portfolio ? (
+        <Portfolio
+          key={"rm-" + sessions.rm.gen}
+          session={sessions.rm.session}
+          query={sessions.rm.query}
+          setQuery={sessions.rm.setQuery}
+          filter={sessions.rm.filter}
+          setFilter={sessions.rm.setFilter}
+          onResetRm={sessions.rm.reset}
+          samplePreSeeded={sessions.rm.samplePreSeeded}
+        />
+      ) : match?.[2] === "forecast" ? (
+        <ForecastGate
+          session={isLinked ? sessions.linked.session : sessions.rm.session}
+          key={path + "-" + (isLinked ? sessions.linked.gen : sessions.rm.gen)}
+          guided={false}
+          initialId={id}
+          basePrefix={basePrefix}
+          samplePreSeeded={!isLinked}
+          onResetRm={isLinked ? sessions.linked.reset : sessions.rm.reset}
+          initialMode={
+            match[4] === "/compare"
+              ? "/compare"
+              : match[4] === "/sim"
+                ? "/sim"
+                : ""
+          }
+        />
+      ) : match && owner && !isLinked ? (
+        renderIndependentOwner(id)
+      ) : match ? (
+        <Advice
+          key={path + "-" + (isLinked ? sessions.linked.gen : sessions.rm.gen)}
+          id={id}
+          session={isLinked ? sessions.linked.session : sessions.rm.session}
+          owner={owner}
+          reviewing={match[2] === "review"}
+          independentRm={!isLinked}
+          basePrefix={basePrefix}
+          onResetRm={isLinked ? sessions.linked.reset : sessions.rm.reset}
+        />
+      ) : isRoleGate ? (
+        <RoleGate />
+      ) : isGallery ? (
+        <CaseGallery notice={notice} onResetSme={sessions.sme.reset} />
+      ) : activeDemoId && SME_CASE_IDS.includes(activeDemoId) ? (
+        <Tour
+          key={activeDemoId}
+          id={activeDemoId}
+          step={activeStep}
+          requested={sessions.sme.states[activeDemoId].requested}
+          hasBothConsents={
+            sessions.sme.states[activeDemoId].consent.customer_data &&
+            sessions.sme.states[activeDemoId].consent.cic_app_c1
+          }
+          delay={sessions.sme.states[activeDemoId].delay}
+          onDelay={(d) => sessions.sme.setSim(activeDemoId, { delay: d })}
+          onResetSme={() => sessions.sme.reset()}
+          phone={(opts) => renderIndependentOwner(activeDemoId, opts)}
+        />
+      ) : trying ? (
+        <main className="cc-try">
+          <Try />
+        </main>
+      ) : path.startsWith("#/") ? (
+        <main className="wrap workspace">
+          <h1>Không tìm thấy trang / Page not found</h1>
+          <a className="button" href="#/demo">
+            Chọn vai trò / Choose role
           </a>
-        </div>
-      </header>
-
-      {error && (
-        <div className="cc-card" style={{ marginTop: 16, borderColor: "var(--cc-crimson)" }}>
-          <strong style={{ color: "var(--cc-crimson)" }}>Không kết nối được Backend:</strong>{" "}
-          {error}. Hãy chạy{" "}
-          <code>uv run uvicorn backend.main:app --reload --port 8000</code> ở thư mục gốc.
-        </div>
+        </main>
+      ) : (
+        <Overview />
       )}
+      {!demoStory && !owner && <Disclaimer />}
+    </Language.Provider>
+  );
+}
 
-      <section className="cc-grid">
-        {cases.map((item) => {
-          const isActive = item.sme_id === selectedId;
-          return (
-            <button
-              key={item.sme_id}
-              type="button"
-              className="cc-card"
-              onClick={() => setSelectedId(item.sme_id)}
-              style={{
-                textAlign: "left",
-                cursor: "pointer",
-                borderColor: isActive ? "var(--cc-emerald)" : "var(--cc-border)",
-                borderWidth: isActive ? 2 : 1,
-              }}
-            >
-              <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-                <strong>{item.sme_id}</strong>
-                <span className="cc-badge cc-badge-gold">{item.pham_vi_tu_van}</span>
-              </div>
-              <div style={{ fontWeight: 600, marginTop: 6 }}>{item.display_name}</div>
-              <div style={{ fontSize: "0.84rem", color: "var(--cc-text-muted)", marginTop: 4 }}>
-                {item.loai_hinh} · {item.nganh}
-              </div>
-              <div style={{ marginTop: 10, fontWeight: 700, color: "var(--cc-emerald)" }}>
-                Nhu cầu kèm đệm: {formatVnd(item.need_with_buffer_26w_vnd)}
-              </div>
-            </button>
-          );
-        })}
-      </section>
-
-      {analysis && (
-        <section className="cc-card" style={{ marginTop: 20 }}>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 8, alignItems: "center" }}>
-            <h2 style={{ margin: 0, fontSize: "1.1rem" }}>
-              Xem nhanh /analyze ({analysis.sme_id} · role={analysis.role})
-            </h2>
-            <span
-              className={`cc-badge ${
-                analysis.governance.advice_visible ? "cc-badge-emerald" : "cc-badge-crimson"
-              }`}
-            >
-              advice_visible: {String(analysis.governance.advice_visible)}
-            </span>
-            <span className="cc-badge">
-              ML model_status: {analysis.ml_signals.model_status}
-            </span>
-          </div>
-
-          <p style={{ marginTop: 10 }}>
-            <strong>Thiếu hụt thực tế:</strong>{" "}
-            {formatVnd(analysis.gap_metrics.factual_deficit_26w_vnd)} (Tuần{" "}
-            {analysis.gap_metrics.min_26w_week}) · <strong>Đệm an toàn:</strong>{" "}
-            {formatVnd(analysis.gap_metrics.safety_buffer_vnd)}
-          </p>
-
-          {analysis.decision ? (
-            <div style={{ padding: 12, borderRadius: 8, background: "var(--cc-surface-muted)" }}>
-              <div>
-                <strong>{analysis.decision.recommendation_type}:</strong>{" "}
-                {analysis.decision.headline_vi}
-              </div>
-              <div style={{ fontSize: "0.88rem", color: "var(--cc-text-muted)", marginTop: 4 }}>
-                {analysis.decision.rationale_vi}
-              </div>
-            </div>
-          ) : (
-            <div style={{ padding: 12, borderRadius: 8, background: "var(--cc-surface-muted)" }}>
-              <strong>Hard Pre-Approval Firewall đang bật:</strong> Tư vấn sản phẩm được khóa cho
-              tới khi Credit Checker phê duyệt hồ sơ.
-            </div>
-          )}
-        </section>
-      )}
-    </main>
+function ForecastGate({
+  session,
+  initialId,
+  initialMode,
+  guided,
+  basePrefix,
+  samplePreSeeded,
+  onResetRm,
+}: {
+  session: ReturnType<typeof useSampleSession>;
+  initialId: string;
+  initialMode: "" | "/compare" | "/sim";
+  guided: boolean;
+  basePrefix: string;
+  samplePreSeeded: boolean;
+  onResetRm: () => void;
+}) {
+  const granted = !!session.files[initialId]?.state;
+  if (!granted) {
+    return (
+      <main className="wrap workspace">
+        <h1>Chưa có quyền xem hồ sơ nội bộ</h1>
+        <p>
+          Cần SME cấp quyền dữ liệu và CIC trước khi mở dự báo, so sánh hoặc mô phỏng nội bộ.
+        </p>
+        {samplePreSeeded ? (
+          <button type="button" className="button" onClick={onResetRm}>
+            Đặt lại phiên RM mẫu
+          </button>
+        ) : (
+          <a className="button" href={`#${basePrefix}/advice/${initialId}`}>
+            Xác nhận quyền dữ liệu
+          </a>
+        )}{" "}
+        <a href="#/rm">Danh mục RM</a>
+      </main>
+    );
+  }
+  return (
+    <Forecast
+      key={initialId}
+      initialId={initialId}
+      initialMode={initialMode}
+      guided={guided}
+      basePrefix={basePrefix}
+      samplePreSeeded={samplePreSeeded}
+      allowed={Object.keys(session.files).filter((cid) => !!session.files[cid].state)}
+    />
   );
 }

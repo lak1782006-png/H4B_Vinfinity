@@ -1,0 +1,147 @@
+.demo {
+  padding: clamp(32px, 5vw, 76px) 0;
+}
+.demo h1 {
+  font-size: clamp(34px, 4vw, 58px);
+  margin: 18px 0;
+  line-height: 1.12;
+}
+.demo > p,
+.tour p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin: 32px 0;
+}
+.tiles a,
+.tour {
+  border-radius: 22px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: clamp(16px, 2vw, 30px);
+}
+.tiles a:hover {
+  border-color: var(--accent);
+  background: var(--soft);
+}
+.tiles a > div,
+.tour-head,
+.tour-actions,
+.demo-links,
+.tour-facts,
+.presets {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.tiles a > div,
+.tour-head {
+  justify-content: space-between;
+  color: var(--muted);
+}
+.tiles span,
+.tour button,
+.tour-actions a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.tiles span,
+.tour-head a,
+.demo-links a:not(.button) {
+  color: var(--accent);
+}
+.tiles h2,
+.tour h2 {
+  font-size: clamp(20px, 2vw, 26px);
+  margin: 16px 0 8px;
+}
+.tiles a > svg {
+  width: 100%;
+  height: 90px;
+  margin: 6px 0 14px;
+}
+.tiles strong {
+  color: var(--red);
+}
+.tour {
+  margin: 24px 0;
+  background: linear-gradient(115deg, var(--soft), var(--surface));
+  font-size: 15px;
+}
+.tour-head div {
+  display: flex;
+  gap: 5px;
+  flex: 1;
+  max-width: 260px;
+}
+.tour-head i {
+  height: 5px;
+  background: var(--border);
+  border-radius: 10px;
+  flex: 1;
+}
+.tour-head i.done {
+  background: var(--line);
+}
+.tour svg,
+.demo-links svg {
+  width: 17px;
+  height: 17px;
+}
+.tour-facts span,
+.presets {
+  background: var(--wash);
+  padding: 8px 12px;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.tour-facts:empty {
+  display: none;
+}
+.tour-actions {
+  margin-top: 18px;
+}
+.tour-actions .button {
+  margin-left: auto;
+}
+.presets {
+  grid-column: 1/-1;
+  font-size: 14px;
+  margin-bottom: 14px;
+}
+.presets button,
+.tour button,
+.tour-actions a {
+  padding: 10px 14px;
+}
+@media (max-width: 680px) {
+  .tiles {
+    grid-template-columns: 1fr;
+  }
+  .tour-head div {
+    order: 3;
+    flex-basis: 100%;
+    max-width: none;
+  }
+  .tour-actions,
+  .tour-head {
+    gap: 6px;
+    font-size: 14px;
+  }
+  .tour-actions a,
+  .tour button {
+    padding: 10px;
+  }
+  .tour-actions .button {
+    margin-left: 0;
+  }
+  .tiles a > svg {
+    height: 68px;
+  }
+}

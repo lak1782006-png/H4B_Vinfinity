@@ -1,0 +1,232 @@
+.rg-page {
+  position: relative;
+  min-height: calc(100vh - 140px);
+  display: grid;
+  place-items: center;
+  padding: 40px 16px;
+}
+.rg-backdrop {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 55% 65% at 50% 42%, var(--wash), transparent),
+    var(--bg);
+  z-index: 0;
+}
+.rg-card {
+  position: relative;
+  z-index: 1;
+  width: min(880px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 28px;
+  padding: clamp(24px, 4vw, 44px);
+  box-shadow: 0 24px 64px -20px rgba(6, 55, 41, 0.22);
+}
+.rg-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 44px;
+}
+.rg-back:hover {
+  color: var(--accent);
+}
+.rg-head {
+  text-align: center;
+  margin: 12px 0 28px;
+}
+.rg-head h1 {
+  font-size: clamp(32px, 4vw, 48px);
+  margin: 14px 0 10px;
+  letter-spacing: -0.04em;
+}
+.rg-head p {
+  max-width: 56ch;
+  margin-inline: auto;
+  font-size: 15px;
+}
+.rg-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+}
+.rg-option {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background: var(--bg);
+  border: 2px solid var(--border);
+  border-radius: 22px;
+  padding: 24px;
+  transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+}
+.rg-option:is(:hover, :focus-visible) {
+  transform: translateY(-2px);
+  border-color: var(--line);
+  background: var(--soft);
+}
+.rg-option-rm:is(:hover, :focus-visible) {
+  border-color: var(--gold);
+}
+.rg-option-sme:is(:hover, :focus-visible) {
+  border-color: var(--sme);
+}
+.rg-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+}
+.rg-icon svg {
+  width: 24px;
+  height: 24px;
+}
+.rg-option h2 {
+  font-size: 22px;
+  margin: 0;
+  color: var(--ink);
+}
+.rg-option p {
+  font-size: 14px;
+  line-height: 1.6;
+  flex: 1;
+}
+.rg-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 14px;
+}
+.rg-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 700;
+}
+.rg-linked-row {
+  margin-top: 20px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1px dashed var(--border);
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.rg-linked-row svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+.rg-linked-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--accent);
+  font-weight: 700;
+  min-height: 36px;
+}
+.rg-linked-link:hover {
+  text-decoration: underline;
+}
+.rg-foot {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--muted);
+  text-align: center;
+}
+.rg-foot svg {
+  width: 16px;
+  height: 16px;
+  color: var(--accent);
+}
+
+/* Gallery notice & footer links (separate from the 4 SME cards) */
+.rg-notice {
+  margin: 0 auto 16px;
+  max-width: 680px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  background: var(--gold-soft);
+  border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  color: var(--ink);
+  font-size: 14px;
+}
+.rg-gallery-footer {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px 24px;
+}
+.rg-secondary-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  font-size: 14px;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-radius: 12px;
+}
+.rg-secondary-link:is(:hover, :focus-visible) {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.rg-secondary-link svg {
+  width: 17px;
+  height: 17px;
+}
+.rg-reset-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: var(--muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 30px;
+}
+.rg-reset-btn:is(:hover, :focus-visible) {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+@media (max-width: 760px) {
+  .rg-choices {
+    grid-template-columns: 1fr;
+  }
+  .rg-gallery-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-option,
+  .rg-option:is(:hover, :focus-visible) {
+    transform: none;
+    transition: none;
+  }
+}

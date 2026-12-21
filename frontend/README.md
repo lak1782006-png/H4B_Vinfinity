@@ -1,58 +1,26 @@
-# Frontend Workspace — CashCompass (React + Vite + Tailwind)
+# CashCompass · ứng viên hậu audit 547beabe
 
-> **Quy tắc GitHub (`CONTRIBUTING.md`):** Thành viên Frontend **chỉ tạo/sửa file trong thư mục `frontend/`** và gửi Pull Request (PR) vào nhánh `main` để kiểm tra tự động qua `Frontend Scope Guard`.
+Bản làm việc **next-547beabe**, ngày 20/12/2026. Nguồn: `../compare-547beabe/integrated/`; không phải branch GitHub mới. Không push, không deploy. Mốc HTML không đổi: D183DC08F55F00491E723B0CC0828112494E96C6D3E6ECF7CBDAD61C7E9DB490.
 
----
+## Chạy demo
 
-## 1. Khởi chạy Backend API Contract tại Local (Không cần tải dataset 73 MB)
+- Mở trực tiếp `dist/CashCompass_Demo.html` hoặc file HTML bàn giao bằng Chrome/Edge. Không cần mạng; dữ liệu giả định, phiên chỉ trong tab. Reload làm mất trạng thái nghiệp vụ.
+- Mã nguồn: Node.js 22+ (đã kiểm bằng Node 26), npm. `npm ci` (hoặc `npm ci --offline` nếu cache sẵn).
+- `npm run dev` → localhost:5173.
+- `npm run demo` → production build + file HTML.
+- `npm run build:live` → dist-live riêng, không chứa mock; đặt VITE_API_BASE_URL là origin của dịch vụ OpenAPI hoặc dùng reverse proxy cùng origin. `npm run preview -- --outDir dist-live`.
+- Live là màn hình sandbox tích hợp read/consent, fail-closed. Các thao tác chọn lại phương án, phát hành và gửi nhu cầu chưa nối service thật.
+- `npm run typecheck`, `npm run test:data`, `npm run test:workflow`, `npm run test:baseline`, `npm run test:e2e`. Trên Windows Playwright mặc định Chrome cài đặt ở Program Files; đặt CC_CHROMIUM_PATH nếu vị trí khác. Bài baseline cần file mốc bên cạnh thư mục ứng viên theo cấu trúc workspace. Candidate cần build demo và live trước.
+- `node scripts/rehearse.mjs` tạo log diễn tập, 84 cấu hình layout và ảnh. Đổi đường executable bằng CC_CHROMIUM_PATH; không báo đây là thời lượng thuyết trình.
 
-Backend FastAPI đã tích hợp sẵn dữ liệu chuẩn của **4 tình huống demo (`SME0009`, `SME1091`, `SME0007`, `SME1338`)** cùng đầy đủ schema cho cả 3 lớp (`Layer A` Lõi tài chính, `Layer B` 3 model ML & Legal RAG, `Layer C` Consent/Maker-Checker B2–B5), chạy ngay cả khi máy bạn không có file `working_capital.sqlite`:
+## Các lớp kiểm soát
 
-```bash
-# Tại thư mục gốc repo (H4B_Vinfinity)
-uv sync
-uv run uvicorn backend.main:app --reload --port 8000
-```
+- SME không có trợ lý tư vấn nội bộ. RM Forecast/compare/sim cần quyền của đúng hồ sơ. Hai quyền chính (dữ liệu dòng tiền, CIC); C2 ẩn. Rút quyền xác nhận, khóa báo cáo, xóa draft.
+- Rules Engine fixture xếp hạng; cấp quyền phát hành và gửi là hai thuộc tính riêng. Gói 134.259.000/4.035.000.000 VND chỉ tham khảo: thiếu 3.900.741.000 VND. Không cho gửi nhu cầu cả command guard.
+- SME1091 phải xác nhận mã AR-SME1091-0061, ngày 11/02/2027 và ghi tham chiếu mô phỏng; chọn lại gói làm mất xác minh. SME0009 và SME1338 không thể tự mở bằng văn bản tự do. SME0007 tư vấn không vay.
+- Maker–Checker, khóa phiên bản, khóa SLA và kiểm soát lệnh, báo cáo V{phiên bản trình duyệt}, nguồn/rủi ro/chi phí hoặc chưa xác nhận. Hủy gửi không lưu trạng thái.
+- Dữ liệu mẫu giữ nguyên byte. Hợp đồng OpenAPI ở src/api/openapi.ts; yêu cầu hợp đồng bổ sung được ghi ở báo cáo. Không chứa dữ liệu ngân hàng thực.
 
-- **Swagger UI (Xem & test toàn bộ request/response JSON):** `http://localhost:8000/docs`
-- **OpenAPI JSON Schema:** `http://localhost:8000/openapi.json`
-- **CORS đã bật sẵn cho:** `http://localhost:5173`, `http://127.0.0.1:5173`, `http://localhost:3000`.
+## Kiểm chứng và lịch sử
 
-### Khởi chạy Frontend Starter (React + Vite + TypeScript)
-```powershell
-cd frontend
-copy .env.example .env.local
-npm install
-npm run dev
-```
-- Giao diện starter mở tại `http://localhost:5173`.
-- Bộ màu Theme Kit v1.0 nằm ở `frontend/src/styles/theme.css`.
-- Toàn bộ hàm gọi 11 API Backend đã typed sẵn ở `frontend/src/api/cashcompassApi.ts`.
-
----
-
-## 2. Danh sách API Contract (`/api/v1`)
-
-| Method | Endpoint | Mục đích chính trên UI |
-| :--- | :--- | :--- |
-| `GET` | `/api/v1/health` | Kiểm tra trạng thái Backend & danh sách 4 ca demo |
-| `GET` | `/api/v1/cases` | Danh sách hồ sơ demo + `need_with_buffer_26w_vnd` + `review_status` |
-| `GET` | `/api/v1/cases/{sme_id}/analyze?role=rm\|sme\|credit_checker` | Dữ liệu 26 tuần (`ml_seasonal_overlay_vnd`, `cfar_p50/90/95`), `ml_signals` (SHAP/Anomaly), `decision`, `governance` *(khóa `decision=null` nếu `role=sme` chưa duyệt)* |
-| `POST` | `/api/v1/cases/{sme_id}/consent` | Cấp/Rút lại từng quyền tách rời (`customer_data`, `cic_app_c1`, `cic_legal_c2`) + Monotonic Re-Masking |
-| `POST` | `/api/v1/cases/{sme_id}/what-if` | Mô phỏng What-If trả về `scenario_id` + đường dòng tiền điều chỉnh (`SME1091 +2w` → `8,001 tỷ`) |
-| `POST` | `/api/v1/cases/{sme_id}/call-note` | Che PII & trích xuất tham số What-If từ ghi chú cuộc gọi của RM |
-| `POST` | `/api/v1/cases/{sme_id}/chat` | Chat Dual-Persona (`hkd_owner` / `credit_reviewer`) kèm trích dẫn pháp lý & báo cáo Guardrails |
-| `POST` | `/api/v1/cases/{sme_id}/review/submit` | RM Maker trình duyệt (có thể ghim `scenario_id` từ What-If) |
-| `POST` | `/api/v1/cases/{sme_id}/review/decide` | Credit Checker duyệt (`APPROVE` / `REJECT` / `REQUEST_CHANGES`), chặn 403 trùng Maker & 409 SLA/Fingerprint |
-| `GET` | `/api/v1/cases/{sme_id}/audit` | Nhật ký truy vết SHA-256 hash-chained (`chain_valid`) |
-| `GET` | `/api/v1/cases/{sme_id}/report?role=rm\|sme` | Báo cáo in (bị chặn `403` với `role=sme` khi chưa duyệt hoặc đã rút consent) |
-
----
-
-## 3. Tiêu chuẩn Giao diện (Theme Kit v1.0)
-- **Bảng màu (`70 / 20 / 8 / 2`):** Deep Forest `#063729`, VPBank Emerald `#009B4D`, Crimson `#C8102E`, Champagne Gold `#C99A2E`.
-- **Luồng 4 bước + Song ngữ VI/EN + Dark/Light Mode:**
-  1. Step 1: CIC & Customer Data Consent Gate (`customer_data`, `cic_app_c1`, `cic_legal_c2`)
-  2. Step 2: Analyze & 26-Week Cashflow Forecast (kèm ML Seasonal Overlay & CFaR P50/P90/P95)
-  3. Step 3: Compare Alternatives + Mandatory VPBank Alternative Card + ML SHAP Risk Signal
-  4. Step 4: Recommendation, Repayment Source, Merged Document Checklist, What-If Chat & Visible Maker–Checker Gate
+Thư mục evidence có baseline manifest, 104 đối chiếu, log các vòng thử, ảnh trước/sau và kết quả diễn tập. Các thử nghiệm thất bại ban đầu được giữ lại để không che dấu lỗi; xem log mới nhất và báo cáo nghiệm thu. Các kiểm tra tự động không thay thế kiểm duyệt độc lập hoặc backend.

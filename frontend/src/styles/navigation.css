@@ -1,0 +1,7 @@
+.cc-skip{position:fixed;top:8px;left:8px;z-index:999;padding:12px;transform:translateY(-160%);background:var(--action);color:var(--on)}
+.cc-skip:focus{transform:none}
+main[tabindex="-1"]:focus{outline:none}
+.cc-try .try{margin:clamp(32px,6vw,86px) auto;scroll-margin-top:82px}
+.cc-try h1{font-size:clamp(28px,4vw,48px);letter-spacing:-.04em;line-height:1.2}
+.cc-try .sim-actions a{min-height:44px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

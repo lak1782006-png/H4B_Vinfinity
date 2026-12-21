@@ -329,7 +329,7 @@ export interface ApiRequestOptions {
 }
 
 function buildHeaders(opts?: ApiRequestOptions): Record<string, string> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const headers: Record<string, string> = {};
   if (opts?.actorSmeId) headers["X-Actor-SME-ID"] = opts.actorSmeId;
   if (opts?.idempotencyKey) headers["Idempotency-Key"] = opts.idempotencyKey;
   return headers;
@@ -352,7 +352,7 @@ function formatErrorDetail(detail: unknown, status: number): string {
 
 async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
   const mergedHeaders = {
-    "Content-Type": "application/json",
+    ...(init?.body != null ? { "Content-Type": "application/json" } : {}),
     ...(init?.headers ?? {}),
   };
   const res = await fetch(`${API_BASE}${path}`, {
@@ -391,9 +391,9 @@ export const cashcompassApi = {
         body: JSON.stringify(payload),
       }
     ),
-  simulateWhatIf: (smeId: string, payload: WhatIfRequest, opts?: ApiRequestOptions) =>
+  simulateWhatIf: (smeId: string, payload: WhatIfRequest, role: Role, opts?: ApiRequestOptions) =>
     requestJson<WhatIfResponse>(
-      `/api/v1/cases/${encodeURIComponent(smeId)}/what-if`,
+      `/api/v1/cases/${encodeURIComponent(smeId)}/what-if?role=${encodeURIComponent(role)}`,
       {
         method: "POST",
         headers: buildHeaders(opts),

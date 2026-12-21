@@ -1,0 +1,2801 @@
+{
+  "SME1338": {
+    "sme_id": "SME1338",
+    "role": "rm",
+    "case_summary": {
+      "nganh": "Dịch vụ B2B",
+      "pham_vi_tu_van": "chi_vpbank"
+    },
+    "cashflow_26w": [
+      {
+        "tuan": 1,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 418114000,
+        "so_du_cuoi_vnd": -337999000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": -337999000,
+        "cfar_p50_vnd": -338900132,
+        "cfar_p90_vnd": -359356822,
+        "cfar_p95_vnd": -366198441
+      },
+      {
+        "tuan": 2,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 31501000,
+        "so_du_cuoi_vnd": -334419000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": -334419000,
+        "cfar_p50_vnd": -335601430,
+        "cfar_p90_vnd": -356710660,
+        "cfar_p95_vnd": -362186622
+      },
+      {
+        "tuan": 3,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 22282000,
+        "so_du_cuoi_vnd": -321620000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": -321620000,
+        "cfar_p50_vnd": -322792386,
+        "cfar_p90_vnd": -343197540,
+        "cfar_p95_vnd": -349207406
+      },
+      {
+        "tuan": 4,
+        "thu_ky_vong_vnd": 438218000,
+        "chi_ky_vong_vnd": 17470000,
+        "so_du_cuoi_vnd": 99128000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 99128000,
+        "cfar_p50_vnd": 90195972,
+        "cfar_p90_vnd": 2762033,
+        "cfar_p95_vnd": -16080479
+      },
+      {
+        "tuan": 5,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 34174000,
+        "so_du_cuoi_vnd": 100035000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 100035000,
+        "cfar_p50_vnd": 97033181,
+        "cfar_p90_vnd": 53512218,
+        "cfar_p95_vnd": 37130936
+      },
+      {
+        "tuan": 6,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 22147000,
+        "so_du_cuoi_vnd": 112969000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 112969000,
+        "cfar_p50_vnd": 109488918,
+        "cfar_p90_vnd": 64831713,
+        "cfar_p95_vnd": 50898030
+      },
+      {
+        "tuan": 7,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 28963000,
+        "so_du_cuoi_vnd": 119087000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 119087000,
+        "cfar_p50_vnd": 116328477,
+        "cfar_p90_vnd": 70219205,
+        "cfar_p95_vnd": 57733283
+      },
+      {
+        "tuan": 8,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 20143000,
+        "so_du_cuoi_vnd": 134025000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 134025000,
+        "cfar_p50_vnd": 131484123,
+        "cfar_p90_vnd": 84568555,
+        "cfar_p95_vnd": 70145612
+      },
+      {
+        "tuan": 9,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 15206000,
+        "so_du_cuoi_vnd": 153900000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 153900000,
+        "cfar_p50_vnd": 151222751,
+        "cfar_p90_vnd": 104901544,
+        "cfar_p95_vnd": 92467134
+      },
+      {
+        "tuan": 10,
+        "thu_ky_vong_vnd": 35081000,
+        "chi_ky_vong_vnd": 31910000,
+        "so_du_cuoi_vnd": 157071000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 157071000,
+        "cfar_p50_vnd": 153932546,
+        "cfar_p90_vnd": 106691488,
+        "cfar_p95_vnd": 93653874
+      },
+      {
+        "tuan": 11,
+        "thu_ky_vong_vnd": 30534000,
+        "chi_ky_vong_vnd": 29237000,
+        "so_du_cuoi_vnd": 158368000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 158368000,
+        "cfar_p50_vnd": 154788828,
+        "cfar_p90_vnd": 107474701,
+        "cfar_p95_vnd": 95819478
+      },
+      {
+        "tuan": 12,
+        "thu_ky_vong_vnd": 30534000,
+        "chi_ky_vong_vnd": 20018000,
+        "so_du_cuoi_vnd": 168884000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 168884000,
+        "cfar_p50_vnd": 166194518,
+        "cfar_p90_vnd": 119046030,
+        "cfar_p95_vnd": 105835473
+      },
+      {
+        "tuan": 13,
+        "thu_ky_vong_vnd": 30534000,
+        "chi_ky_vong_vnd": 15206000,
+        "so_du_cuoi_vnd": 184212000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 184212000,
+        "cfar_p50_vnd": 181703874,
+        "cfar_p90_vnd": 133547476,
+        "cfar_p95_vnd": 120820846
+      },
+      {
+        "tuan": 14,
+        "thu_ky_vong_vnd": 30534000,
+        "chi_ky_vong_vnd": 31586000,
+        "so_du_cuoi_vnd": 183160000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 183160000,
+        "cfar_p50_vnd": 181683150,
+        "cfar_p90_vnd": 133396039,
+        "cfar_p95_vnd": 123165548
+      },
+      {
+        "tuan": 15,
+        "thu_ky_vong_vnd": 30534000,
+        "chi_ky_vong_vnd": 28913000,
+        "so_du_cuoi_vnd": 184781000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 184781000,
+        "cfar_p50_vnd": 182100195,
+        "cfar_p90_vnd": 133580078,
+        "cfar_p95_vnd": 122475446
+      },
+      {
+        "tuan": 16,
+        "thu_ky_vong_vnd": 29884000,
+        "chi_ky_vong_vnd": 19694000,
+        "so_du_cuoi_vnd": 194971000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 194971000,
+        "cfar_p50_vnd": 193726078,
+        "cfar_p90_vnd": 144396649,
+        "cfar_p95_vnd": 132778551
+      },
+      {
+        "tuan": 17,
+        "thu_ky_vong_vnd": 29884000,
+        "chi_ky_vong_vnd": 14882000,
+        "so_du_cuoi_vnd": 209973000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 209973000,
+        "cfar_p50_vnd": 207826720,
+        "cfar_p90_vnd": 158955304,
+        "cfar_p95_vnd": 147652863
+      },
+      {
+        "tuan": 18,
+        "thu_ky_vong_vnd": 29884000,
+        "chi_ky_vong_vnd": 32880000,
+        "so_du_cuoi_vnd": 206977000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 206977000,
+        "cfar_p50_vnd": 204740373,
+        "cfar_p90_vnd": 156819134,
+        "cfar_p95_vnd": 145962952
+      },
+      {
+        "tuan": 19,
+        "thu_ky_vong_vnd": 29884000,
+        "chi_ky_vong_vnd": 20853000,
+        "so_du_cuoi_vnd": 216008000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 216008000,
+        "cfar_p50_vnd": 214413787,
+        "cfar_p90_vnd": 167630834,
+        "cfar_p95_vnd": 152009951
+      },
+      {
+        "tuan": 20,
+        "thu_ky_vong_vnd": 32483000,
+        "chi_ky_vong_vnd": 27669000,
+        "so_du_cuoi_vnd": 220822000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 220822000,
+        "cfar_p50_vnd": 218793860,
+        "cfar_p90_vnd": 171376858,
+        "cfar_p95_vnd": 159661724
+      },
+      {
+        "tuan": 21,
+        "thu_ky_vong_vnd": 32483000,
+        "chi_ky_vong_vnd": 18849000,
+        "so_du_cuoi_vnd": 234456000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 234456000,
+        "cfar_p50_vnd": 233061876,
+        "cfar_p90_vnd": 184270921,
+        "cfar_p95_vnd": 172476763
+      },
+      {
+        "tuan": 22,
+        "thu_ky_vong_vnd": 32483000,
+        "chi_ky_vong_vnd": 33204000,
+        "so_du_cuoi_vnd": 233735000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 233735000,
+        "cfar_p50_vnd": 231292370,
+        "cfar_p90_vnd": 183429986,
+        "cfar_p95_vnd": 171108258
+      },
+      {
+        "tuan": 23,
+        "thu_ky_vong_vnd": 32483000,
+        "chi_ky_vong_vnd": 21177000,
+        "so_du_cuoi_vnd": 245041000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 245041000,
+        "cfar_p50_vnd": 245008219,
+        "cfar_p90_vnd": 195930215,
+        "cfar_p95_vnd": 181219523
+      },
+      {
+        "tuan": 24,
+        "thu_ky_vong_vnd": 33132000,
+        "chi_ky_vong_vnd": 27993000,
+        "so_du_cuoi_vnd": 250180000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 250180000,
+        "cfar_p50_vnd": 248584749,
+        "cfar_p90_vnd": 199146723,
+        "cfar_p95_vnd": 188156182
+      },
+      {
+        "tuan": 25,
+        "thu_ky_vong_vnd": 33132000,
+        "chi_ky_vong_vnd": 19173000,
+        "so_du_cuoi_vnd": 264139000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 264139000,
+        "cfar_p50_vnd": 263433375,
+        "cfar_p90_vnd": 214932222,
+        "cfar_p95_vnd": 202599057
+      },
+      {
+        "tuan": 26,
+        "thu_ky_vong_vnd": 33132000,
+        "chi_ky_vong_vnd": 16661000,
+        "so_du_cuoi_vnd": 280610000,
+        "safety_buffer_vnd": 30000000,
+        "ml_seasonal_overlay_vnd": 280610000,
+        "cfar_p50_vnd": 279680772,
+        "cfar_p90_vnd": 230454496,
+        "cfar_p95_vnd": 219310007
+      }
+    ],
+    "gap_metrics": {
+      "safety_buffer_vnd": 30000000,
+      "min_26w_bal_vnd": -337999000,
+      "min_26w_week": 1,
+      "first_neg_week": 1,
+      "first_below_buffer_week": 1,
+      "first_restoration_week": 4,
+      "recurrence_flag": false,
+      "factual_deficit_26w_vnd": 337999000,
+      "need_with_buffer_26w_vnd": 368000000,
+      "recovery_week": 4,
+      "persistent_gap_flag": false,
+      "need_date": "2026-12-05",
+      "days_until_need_date": 2
+    },
+    "decision": {
+      "recommendation_type": "FINANCE",
+      "headline_vi": "Đề xuất tài trợ 368,000,000 VND qua P-VPB-OD-HDDT",
+      "rationale_vi": "Thiếu hụt tối đa 337,999,000 VND tại tuần 1, nhu cầu kèm đệm an toàn 368,000,000 VND (dự kiến dùng 23 ngày). Chi phí tài trợ ước tính 4,730,564 VND. Khoản vay ≤ 400 triệu VND nhưng mục đích vốn lưu động kinh doanh vẫn bắt buộc lập phương án sử dụng vốn theo Điều 102(1) Luật TCTD 32/2024 (không áp dụng miễn trừ vay đời sống Thông tư 29/2026).",
+      "primary_product": {
+        "product_id": "P-VPB-OD-HDDT",
+        "provider": "VPBank",
+        "product_name": "Thấu chi hóa đơn điện tử VPBank",
+        "eligible": true,
+        "recommended_limit_vnd": 368000000,
+        "interest_rate_pct": 20.4,
+        "break_even_rate_pct": null,
+        "disbursement_days": 2,
+        "coverage_pct": 100.0,
+        "rejection_reasons": [],
+        "notes": "Kênh ưu tiên #1 (độ phủ 100.0%, giải ngân 2 ngày)."
+      },
+      "secondary_product": null,
+      "blended_plan": {
+        "is_blended": false,
+        "facilities": [
+          {
+            "product_id": "P-VPB-OD-HDDT",
+            "provider": "VPBank",
+            "amount_vnd": 368000000,
+            "share_pct": 100.0,
+            "cost_vnd": 4730564
+          }
+        ],
+        "owner_equity_contribution_vnd": 0,
+        "total_covered_vnd": 368000000,
+        "estimated_interest_cost_vnd": 4730564
+      },
+      "vpbank_alternative": null,
+      "eligible_products": [
+        {
+          "product_id": "P-VPB-OD-HDDT",
+          "provider": "VPBank",
+          "product_name": "Thấu chi hóa đơn điện tử VPBank",
+          "eligible": true,
+          "recommended_limit_vnd": 368000000,
+          "interest_rate_pct": 20.4,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 100.0,
+          "rejection_reasons": [],
+          "notes": ""
+        }
+      ],
+      "rejected_products": [
+        {
+          "product_id": "P-EXIST",
+          "provider": "VPBank",
+          "product_name": "Giải ngân hạn mức vốn lưu động đang có",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.12,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Hồ sơ chỉ tư vấn sản phẩm VPBank"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-REV",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động tuần hoàn",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.0,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Chưa đủ điều kiện tín chấp hoặc chưa có tài sản cho vay tuần hoàn"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-LIMIT",
+          "provider": "VPBank",
+          "product_name": "Giải ngân hạn mức VPBank đang có",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.12,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Hạn mức khả dụng 2,241,000 VND dưới ngưỡng tối thiểu 50,000,000 VND (R-11)."
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-TSBD",
+          "provider": "VPBank",
+          "product_name": "Thấu chi VPBank có tài sản bảo đảm",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 10.0,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Thiếu tài sản bảo đảm cứng",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-FACT",
+          "provider": "VPBank",
+          "product_name": "Bao thanh toán nội địa VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.5,
+          "break_even_rate_pct": null,
+          "disbursement_days": 4,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-PO",
+          "provider": "VPBank",
+          "product_name": "Tài trợ đơn hàng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.5,
+          "break_even_rate_pct": null,
+          "disbursement_days": 12,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-SCF",
+          "provider": "VPBank",
+          "product_name": "Tài trợ chuỗi cung ứng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 9.13,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Người mua chưa mở chương trình tài trợ chuỗi",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-EXP",
+          "provider": "VPBank",
+          "product_name": "Chiết khấu chứng từ xuất khẩu VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 9.0,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-AGR",
+          "provider": "VPBank",
+          "product_name": "Vay thời vụ nông nghiệp VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 7.75,
+          "break_even_rate_pct": null,
+          "disbursement_days": 15,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Sản phẩm không áp dụng cho ngành này",
+            "Thiếu tài sản nông nghiệp phù hợp",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-ECOM",
+          "provider": "VPBank",
+          "product_name": "Ứng doanh thu nhà bán VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 19.0,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp",
+            "Doanh thu dưới mức tối thiểu của sản phẩm",
+            "Sản phẩm không áp dụng cho ngành này",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-GROW",
+          "provider": "VPBank",
+          "product_name": "Hạn mức số Grow 500 VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 23.5,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho doanh nghiệp"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-HKD",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động hộ kinh doanh VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.0,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này"
+          ],
+          "notes": ""
+        }
+      ],
+      "repayment_source": "Thu hồi hóa đơn AR-SME1338-0054 (51,986,000 VND, dự kiến thu 2026-12-28, tuần 4).",
+      "merged_document_checklist": [
+        {
+          "item_code": "DOC-DK_HKD",
+          "title_vi": "Giấy chứng nhận đăng ký hộ kinh doanh",
+          "source_product_id": "P-VPB-OD-HDDT",
+          "mandatory": true,
+          "status": "missing"
+        },
+        {
+          "item_code": "DOC-CIC-C2",
+          "title_vi": "Giấy ủy quyền tra cứu CIC",
+          "source_product_id": "P-VPB-OD-HDDT",
+          "mandatory": true,
+          "status": "missing"
+        },
+        {
+          "item_code": "DOC-TO_KHAI_THUE",
+          "title_vi": "Tờ khai thuế 12 tháng gần nhất",
+          "source_product_id": "P-VPB-OD-HDDT",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-SAO_KE",
+          "title_vi": "Sao kê tài khoản thanh toán 12 tháng",
+          "source_product_id": "P-VPB-OD-HDDT",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-BCTC",
+          "title_vi": "Báo cáo tài chính năm gần nhất và số liệu tạm",
+          "source_product_id": "P-VPB-OD-HDDT",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-UOF-SHORT",
+          "title_vi": "Dự thảo Phương án sử dụng vốn & nguồn trả nợ (Điều 102(1) Luật TCTD 32/2024; không miễn trừ theo TT 29/2026)",
+          "source_product_id": "P-VPB-OD-HDDT",
+          "mandatory": true,
+          "status": "missing"
+        }
+      ],
+      "use_of_funds_draft": "Bù đắp thiếu hụt dòng tiền lưu động ngành Dịch vụ B2B tại tuần 1 (368,000,000 VND qua P-VPB-OD-HDDT); nguồn trả nợ: Thu hồi hóa đơn AR-SME1338-0054 (51,986,000 VND, dự kiến thu 2026-12-28, tuần 4). (Điều 102(1) Luật Các TCTD 32/2024/QH15).",
+      "r19b_flag": false,
+      "r19b_note": null
+    },
+    "trace": {
+      "days_of_use": 23,
+      "non_credit_levers": [
+        {
+          "lever": "supplier_extension_15_30d",
+          "relief_vnd": 383940000,
+          "cost_vnd": 0,
+          "note": "Xin giãn hạn +15/+30 ngày hóa đơn AP-SME1338-0037 (383,940,000 VND — cần nhà cung cấp đồng ý)."
+        }
+      ],
+      "if_borrowed": null
+    },
+    "governance": {
+      "fingerprint_matches": true,
+      "review_status": "DRAFT",
+      "advice_visible": false,
+      "pinned_scenario_id": null
+    }
+  },
+  "SME0007": {
+    "sme_id": "SME0007",
+    "role": "rm",
+    "case_summary": {
+      "nganh": "Logistics và vận tải",
+      "pham_vi_tu_van": "thi_truong"
+    },
+    "cashflow_26w": [
+      {
+        "tuan": 1,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 488390000,
+        "so_du_cuoi_vnd": 295881000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": 295881000,
+        "cfar_p50_vnd": 287273257,
+        "cfar_p90_vnd": 167821067,
+        "cfar_p95_vnd": 142109218
+      },
+      {
+        "tuan": 2,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 733120000,
+        "so_du_cuoi_vnd": 115898000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": 115898000,
+        "cfar_p50_vnd": 104105411,
+        "cfar_p90_vnd": -8499118,
+        "cfar_p95_vnd": -48262111
+      },
+      {
+        "tuan": 3,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 543215000,
+        "so_du_cuoi_vnd": 125820000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": 125820000,
+        "cfar_p50_vnd": 111339874,
+        "cfar_p90_vnd": -20102691,
+        "cfar_p95_vnd": -66876980
+      },
+      {
+        "tuan": 4,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 2164833000,
+        "so_du_cuoi_vnd": -1485876000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1485876000,
+        "cfar_p50_vnd": -1504988291,
+        "cfar_p90_vnd": -1679995106,
+        "cfar_p95_vnd": -1730661907
+      },
+      {
+        "tuan": 5,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 488390000,
+        "so_du_cuoi_vnd": -1421129000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1421129000,
+        "cfar_p50_vnd": -1439527279,
+        "cfar_p90_vnd": -1637771933,
+        "cfar_p95_vnd": -1694203236
+      },
+      {
+        "tuan": 6,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 569967000,
+        "so_du_cuoi_vnd": -1437959000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1437959000,
+        "cfar_p50_vnd": -1449231480,
+        "cfar_p90_vnd": -1672014171,
+        "cfar_p95_vnd": -1720744050
+      },
+      {
+        "tuan": 7,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 659753000,
+        "so_du_cuoi_vnd": -1544575000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1544575000,
+        "cfar_p50_vnd": -1553549301,
+        "cfar_p90_vnd": -1816350352,
+        "cfar_p95_vnd": -1858635765
+      },
+      {
+        "tuan": 8,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 535005000,
+        "so_du_cuoi_vnd": -1526443000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1526443000,
+        "cfar_p50_vnd": -1533580424,
+        "cfar_p90_vnd": -1773075017,
+        "cfar_p95_vnd": -1825349931
+      },
+      {
+        "tuan": 9,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 716427000,
+        "so_du_cuoi_vnd": -1689733000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1689733000,
+        "cfar_p50_vnd": -1703901534,
+        "cfar_p90_vnd": -1937848317,
+        "cfar_p95_vnd": -2022196515
+      },
+      {
+        "tuan": 10,
+        "thu_ky_vong_vnd": 553137000,
+        "chi_ky_vong_vnd": 425081000,
+        "so_du_cuoi_vnd": -1561677000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1561677000,
+        "cfar_p50_vnd": -1577380751,
+        "cfar_p90_vnd": -1824965660,
+        "cfar_p95_vnd": -1885218599
+      },
+      {
+        "tuan": 11,
+        "thu_ky_vong_vnd": 481434000,
+        "chi_ky_vong_vnd": 669811000,
+        "so_du_cuoi_vnd": -1750054000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1750054000,
+        "cfar_p50_vnd": -1763894922,
+        "cfar_p90_vnd": -2023902781,
+        "cfar_p95_vnd": -2087450363
+      },
+      {
+        "tuan": 12,
+        "thu_ky_vong_vnd": 481434000,
+        "chi_ky_vong_vnd": 479906000,
+        "so_du_cuoi_vnd": -1748526000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1748526000,
+        "cfar_p50_vnd": -1770226288,
+        "cfar_p90_vnd": -2021084813,
+        "cfar_p95_vnd": -2075111951
+      },
+      {
+        "tuan": 13,
+        "thu_ky_vong_vnd": 481434000,
+        "chi_ky_vong_vnd": 716427000,
+        "so_du_cuoi_vnd": -1983519000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1983519000,
+        "cfar_p50_vnd": -1992421921,
+        "cfar_p90_vnd": -2276834729,
+        "cfar_p95_vnd": -2342046583
+      },
+      {
+        "tuan": 14,
+        "thu_ky_vong_vnd": 481434000,
+        "chi_ky_vong_vnd": 416037000,
+        "so_du_cuoi_vnd": -1918122000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -1918122000,
+        "cfar_p50_vnd": -1925237245,
+        "cfar_p90_vnd": -2203973422,
+        "cfar_p95_vnd": -2280340690
+      },
+      {
+        "tuan": 15,
+        "thu_ky_vong_vnd": 481434000,
+        "chi_ky_vong_vnd": 660767000,
+        "so_du_cuoi_vnd": -2097455000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2097455000,
+        "cfar_p50_vnd": -2103833032,
+        "cfar_p90_vnd": -2398985888,
+        "cfar_p95_vnd": -2459987060
+      },
+      {
+        "tuan": 16,
+        "thu_ky_vong_vnd": 471191000,
+        "chi_ky_vong_vnd": 470862000,
+        "so_du_cuoi_vnd": -2097126000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2097126000,
+        "cfar_p50_vnd": -2107994242,
+        "cfar_p90_vnd": -2396440040,
+        "cfar_p95_vnd": -2454964130
+      },
+      {
+        "tuan": 17,
+        "thu_ky_vong_vnd": 471191000,
+        "chi_ky_vong_vnd": 707383000,
+        "so_du_cuoi_vnd": -2333318000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2333318000,
+        "cfar_p50_vnd": -2350864483,
+        "cfar_p90_vnd": -2644962553,
+        "cfar_p95_vnd": -2720038557
+      },
+      {
+        "tuan": 18,
+        "thu_ky_vong_vnd": 471191000,
+        "chi_ky_vong_vnd": 452213000,
+        "so_du_cuoi_vnd": -2314340000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2314340000,
+        "cfar_p50_vnd": -2331689166,
+        "cfar_p90_vnd": -2627214349,
+        "cfar_p95_vnd": -2693846116
+      },
+      {
+        "tuan": 19,
+        "thu_ky_vong_vnd": 471191000,
+        "chi_ky_vong_vnd": 533790000,
+        "so_du_cuoi_vnd": -2376939000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2376939000,
+        "cfar_p50_vnd": -2391558702,
+        "cfar_p90_vnd": -2693078901,
+        "cfar_p95_vnd": -2758516920
+      },
+      {
+        "tuan": 20,
+        "thu_ky_vong_vnd": 512164000,
+        "chi_ky_vong_vnd": 623576000,
+        "so_du_cuoi_vnd": -2488351000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2488351000,
+        "cfar_p50_vnd": -2519004980,
+        "cfar_p90_vnd": -2817090383,
+        "cfar_p95_vnd": -2922295403
+      },
+      {
+        "tuan": 21,
+        "thu_ky_vong_vnd": 512164000,
+        "chi_ky_vong_vnd": 790174000,
+        "so_du_cuoi_vnd": -2766361000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2766361000,
+        "cfar_p50_vnd": -2799796094,
+        "cfar_p90_vnd": -3095676110,
+        "cfar_p95_vnd": -3179976571
+      },
+      {
+        "tuan": 22,
+        "thu_ky_vong_vnd": 512164000,
+        "chi_ky_vong_vnd": 461258000,
+        "so_du_cuoi_vnd": -2715455000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2715455000,
+        "cfar_p50_vnd": -2746763530,
+        "cfar_p90_vnd": -3049935011,
+        "cfar_p95_vnd": -3143588217
+      },
+      {
+        "tuan": 23,
+        "thu_ky_vong_vnd": 512164000,
+        "chi_ky_vong_vnd": 542835000,
+        "so_du_cuoi_vnd": -2746126000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2746126000,
+        "cfar_p50_vnd": -2774484708,
+        "cfar_p90_vnd": -3082893222,
+        "cfar_p95_vnd": -3179714852
+      },
+      {
+        "tuan": 24,
+        "thu_ky_vong_vnd": 522407000,
+        "chi_ky_vong_vnd": 632621000,
+        "so_du_cuoi_vnd": -2856340000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2856340000,
+        "cfar_p50_vnd": -2885832459,
+        "cfar_p90_vnd": -3202525551,
+        "cfar_p95_vnd": -3312860433
+      },
+      {
+        "tuan": 25,
+        "thu_ky_vong_vnd": 522407000,
+        "chi_ky_vong_vnd": 507873000,
+        "so_du_cuoi_vnd": -2841806000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -2841806000,
+        "cfar_p50_vnd": -2865680820,
+        "cfar_p90_vnd": -3178807467,
+        "cfar_p95_vnd": -3278717100
+      },
+      {
+        "tuan": 26,
+        "thu_ky_vong_vnd": 522407000,
+        "chi_ky_vong_vnd": 757126000,
+        "so_du_cuoi_vnd": -3076525000,
+        "safety_buffer_vnd": 271922000,
+        "ml_seasonal_overlay_vnd": -3076525000,
+        "cfar_p50_vnd": -3092697669,
+        "cfar_p90_vnd": -3434620425,
+        "cfar_p95_vnd": -3533430452
+      }
+    ],
+    "gap_metrics": {
+      "safety_buffer_vnd": 271922000,
+      "min_26w_bal_vnd": -3076525000,
+      "min_26w_week": 26,
+      "first_neg_week": 4,
+      "first_below_buffer_week": 2,
+      "first_restoration_week": null,
+      "recurrence_flag": false,
+      "factual_deficit_26w_vnd": 3076525000,
+      "need_with_buffer_26w_vnd": 3349000000,
+      "recovery_week": null,
+      "persistent_gap_flag": true,
+      "need_date": "2026-12-10",
+      "days_until_need_date": 7
+    },
+    "decision": {
+      "recommendation_type": "DO_NOT_BORROW_STRUCTURAL",
+      "headline_vi": "Khuyến nghị KHÔNG VAY — Lỗ cấu trúc vận hành (R-19)",
+      "rationale_vi": "Biên lợi nhuận gộp 15.24% thấp hơn tỷ lệ chi phí vận hành 25.14% (âm 9.90 điểm %) và nhu cầu vốn 3,349,000,000 VND vượt quá 1 tháng OpEx (582,691,000 VND). Vay vốn lưu động lúc này không tạo nguồn trả nợ bền vững.",
+      "primary_product": null,
+      "secondary_product": null,
+      "blended_plan": {
+        "is_blended": false,
+        "facilities": [],
+        "owner_equity_contribution_vnd": 0,
+        "total_covered_vnd": 0,
+        "estimated_interest_cost_vnd": 0
+      },
+      "vpbank_alternative": null,
+      "eligible_products": [
+        {
+          "product_id": "P-VCB-OD",
+          "provider": "Vietcombank",
+          "product_name": "Thấu chi có tài sản bảo đảm",
+          "eligible": true,
+          "recommended_limit_vnd": 3349000000,
+          "interest_rate_pct": 9.8,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 100.0,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-REV",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động tuần hoàn",
+          "eligible": true,
+          "recommended_limit_vnd": 3349000000,
+          "interest_rate_pct": 11.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 100.0,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-MB-WC",
+          "provider": "MB",
+          "product_name": "Vay vốn lưu động ngắn hạn có bảo đảm",
+          "eligible": true,
+          "recommended_limit_vnd": 2679200000,
+          "interest_rate_pct": 10.36,
+          "break_even_rate_pct": null,
+          "disbursement_days": 10,
+          "coverage_pct": 80.0,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-TCB-OD",
+          "provider": "Techcombank",
+          "product_name": "Thấu chi tín chấp theo dòng tiền",
+          "eligible": true,
+          "recommended_limit_vnd": 2000000000,
+          "interest_rate_pct": 13.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 59.72,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-EXIST",
+          "provider": "Agribank",
+          "product_name": "Giải ngân hạn mức vốn lưu động đang có",
+          "eligible": true,
+          "recommended_limit_vnd": 115697000,
+          "interest_rate_pct": 11.01,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 3.45,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-NV-FAST",
+          "provider": "NhanhVon (tổ chức giả lập)",
+          "product_name": "Vay nhanh tín chấp hạn mức thấp",
+          "eligible": true,
+          "recommended_limit_vnd": 1500000000,
+          "interest_rate_pct": 23.8,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 44.79,
+          "rejection_reasons": [],
+          "notes": ""
+        }
+      ],
+      "rejected_products": [
+        {
+          "product_id": "P-BIDV-FACT",
+          "provider": "BIDV",
+          "product_name": "Bao thanh toán nội địa",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 4,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-ACB-INV",
+          "provider": "ACB",
+          "product_name": "Chiết khấu hóa đơn phải thu",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 13.18,
+          "break_even_rate_pct": null,
+          "disbursement_days": 3,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-BIDV-PO",
+          "provider": "BIDV",
+          "product_name": "Tài trợ trước giao hàng theo hợp đồng",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 12,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-CTG-SCF",
+          "provider": "VietinBank",
+          "product_name": "Tài trợ chuỗi cung ứng theo người mua",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.88,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Người mua chưa mở chương trình tài trợ chuỗi",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-STB-EXP",
+          "provider": "Sacombank",
+          "product_name": "Chiết khấu bộ chứng từ xuất khẩu",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-AGR-SEA",
+          "provider": "Agribank",
+          "product_name": "Vay thời vụ nông nghiệp",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 7.45,
+          "break_even_rate_pct": null,
+          "disbursement_days": 15,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này",
+            "Thiếu tài sản nông nghiệp phù hợp"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-TPB-ECOM",
+          "provider": "TPBank",
+          "product_name": "Ứng doanh thu nhà bán trên sàn",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 18.9,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VLH-INV",
+          "provider": "VonLinhHoat (tổ chức giả lập)",
+          "product_name": "Ứng hóa đơn qua nền tảng",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 19.5,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-LIMIT",
+          "provider": "VPBank",
+          "product_name": "Giải ngân hạn mức VPBank đang có",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.01,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Hạn mức hiện hữu không thuộc VPBank"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-TSBD",
+          "provider": "VPBank",
+          "product_name": "Thấu chi VPBank có tài sản bảo đảm",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 9.8,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-HDDT",
+          "provider": "VPBank",
+          "product_name": "Thấu chi hóa đơn điện tử VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 20.4,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-FACT",
+          "provider": "VPBank",
+          "product_name": "Bao thanh toán nội địa VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 4,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-PO",
+          "provider": "VPBank",
+          "product_name": "Tài trợ đơn hàng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 12,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-SCF",
+          "provider": "VPBank",
+          "product_name": "Tài trợ chuỗi cung ứng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.88,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Người mua chưa mở chương trình tài trợ chuỗi",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-EXP",
+          "provider": "VPBank",
+          "product_name": "Chiết khấu chứng từ xuất khẩu VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-AGR",
+          "provider": "VPBank",
+          "product_name": "Vay thời vụ nông nghiệp VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 7.45,
+          "break_even_rate_pct": null,
+          "disbursement_days": 15,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Sản phẩm không áp dụng cho ngành này",
+            "Thiếu tài sản nông nghiệp phù hợp"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-ECOM",
+          "provider": "VPBank",
+          "product_name": "Ứng doanh thu nhà bán VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 18.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Sản phẩm không áp dụng cho ngành này",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-GROW",
+          "provider": "VPBank",
+          "product_name": "Hạn mức số Grow 500 VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 22.9,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-HKD",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động hộ kinh doanh VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Sản phẩm không áp dụng cho ngành này"
+          ],
+          "notes": ""
+        }
+      ],
+      "repayment_source": "Chưa có nguồn trả nợ tự thanh toán; cần tái cấu trúc đơn giá / cắt giảm chi phí vận hành.",
+      "merged_document_checklist": [],
+      "use_of_funds_draft": "Không đề xuất giải ngân mới theo nguyên tắc bảo vệ khách hàng (R-19).",
+      "r19b_flag": false,
+      "r19b_note": null
+    },
+    "trace": {
+      "days_of_use": 174,
+      "non_credit_levers": [
+        {
+          "lever": "overdue_ar_recovery",
+          "relief_vnd": 192864000,
+          "cost_vnd": 0,
+          "note": "Đôn đốc thu hồi 192,864,000 VND công nợ quá hạn (cần đối tác thanh toán)."
+        },
+        {
+          "lever": "supplier_extension_15_30d",
+          "relief_vnd": 624828000,
+          "cost_vnd": 0,
+          "note": "Xin giãn hạn +15/+30 ngày hóa đơn AP-SME0007-0035 (624,828,000 VND — cần nhà cung cấp đồng ý)."
+        }
+      ],
+      "if_borrowed": {
+        "product_id": "P-VCB-OD",
+        "days_of_use": 174,
+        "cost_vnd": 173202940,
+        "w26_balance_without_loan_vnd": -3076525000,
+        "w26_balance_if_borrowed_vnd": -3249727940
+      }
+    },
+    "governance": {
+      "fingerprint_matches": true,
+      "review_status": "DRAFT",
+      "advice_visible": false,
+      "pinned_scenario_id": null
+    }
+  },
+  "SME1091": {
+    "sme_id": "SME1091",
+    "role": "rm",
+    "case_summary": {
+      "nganh": "Cơ khí chế tạo",
+      "pham_vi_tu_van": "chi_vpbank"
+    },
+    "cashflow_26w": [
+      {
+        "tuan": 1,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 1513439000,
+        "so_du_cuoi_vnd": 2192146000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2192146000,
+        "cfar_p50_vnd": 2158636263,
+        "cfar_p90_vnd": 1739405436,
+        "cfar_p95_vnd": 1624879843
+      },
+      {
+        "tuan": 2,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 2302779000,
+        "so_du_cuoi_vnd": 1872187000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 1872187000,
+        "cfar_p50_vnd": 1831078606,
+        "cfar_p90_vnd": 1400997768,
+        "cfar_p95_vnd": 1271211873
+      },
+      {
+        "tuan": 3,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 6542402000,
+        "so_du_cuoi_vnd": -2687395000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -2687395000,
+        "cfar_p50_vnd": -2747993502,
+        "cfar_p90_vnd": -3221645605,
+        "cfar_p95_vnd": -3384848348
+      },
+      {
+        "tuan": 4,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 2453129000,
+        "so_du_cuoi_vnd": -3157704000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -3157704000,
+        "cfar_p50_vnd": -3220977947,
+        "cfar_p90_vnd": -3821027453,
+        "cfar_p95_vnd": -3961709466
+      },
+      {
+        "tuan": 5,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 1513439000,
+        "so_du_cuoi_vnd": -2688323000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -2688323000,
+        "cfar_p50_vnd": -2706091677,
+        "cfar_p90_vnd": -3375774458,
+        "cfar_p95_vnd": -3558593128
+      },
+      {
+        "tuan": 6,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 1776552000,
+        "so_du_cuoi_vnd": -2482055000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -2482055000,
+        "cfar_p50_vnd": -2506091238,
+        "cfar_p90_vnd": -3156782679,
+        "cfar_p95_vnd": -3344026784
+      },
+      {
+        "tuan": 7,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 2121246000,
+        "so_du_cuoi_vnd": -2620481000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -2620481000,
+        "cfar_p50_vnd": -2672886418,
+        "cfar_p90_vnd": -3389711090,
+        "cfar_p95_vnd": -3535228148
+      },
+      {
+        "tuan": 8,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 1663789000,
+        "so_du_cuoi_vnd": -2301450000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -2301450000,
+        "cfar_p50_vnd": -2326904615,
+        "cfar_p90_vnd": -3095742531,
+        "cfar_p95_vnd": -3295638942
+      },
+      {
+        "tuan": 9,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 2256942000,
+        "so_du_cuoi_vnd": -2575572000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -2575572000,
+        "cfar_p50_vnd": -2635692777,
+        "cfar_p90_vnd": -3421994316,
+        "cfar_p95_vnd": -3670911832
+      },
+      {
+        "tuan": 10,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 1317252000,
+        "so_du_cuoi_vnd": -1910004000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": -1910004000,
+        "cfar_p50_vnd": -1954637624,
+        "cfar_p90_vnd": -2700570541,
+        "cfar_p95_vnd": -2963702557
+      },
+      {
+        "tuan": 11,
+        "thu_ky_vong_vnd": 7501820000,
+        "chi_ky_vong_vnd": 2106592000,
+        "so_du_cuoi_vnd": 3485224000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3485224000,
+        "cfar_p50_vnd": 3357176500,
+        "cfar_p90_vnd": 1739385453,
+        "cfar_p95_vnd": 1192587356
+      },
+      {
+        "tuan": 12,
+        "thu_ky_vong_vnd": 1982820000,
+        "chi_ky_vong_vnd": 1549182000,
+        "so_du_cuoi_vnd": 3918862000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3918862000,
+        "cfar_p50_vnd": 3873034498,
+        "cfar_p90_vnd": 2847187391,
+        "cfar_p95_vnd": 2528379124
+      },
+      {
+        "tuan": 13,
+        "thu_ky_vong_vnd": 1725787000,
+        "chi_ky_vong_vnd": 2256942000,
+        "so_du_cuoi_vnd": 3387707000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3387707000,
+        "cfar_p50_vnd": 3372726728,
+        "cfar_p90_vnd": 2290699410,
+        "cfar_p95_vnd": 2030054744
+      },
+      {
+        "tuan": 14,
+        "thu_ky_vong_vnd": 1725787000,
+        "chi_ky_vong_vnd": 1289225000,
+        "so_du_cuoi_vnd": 3824269000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3824269000,
+        "cfar_p50_vnd": 3825180276,
+        "cfar_p90_vnd": 2676166617,
+        "cfar_p95_vnd": 2418097424
+      },
+      {
+        "tuan": 15,
+        "thu_ky_vong_vnd": 1725787000,
+        "chi_ky_vong_vnd": 2078565000,
+        "so_du_cuoi_vnd": 3471491000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3471491000,
+        "cfar_p50_vnd": 3450926492,
+        "cfar_p90_vnd": 2352971233,
+        "cfar_p95_vnd": 2084616821
+      },
+      {
+        "tuan": 16,
+        "thu_ky_vong_vnd": 1725787000,
+        "chi_ky_vong_vnd": 1521155000,
+        "so_du_cuoi_vnd": 3676123000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3676123000,
+        "cfar_p50_vnd": 3660260028,
+        "cfar_p90_vnd": 2508807756,
+        "cfar_p95_vnd": 2279490467
+      },
+      {
+        "tuan": 17,
+        "thu_ky_vong_vnd": 1725787000,
+        "chi_ky_vong_vnd": 2228915000,
+        "so_du_cuoi_vnd": 3172995000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3172995000,
+        "cfar_p50_vnd": 3159105502,
+        "cfar_p90_vnd": 1996602482,
+        "cfar_p95_vnd": 1729021885
+      },
+      {
+        "tuan": 18,
+        "thu_ky_vong_vnd": 1689068000,
+        "chi_ky_vong_vnd": 1401332000,
+        "so_du_cuoi_vnd": 3460731000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3460731000,
+        "cfar_p50_vnd": 3451460079,
+        "cfar_p90_vnd": 2299733760,
+        "cfar_p95_vnd": 2031601144
+      },
+      {
+        "tuan": 19,
+        "thu_ky_vong_vnd": 1689068000,
+        "chi_ky_vong_vnd": 1664445000,
+        "so_du_cuoi_vnd": 3485354000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3485354000,
+        "cfar_p50_vnd": 3453320511,
+        "cfar_p90_vnd": 2277832061,
+        "cfar_p95_vnd": 1993466688
+      },
+      {
+        "tuan": 20,
+        "thu_ky_vong_vnd": 1689068000,
+        "chi_ky_vong_vnd": 2009139000,
+        "so_du_cuoi_vnd": 3165283000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 3165283000,
+        "cfar_p50_vnd": 3107468713,
+        "cfar_p90_vnd": 1977520000,
+        "cfar_p95_vnd": 1595522508
+      },
+      {
+        "tuan": 21,
+        "thu_ky_vong_vnd": 1689068000,
+        "chi_ky_vong_vnd": 2491372000,
+        "so_du_cuoi_vnd": 2362979000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2362979000,
+        "cfar_p50_vnd": 2328898124,
+        "cfar_p90_vnd": 1049660786,
+        "cfar_p95_vnd": 769758611
+      },
+      {
+        "tuan": 22,
+        "thu_ky_vong_vnd": 1835943000,
+        "chi_ky_vong_vnd": 1429358000,
+        "so_du_cuoi_vnd": 2769564000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2769564000,
+        "cfar_p50_vnd": 2697596124,
+        "cfar_p90_vnd": 1498944799,
+        "cfar_p95_vnd": 1130107012
+      },
+      {
+        "tuan": 23,
+        "thu_ky_vong_vnd": 1835943000,
+        "chi_ky_vong_vnd": 1692471000,
+        "so_du_cuoi_vnd": 2913036000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2913036000,
+        "cfar_p50_vnd": 2827877200,
+        "cfar_p90_vnd": 1652642840,
+        "cfar_p95_vnd": 1254208205
+      },
+      {
+        "tuan": 24,
+        "thu_ky_vong_vnd": 1835943000,
+        "chi_ky_vong_vnd": 2037165000,
+        "so_du_cuoi_vnd": 2711814000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2711814000,
+        "cfar_p50_vnd": 2619347049,
+        "cfar_p90_vnd": 1396075056,
+        "cfar_p95_vnd": 1107342380
+      },
+      {
+        "tuan": 25,
+        "thu_ky_vong_vnd": 1835943000,
+        "chi_ky_vong_vnd": 1579708000,
+        "so_du_cuoi_vnd": 2968049000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2968049000,
+        "cfar_p50_vnd": 2873208080,
+        "cfar_p90_vnd": 1686755246,
+        "cfar_p95_vnd": 1269289939
+      },
+      {
+        "tuan": 26,
+        "thu_ky_vong_vnd": 1872662000,
+        "chi_ky_vong_vnd": 2383062000,
+        "so_du_cuoi_vnd": 2457649000,
+        "safety_buffer_vnd": 877044000,
+        "ml_seasonal_overlay_vnd": 2457649000,
+        "cfar_p50_vnd": 2349615156,
+        "cfar_p90_vnd": 1058491669,
+        "cfar_p95_vnd": 695327976
+      }
+    ],
+    "gap_metrics": {
+      "safety_buffer_vnd": 877044000,
+      "min_26w_bal_vnd": -3157704000,
+      "min_26w_week": 4,
+      "first_neg_week": 3,
+      "first_below_buffer_week": 3,
+      "first_restoration_week": 11,
+      "recurrence_flag": false,
+      "factual_deficit_26w_vnd": 3157704000,
+      "need_with_buffer_26w_vnd": 4035000000,
+      "recovery_week": 11,
+      "persistent_gap_flag": false,
+      "need_date": "2026-12-19",
+      "days_until_need_date": 16
+    },
+    "decision": {
+      "recommendation_type": "FINANCE",
+      "headline_vi": "Đề xuất tài trợ 4,035,000,000 VND qua P-VPB-FACT",
+      "rationale_vi": "Thiếu hụt tối đa 3,157,704,000 VND tại tuần 4, nhu cầu kèm đệm an toàn 4,035,000,000 VND (dự kiến dùng 54 ngày). Chi phí tài trợ ước tính 97,923,370 VND.",
+      "primary_product": {
+        "product_id": "P-VPB-FACT",
+        "provider": "VPBank",
+        "product_name": "Bao thanh toán nội địa VPBank",
+        "eligible": true,
+        "recommended_limit_vnd": 4035000000,
+        "interest_rate_pct": 13.7,
+        "break_even_rate_pct": null,
+        "disbursement_days": 4,
+        "coverage_pct": 100.0,
+        "rejection_reasons": [],
+        "notes": "Kênh ưu tiên #1 (độ phủ 100.0%, giải ngân 4 ngày)."
+      },
+      "secondary_product": null,
+      "blended_plan": {
+        "is_blended": false,
+        "facilities": [
+          {
+            "product_id": "P-VPB-FACT",
+            "provider": "VPBank",
+            "amount_vnd": 4035000000,
+            "share_pct": 100.0,
+            "cost_vnd": 97923370
+          }
+        ],
+        "owner_equity_contribution_vnd": 0,
+        "total_covered_vnd": 4035000000,
+        "estimated_interest_cost_vnd": 97923370
+      },
+      "vpbank_alternative": null,
+      "eligible_products": [
+        {
+          "product_id": "P-VPB-FACT",
+          "provider": "VPBank",
+          "product_name": "Bao thanh toán nội địa VPBank",
+          "eligible": true,
+          "recommended_limit_vnd": 4035000000,
+          "interest_rate_pct": 13.7,
+          "break_even_rate_pct": null,
+          "disbursement_days": 4,
+          "coverage_pct": 100.0,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-LIMIT",
+          "provider": "VPBank",
+          "product_name": "Giải ngân hạn mức VPBank đang có",
+          "eligible": true,
+          "recommended_limit_vnd": 134259000,
+          "interest_rate_pct": 10.45,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 3.33,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-HDDT",
+          "provider": "VPBank",
+          "product_name": "Thấu chi hóa đơn điện tử VPBank",
+          "eligible": true,
+          "recommended_limit_vnd": 500000000,
+          "interest_rate_pct": 20.4,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 12.39,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-GROW",
+          "provider": "VPBank",
+          "product_name": "Hạn mức số Grow 500 VPBank",
+          "eligible": true,
+          "recommended_limit_vnd": 500000000,
+          "interest_rate_pct": 25.3,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 12.39,
+          "rejection_reasons": [],
+          "notes": ""
+        }
+      ],
+      "rejected_products": [
+        {
+          "product_id": "P-EXIST",
+          "provider": "VPBank",
+          "product_name": "Giải ngân hạn mức vốn lưu động đang có",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 10.45,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Hồ sơ chỉ tư vấn sản phẩm VPBank"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-REV",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động tuần hoàn",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 13.2,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Chưa đủ điều kiện tín chấp hoặc chưa có tài sản cho vay tuần hoàn"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-TSBD",
+          "provider": "VPBank",
+          "product_name": "Thấu chi VPBank có tài sản bảo đảm",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 10.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Thiếu tài sản bảo đảm cứng",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-PO",
+          "provider": "VPBank",
+          "product_name": "Tài trợ đơn hàng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.7,
+          "break_even_rate_pct": null,
+          "disbursement_days": 12,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-SCF",
+          "provider": "VPBank",
+          "product_name": "Tài trợ chuỗi cung ứng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 9.88,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Người mua chưa mở chương trình tài trợ chuỗi"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-EXP",
+          "provider": "VPBank",
+          "product_name": "Chiết khấu chứng từ xuất khẩu VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 10.2,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-AGR",
+          "provider": "VPBank",
+          "product_name": "Vay thời vụ nông nghiệp VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.65,
+          "break_even_rate_pct": null,
+          "disbursement_days": 15,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này",
+            "Thiếu tài sản nông nghiệp phù hợp",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-ECOM",
+          "provider": "VPBank",
+          "product_name": "Ứng doanh thu nhà bán VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 20.2,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-HKD",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động hộ kinh doanh VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 13.2,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm chỉ dành cho hộ kinh doanh",
+            "Sản phẩm không áp dụng cho ngành này"
+          ],
+          "notes": ""
+        }
+      ],
+      "repayment_source": "Thu hồi hóa đơn AR-SME1091-0061 (5,519,000,000 VND, dự kiến thu 2027-02-11, tuần 11).",
+      "merged_document_checklist": [
+        {
+          "item_code": "DOC-DK_KD",
+          "title_vi": "Giấy chứng nhận đăng ký doanh nghiệp",
+          "source_product_id": "P-VPB-FACT",
+          "mandatory": true,
+          "status": "missing"
+        },
+        {
+          "item_code": "DOC-CIC-C2",
+          "title_vi": "Giấy ủy quyền tra cứu CIC",
+          "source_product_id": "P-VPB-FACT",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-TO_KHAI_THUE",
+          "title_vi": "Tờ khai thuế 12 tháng gần nhất",
+          "source_product_id": "P-VPB-FACT",
+          "mandatory": true,
+          "status": "missing"
+        },
+        {
+          "item_code": "DOC-SAO_KE",
+          "title_vi": "Sao kê tài khoản thanh toán 12 tháng",
+          "source_product_id": "P-VPB-FACT",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-BCTC",
+          "title_vi": "Báo cáo tài chính năm gần nhất và số liệu tạm",
+          "source_product_id": "P-VPB-FACT",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-UOF-SHORT",
+          "title_vi": "Dự thảo Phương án sử dụng vốn & nguồn trả nợ (Điều 102(1) Luật TCTD 32/2024)",
+          "source_product_id": "P-VPB-FACT",
+          "mandatory": true,
+          "status": "missing"
+        }
+      ],
+      "use_of_funds_draft": "Bù đắp thiếu hụt dòng tiền lưu động ngành Cơ khí chế tạo tại tuần 4 (4,035,000,000 VND qua P-VPB-FACT); nguồn trả nợ: Thu hồi hóa đơn AR-SME1091-0061 (5,519,000,000 VND, dự kiến thu 2027-02-11, tuần 11). (Điều 102(1) Luật Các TCTD 32/2024/QH15).",
+      "r19b_flag": false,
+      "r19b_note": null
+    },
+    "trace": {
+      "days_of_use": 54,
+      "non_credit_levers": [
+        {
+          "lever": "early_collection_discount",
+          "relief_vnd": 5436215000,
+          "cost_vnd": 82785000,
+          "note": "Đàm phán thu sớm công nợ xác nhận với chiết khấu 1,5% (chi phí 82,785,000 VND — cần đối tác đồng ý)."
+        },
+        {
+          "lever": "overdue_ar_recovery",
+          "relief_vnd": 5128659000,
+          "cost_vnd": 0,
+          "note": "Đôn đốc thu hồi 5,128,659,000 VND công nợ quá hạn (cần đối tác thanh toán)."
+        },
+        {
+          "lever": "supplier_extension_15_30d",
+          "relief_vnd": 4797033000,
+          "cost_vnd": 0,
+          "note": "Xin giãn hạn +15/+30 ngày hóa đơn AP-SME1091-0036 (4,797,033,000 VND — cần nhà cung cấp đồng ý)."
+        }
+      ],
+      "if_borrowed": null
+    },
+    "governance": {
+      "fingerprint_matches": true,
+      "review_status": "DRAFT",
+      "advice_visible": false,
+      "pinned_scenario_id": null
+    }
+  },
+  "SME0009": {
+    "sme_id": "SME0009",
+    "role": "rm",
+    "case_summary": {
+      "nganh": "Phân phối hàng tiêu dùng",
+      "pham_vi_tu_van": "thi_truong"
+    },
+    "cashflow_26w": [
+      {
+        "tuan": 1,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 960843000,
+        "so_du_cuoi_vnd": 913599000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 913599000,
+        "cfar_p50_vnd": 873413788,
+        "cfar_p90_vnd": 636325057,
+        "cfar_p95_vnd": 564568086
+      },
+      {
+        "tuan": 2,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 1272106000,
+        "so_du_cuoi_vnd": 836591000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 836591000,
+        "cfar_p50_vnd": 804273153,
+        "cfar_p90_vnd": 592738703,
+        "cfar_p95_vnd": 500510982
+      },
+      {
+        "tuan": 3,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 1075400000,
+        "so_du_cuoi_vnd": 956289000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 956289000,
+        "cfar_p50_vnd": 898714639,
+        "cfar_p90_vnd": 636222989,
+        "cfar_p95_vnd": 557914094
+      },
+      {
+        "tuan": 4,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 7110899000,
+        "so_du_cuoi_vnd": -4959512000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4959512000,
+        "cfar_p50_vnd": -4982376566,
+        "cfar_p90_vnd": -5468323524,
+        "cfar_p95_vnd": -5676580461
+      },
+      {
+        "tuan": 5,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 960843000,
+        "so_du_cuoi_vnd": -4725257000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4725257000,
+        "cfar_p50_vnd": -4772313867,
+        "cfar_p90_vnd": -5234012090,
+        "cfar_p95_vnd": -5362084243
+      },
+      {
+        "tuan": 6,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 1064597000,
+        "so_du_cuoi_vnd": -4594756000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4594756000,
+        "cfar_p50_vnd": -4636832302,
+        "cfar_p90_vnd": -5088819448,
+        "cfar_p95_vnd": -5255884251
+      },
+      {
+        "tuan": 7,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 1223621000,
+        "so_du_cuoi_vnd": -4623279000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4623279000,
+        "cfar_p50_vnd": -4670890140,
+        "cfar_p90_vnd": -5177657944,
+        "cfar_p95_vnd": -5315470793
+      },
+      {
+        "tuan": 8,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 1020131000,
+        "so_du_cuoi_vnd": -4448312000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4448312000,
+        "cfar_p50_vnd": -4473232949,
+        "cfar_p90_vnd": -4974454027,
+        "cfar_p95_vnd": -5096275237
+      },
+      {
+        "tuan": 9,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 1206841000,
+        "so_du_cuoi_vnd": -4460055000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4460055000,
+        "cfar_p50_vnd": -4479726579,
+        "cfar_p90_vnd": -5028067791,
+        "cfar_p95_vnd": -5168296661
+      },
+      {
+        "tuan": 10,
+        "thu_ky_vong_vnd": 1195098000,
+        "chi_ky_vong_vnd": 836289000,
+        "so_du_cuoi_vnd": -4101246000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4101246000,
+        "cfar_p50_vnd": -4148263377,
+        "cfar_p90_vnd": -4699633602,
+        "cfar_p95_vnd": -4845363495
+      },
+      {
+        "tuan": 11,
+        "thu_ky_vong_vnd": 1040178000,
+        "chi_ky_vong_vnd": 1147552000,
+        "so_du_cuoi_vnd": -4208620000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4208620000,
+        "cfar_p50_vnd": -4234791219,
+        "cfar_p90_vnd": -4764673546,
+        "cfar_p95_vnd": -4915776633
+      },
+      {
+        "tuan": 12,
+        "thu_ky_vong_vnd": 1040178000,
+        "chi_ky_vong_vnd": 950846000,
+        "so_du_cuoi_vnd": -4119288000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4119288000,
+        "cfar_p50_vnd": -4153138872,
+        "cfar_p90_vnd": -4715398474,
+        "cfar_p95_vnd": -4845841198
+      },
+      {
+        "tuan": 13,
+        "thu_ky_vong_vnd": 1040178000,
+        "chi_ky_vong_vnd": 1206841000,
+        "so_du_cuoi_vnd": -4285951000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4285951000,
+        "cfar_p50_vnd": -4322253998,
+        "cfar_p90_vnd": -4844242746,
+        "cfar_p95_vnd": -4993483933
+      },
+      {
+        "tuan": 14,
+        "thu_ky_vong_vnd": 1040178000,
+        "chi_ky_vong_vnd": 818496000,
+        "so_du_cuoi_vnd": -4064269000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4064269000,
+        "cfar_p50_vnd": -4097221532,
+        "cfar_p90_vnd": -4658883382,
+        "cfar_p95_vnd": -4795346187
+      },
+      {
+        "tuan": 15,
+        "thu_ky_vong_vnd": 1040178000,
+        "chi_ky_vong_vnd": 1129759000,
+        "so_du_cuoi_vnd": -4153850000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4153850000,
+        "cfar_p50_vnd": -4175819906,
+        "cfar_p90_vnd": -4773104477,
+        "cfar_p95_vnd": -4959226132
+      },
+      {
+        "tuan": 16,
+        "thu_ky_vong_vnd": 1018046000,
+        "chi_ky_vong_vnd": 933053000,
+        "so_du_cuoi_vnd": -4068857000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4068857000,
+        "cfar_p50_vnd": -4101258846,
+        "cfar_p90_vnd": -4644861270,
+        "cfar_p95_vnd": -4827065340
+      },
+      {
+        "tuan": 17,
+        "thu_ky_vong_vnd": 1018046000,
+        "chi_ky_vong_vnd": 1189048000,
+        "so_du_cuoi_vnd": -4239859000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4239859000,
+        "cfar_p50_vnd": -4248722062,
+        "cfar_p90_vnd": -4851008592,
+        "cfar_p95_vnd": -5012673716
+      },
+      {
+        "tuan": 18,
+        "thu_ky_vong_vnd": 1018046000,
+        "chi_ky_vong_vnd": 889670000,
+        "so_du_cuoi_vnd": -4111483000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4111483000,
+        "cfar_p50_vnd": -4139502637,
+        "cfar_p90_vnd": -4735939595,
+        "cfar_p95_vnd": -4902507051
+      },
+      {
+        "tuan": 19,
+        "thu_ky_vong_vnd": 1018046000,
+        "chi_ky_vong_vnd": 993424000,
+        "so_du_cuoi_vnd": -4086861000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4086861000,
+        "cfar_p50_vnd": -4120996501,
+        "cfar_p90_vnd": -4692950219,
+        "cfar_p95_vnd": -4880797151
+      },
+      {
+        "tuan": 20,
+        "thu_ky_vong_vnd": 1106573000,
+        "chi_ky_vong_vnd": 1152448000,
+        "so_du_cuoi_vnd": -4132736000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": -4132736000,
+        "cfar_p50_vnd": -4156225371,
+        "cfar_p90_vnd": -4718843690,
+        "cfar_p95_vnd": -4939168772
+      },
+      {
+        "tuan": 21,
+        "thu_ky_vong_vnd": 7175052000,
+        "chi_ky_vong_vnd": 1319510000,
+        "so_du_cuoi_vnd": 1722806000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 1722806000,
+        "cfar_p50_vnd": 1549803879,
+        "cfar_p90_vnd": 24630288,
+        "cfar_p95_vnd": -493074736
+      },
+      {
+        "tuan": 22,
+        "thu_ky_vong_vnd": 1106573000,
+        "chi_ky_vong_vnd": 907463000,
+        "so_du_cuoi_vnd": 1921916000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 1921916000,
+        "cfar_p50_vnd": 1839236977,
+        "cfar_p90_vnd": 977560038,
+        "cfar_p95_vnd": 772396724
+      },
+      {
+        "tuan": 23,
+        "thu_ky_vong_vnd": 1106573000,
+        "chi_ky_vong_vnd": 1011217000,
+        "so_du_cuoi_vnd": 2017272000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 2017272000,
+        "cfar_p50_vnd": 1957445645,
+        "cfar_p90_vnd": 1089250444,
+        "cfar_p95_vnd": 741260645
+      },
+      {
+        "tuan": 24,
+        "thu_ky_vong_vnd": 1128704000,
+        "chi_ky_vong_vnd": 1170241000,
+        "so_du_cuoi_vnd": 1975735000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 1975735000,
+        "cfar_p50_vnd": 1916641954,
+        "cfar_p90_vnd": 1035183144,
+        "cfar_p95_vnd": 694909475
+      },
+      {
+        "tuan": 25,
+        "thu_ky_vong_vnd": 1128704000,
+        "chi_ky_vong_vnd": 966751000,
+        "so_du_cuoi_vnd": 2137688000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 2137688000,
+        "cfar_p50_vnd": 2111895355,
+        "cfar_p90_vnd": 1142163085,
+        "cfar_p95_vnd": 778028918
+      },
+      {
+        "tuan": 26,
+        "thu_ky_vong_vnd": 1128704000,
+        "chi_ky_vong_vnd": 1286911000,
+        "so_du_cuoi_vnd": 1979481000,
+        "safety_buffer_vnd": 345848000,
+        "ml_seasonal_overlay_vnd": 1979481000,
+        "cfar_p50_vnd": 1966839975,
+        "cfar_p90_vnd": 1006833200,
+        "cfar_p95_vnd": 697621708
+      }
+    ],
+    "gap_metrics": {
+      "safety_buffer_vnd": 345848000,
+      "min_26w_bal_vnd": -4959512000,
+      "min_26w_week": 4,
+      "first_neg_week": 4,
+      "first_below_buffer_week": 4,
+      "first_restoration_week": 21,
+      "recurrence_flag": false,
+      "factual_deficit_26w_vnd": 4959512000,
+      "need_with_buffer_26w_vnd": 5306000000,
+      "recovery_week": 21,
+      "persistent_gap_flag": false,
+      "need_date": "2026-12-25",
+      "days_until_need_date": 22
+    },
+    "decision": {
+      "recommendation_type": "FINANCE",
+      "headline_vi": "Đề xuất tài trợ 5,306,000,000 VND qua P-MB-WC",
+      "rationale_vi": "Thiếu hụt tối đa 4,959,512,000 VND tại tuần 4, nhu cầu kèm đệm an toàn 5,306,000,000 VND (dự kiến dùng 124 ngày). Chi phí tài trợ ước tính 229,195,941 VND.",
+      "primary_product": {
+        "product_id": "P-MB-WC",
+        "provider": "MB",
+        "product_name": "Vay vốn lưu động ngắn hạn có bảo đảm",
+        "eligible": true,
+        "recommended_limit_vnd": 5306000000,
+        "interest_rate_pct": 10.36,
+        "break_even_rate_pct": null,
+        "disbursement_days": 10,
+        "coverage_pct": 100.0,
+        "rejection_reasons": [],
+        "notes": "Kênh ưu tiên #1 (độ phủ 100.0%, giải ngân 10 ngày)."
+      },
+      "secondary_product": null,
+      "blended_plan": {
+        "is_blended": false,
+        "facilities": [
+          {
+            "product_id": "P-MB-WC",
+            "provider": "MB",
+            "amount_vnd": 5306000000,
+            "share_pct": 100.0,
+            "cost_vnd": 229195941
+          }
+        ],
+        "owner_equity_contribution_vnd": 0,
+        "total_covered_vnd": 5306000000,
+        "estimated_interest_cost_vnd": 229195941
+      },
+      "vpbank_alternative": {
+        "product_id": "P-VPB-REV",
+        "provider": "VPBank",
+        "product_name": "Vay vốn lưu động tuần hoàn",
+        "eligible": true,
+        "recommended_limit_vnd": 5306000000,
+        "interest_rate_pct": 11.6,
+        "break_even_rate_pct": 9.77,
+        "disbursement_days": 8,
+        "coverage_pct": 100.0,
+        "rejection_reasons": [],
+        "notes": "Giải ngân nhanh hơn 2 ngày; mức lãi suất hòa vốn cạnh tranh (nội bộ RM): ≤ 9.77%/năm."
+      },
+      "eligible_products": [
+        {
+          "product_id": "P-MB-WC",
+          "provider": "MB",
+          "product_name": "Vay vốn lưu động ngắn hạn có bảo đảm",
+          "eligible": true,
+          "recommended_limit_vnd": 5306000000,
+          "interest_rate_pct": 10.36,
+          "break_even_rate_pct": null,
+          "disbursement_days": 10,
+          "coverage_pct": 100.0,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-REV",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động tuần hoàn",
+          "eligible": true,
+          "recommended_limit_vnd": 5306000000,
+          "interest_rate_pct": 11.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 100.0,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-TCB-OD",
+          "provider": "Techcombank",
+          "product_name": "Thấu chi tín chấp theo dòng tiền",
+          "eligible": true,
+          "recommended_limit_vnd": 2000000000,
+          "interest_rate_pct": 13.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 37.69,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-EXIST",
+          "provider": "Vietcombank",
+          "product_name": "Giải ngân hạn mức vốn lưu động đang có",
+          "eligible": true,
+          "recommended_limit_vnd": 208629000,
+          "interest_rate_pct": 12.02,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 3.93,
+          "rejection_reasons": [],
+          "notes": ""
+        },
+        {
+          "product_id": "P-NV-FAST",
+          "provider": "NhanhVon (tổ chức giả lập)",
+          "product_name": "Vay nhanh tín chấp hạn mức thấp",
+          "eligible": true,
+          "recommended_limit_vnd": 1500000000,
+          "interest_rate_pct": 23.8,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 28.27,
+          "rejection_reasons": [],
+          "notes": ""
+        }
+      ],
+      "rejected_products": [
+        {
+          "product_id": "P-VCB-OD",
+          "provider": "Vietcombank",
+          "product_name": "Thấu chi có tài sản bảo đảm",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 9.8,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Thiếu tài sản bảo đảm cứng"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-BIDV-FACT",
+          "provider": "BIDV",
+          "product_name": "Bao thanh toán nội địa",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 4,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-ACB-INV",
+          "provider": "ACB",
+          "product_name": "Chiết khấu hóa đơn phải thu",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 13.18,
+          "break_even_rate_pct": null,
+          "disbursement_days": 3,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-BIDV-PO",
+          "provider": "BIDV",
+          "product_name": "Tài trợ trước giao hàng theo hợp đồng",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 12,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-CTG-SCF",
+          "provider": "VietinBank",
+          "product_name": "Tài trợ chuỗi cung ứng theo người mua",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.88,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Người mua chưa mở chương trình tài trợ chuỗi",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-STB-EXP",
+          "provider": "Sacombank",
+          "product_name": "Chiết khấu bộ chứng từ xuất khẩu",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-AGR-SEA",
+          "provider": "Agribank",
+          "product_name": "Vay thời vụ nông nghiệp",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 7.45,
+          "break_even_rate_pct": null,
+          "disbursement_days": 15,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này",
+            "Thiếu tài sản nông nghiệp phù hợp"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-TPB-ECOM",
+          "provider": "TPBank",
+          "product_name": "Ứng doanh thu nhà bán trên sàn",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 18.9,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm không áp dụng cho ngành này",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VLH-INV",
+          "provider": "VonLinhHoat (tổ chức giả lập)",
+          "product_name": "Ứng hóa đơn qua nền tảng",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 19.5,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-LIMIT",
+          "provider": "VPBank",
+          "product_name": "Giải ngân hạn mức VPBank đang có",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.02,
+          "break_even_rate_pct": null,
+          "disbursement_days": 1,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Hạn mức hiện hữu không thuộc VPBank"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-TSBD",
+          "provider": "VPBank",
+          "product_name": "Thấu chi VPBank có tài sản bảo đảm",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 9.8,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Thiếu tài sản bảo đảm cứng"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-OD-HDDT",
+          "provider": "VPBank",
+          "product_name": "Thấu chi hóa đơn điện tử VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 20.4,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-FACT",
+          "provider": "VPBank",
+          "product_name": "Bao thanh toán nội địa VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 12.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 4,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-PO",
+          "provider": "VPBank",
+          "product_name": "Tài trợ đơn hàng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.1,
+          "break_even_rate_pct": null,
+          "disbursement_days": 12,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-SCF",
+          "provider": "VPBank",
+          "product_name": "Tài trợ chuỗi cung ứng VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.88,
+          "break_even_rate_pct": null,
+          "disbursement_days": 7,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Người mua chưa mở chương trình tài trợ chuỗi",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-EXP",
+          "provider": "VPBank",
+          "product_name": "Chiết khấu chứng từ xuất khẩu VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 8.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 5,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-AGR",
+          "provider": "VPBank",
+          "product_name": "Vay thời vụ nông nghiệp VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 7.45,
+          "break_even_rate_pct": null,
+          "disbursement_days": 15,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Sản phẩm không áp dụng cho ngành này",
+            "Thiếu tài sản nông nghiệp phù hợp"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-ECOM",
+          "provider": "VPBank",
+          "product_name": "Ứng doanh thu nhà bán VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 18.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường",
+            "Sản phẩm không áp dụng cho ngành này",
+            "Không có nguồn tài trợ phù hợp với sản phẩm"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-GROW",
+          "provider": "VPBank",
+          "product_name": "Hạn mức số Grow 500 VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 22.9,
+          "break_even_rate_pct": null,
+          "disbursement_days": 2,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
+          ],
+          "notes": ""
+        },
+        {
+          "product_id": "P-VPB-HKD",
+          "provider": "VPBank",
+          "product_name": "Vay vốn lưu động hộ kinh doanh VPBank",
+          "eligible": false,
+          "recommended_limit_vnd": 0,
+          "interest_rate_pct": 11.6,
+          "break_even_rate_pct": null,
+          "disbursement_days": 8,
+          "coverage_pct": 0.0,
+          "rejection_reasons": [
+            "Sản phẩm nằm ngoài phạm vi tư vấn thị trường"
+          ],
+          "notes": ""
+        }
+      ],
+      "repayment_source": "Dòng tiền kinh doanh quay vòng hồi phục vượt đệm an toàn tại tuần 21 (2027-04-28).",
+      "merged_document_checklist": [
+        {
+          "item_code": "DOC-DK_KD",
+          "title_vi": "Giấy chứng nhận đăng ký doanh nghiệp",
+          "source_product_id": "P-MB-WC",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-CIC-C2",
+          "title_vi": "Giấy ủy quyền tra cứu CIC",
+          "source_product_id": "P-MB-WC",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-TO_KHAI_THUE",
+          "title_vi": "Tờ khai thuế 12 tháng gần nhất",
+          "source_product_id": "P-MB-WC",
+          "mandatory": true,
+          "status": "missing"
+        },
+        {
+          "item_code": "DOC-SAO_KE",
+          "title_vi": "Sao kê tài khoản thanh toán 12 tháng",
+          "source_product_id": "P-MB-WC",
+          "mandatory": true,
+          "status": "missing"
+        },
+        {
+          "item_code": "DOC-BCTC",
+          "title_vi": "Báo cáo tài chính năm gần nhất và số liệu tạm",
+          "source_product_id": "P-MB-WC",
+          "mandatory": true,
+          "status": "available"
+        },
+        {
+          "item_code": "DOC-UOF-SHORT",
+          "title_vi": "Dự thảo Phương án sử dụng vốn & nguồn trả nợ (Điều 102(1) Luật TCTD 32/2024)",
+          "source_product_id": "P-MB-WC",
+          "mandatory": true,
+          "status": "missing"
+        }
+      ],
+      "use_of_funds_draft": "Bù đắp thiếu hụt dòng tiền lưu động ngành Phân phối hàng tiêu dùng tại tuần 4 (5,306,000,000 VND qua P-MB-WC); nguồn trả nợ: Dòng tiền kinh doanh quay vòng hồi phục vượt đệm an toàn tại tuần 21 (2027-04-28). (Điều 102(1) Luật Các TCTD 32/2024/QH15).",
+      "r19b_flag": false,
+      "r19b_note": null
+    },
+    "trace": {
+      "days_of_use": 124,
+      "non_credit_levers": [
+        {
+          "lever": "supplier_extension_15_30d",
+          "relief_vnd": 5779504000,
+          "cost_vnd": 0,
+          "note": "Xin giãn hạn +15/+30 ngày hóa đơn AP-SME0009-0037 (5,779,504,000 VND — cần nhà cung cấp đồng ý)."
+        }
+      ],
+      "if_borrowed": null
+    },
+    "governance": {
+      "fingerprint_matches": true,
+      "review_status": "DRAFT",
+      "advice_visible": false,
+      "pinned_scenario_id": null
+    }
+  }
+}
