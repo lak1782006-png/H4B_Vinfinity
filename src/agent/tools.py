@@ -26,6 +26,7 @@ from backend.schemas import (
 )
 from backend.state import mask_sme_decision
 from src.agent.legal_rag import query_legal_rag, select_case_citations
+from src.agent.next_steps import build_next_step_playbook, summarize_rejection_reasons
 from src.core.cashflow import compute_working_capital_metrics, simulate_what_if_cashflow
 from src.core.data_loader import load_products
 from src.core.governance import _parse_numeric_token
@@ -246,6 +247,14 @@ def tool_get_product_recommendation(ctx: ToolContext) -> dict[str, Any]:
         return {"blocked": True, "reason": "PRE_APPROVAL_FIREWALL"}
     primary = dec.primary_product.model_dump() if dec.primary_product else None
     secondary = dec.secondary_product.model_dump() if dec.secondary_product else None
+    playbook = build_next_step_playbook(
+        sme_id=ctx.sme_id,
+        role=ctx.role,
+        pre_approval_sme=ctx.pre_approval_sme,
+        gov=ctx.gov,
+        gap=ctx.live_eval["gap"],
+        decision=dec,
+    )
     return {
         "recommendation_type": dec.recommendation_type.value,
         "headline_vi": dec.headline_vi,
@@ -254,6 +263,8 @@ def tool_get_product_recommendation(ctx: ToolContext) -> dict[str, Any]:
         "secondary_product": secondary,
         "r19b_flag": dec.r19b_flag,
         "r19b_note": dec.r19b_note,
+        "rejected_reasons_summary": summarize_rejection_reasons(dec),
+        "next_step_playbook": playbook,
     }
 
 
@@ -267,6 +278,7 @@ def tool_get_blended_and_vpbank_alt(ctx: ToolContext) -> dict[str, Any]:
         "vpbank_alternative": vpb_alt,
         "eligible_count": len(dec.eligible_products),
         "rejected_count": len(dec.rejected_products),
+        "rejected_reasons_summary": summarize_rejection_reasons(dec),
     }
 
 

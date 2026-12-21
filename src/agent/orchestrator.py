@@ -33,11 +33,13 @@ from backend.schemas import (
     LegalCitation,
     MLSignals,
     PersonaEnum,
+    RecommendationTypeEnum,
     RoleEnum,
 )
 from backend.state import mask_sme_decision
 from src.agent.legal_rag import get_known_doc_ids
 from src.agent.llm_gateway import LLMGateway, LLMRequest
+from src.agent.next_steps import build_next_step_playbook
 from src.agent.tools import ToolContext, select_and_run_tools
 from src.core.governance import (
     AllowedNumberBuckets,
@@ -284,13 +286,22 @@ def _build_deterministic_fallback(
     ml: MLSignals = ctx.live_eval["ml_signals"]
 
     if ctx.pre_approval_sme:
+        pre_playbook = build_next_step_playbook(
+            sme_id=ctx.sme_id,
+            role=ctx.role,
+            pre_approval_sme=True,
+            gov=ctx.gov,
+            gap=gap,
+            decision=None,
+        )
         lines = [
-            f"Hồ sơ {ctx.sme_id} đang chờ thẩm định ({ctx.gov.review_status.value}).",
+            pre_playbook["status_summary_vi"],
             (
                 f"Thâm hụt dòng tiền 26 tuần ghi nhận {gap.factual_deficit_26w_vnd:,} VND "
                 f"tại tuần {gap.min_26w_week} (đệm an toàn {gap.safety_buffer_vnd:,} VND)."
             ),
-            "Khuyến nghị sản phẩm tín dụng chi tiết sẽ chỉ hiển thị sau khi Credit Checker phê duyệt.",
+            pre_playbook["priority_actions_vi"][0],
+            pre_playbook["guardrail_note_vi"],
         ]
         if "get_ml_cold_start_signals" in used_tools and ml.alt_credit_risk.cashflow_health_score is not None:
             lines.append(
@@ -301,6 +312,14 @@ def _build_deterministic_fallback(
 
     raw_dec: DecisionPackage = ctx.live_eval["decision"]
     dec = mask_sme_decision(raw_dec) if ctx.role == RoleEnum.SME else raw_dec
+    playbook = build_next_step_playbook(
+        sme_id=ctx.sme_id,
+        role=ctx.role,
+        pre_approval_sme=False,
+        gov=ctx.gov,
+        gap=gap,
+        decision=dec,
+    )
     parts: list[str] = []
 
     if ctx.persona == PersonaEnum.HKD_OWNER:
@@ -359,6 +378,19 @@ def _build_deterministic_fallback(
     if "get_document_checklist_and_uof" in used_tools and dec.merged_document_checklist:
         missing = sum(1 for item in dec.merged_document_checklist if item.status == "missing")
         parts.append(f"Checklist hiện còn {missing} chứng từ trạng thái thiếu cần bổ sung.")
+
+    if playbook["priority_actions_vi"]:
+        parts.append(f"Bước tiếp theo ưu tiên: {playbook['priority_actions_vi'][0]}")
+    if (
+        ctx.persona == PersonaEnum.CREDIT_REVIEWER
+        or dec.recommendation_type
+        in (
+            RecommendationTypeEnum.NOT_ELIGIBLE,
+            RecommendationTypeEnum.DO_NOT_BORROW_STRUCTURAL,
+            RecommendationTypeEnum.PARTIAL_PLUS_OWNER,
+        )
+    ) and playbook["fallback_options_vi"]:
+        parts.append(f"Phương án dự phòng: {playbook['fallback_options_vi'][0]}")
 
     if citations:
         parts.append(f"Căn cứ tham chiếu: {citations[0].doc_id} ({citations[0].article}).")

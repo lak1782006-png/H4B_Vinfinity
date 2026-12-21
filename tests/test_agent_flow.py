@@ -459,3 +459,256 @@ def test_prompt_template_version_and_sha256_integrity() -> None:
     ).hexdigest()
     assert PROMPT_TEMPLATE_SHA256 == expected
     assert compute_prompt_template_sha256() == expected
+
+
+def test_pre_approval_sme_status_messages_for_rejected_changes_and_withdrawn() -> None:
+    from backend.schemas import ReviewStatusEnum
+
+    live = _evaluate_case_live("SME0009")
+    called = False
+
+    def _should_not_call(_req: object, _p: str, _s: str) -> str:
+        nonlocal called
+        called = True
+        return "P-MB-WC FINANCE"
+
+    orch = AgentOrchestrator(
+        gateway=LLMGateway(config=LLMGatewayConfig(gemini_api_key="dummy"), gemini_caller=_should_not_call)
+    )
+
+    # 1) PENDING_REVIEW -> keeps waiting message
+    for ctype in ("customer_data", "cic_app_c1"):
+        store.set_consent("SME0009", ConsentTypeEnum(ctype), True, "sme_0009", "")
+    assert (
+        client.post(
+            "/api/v1/cases/SME0009/review/submit",
+            json={"maker_id": "rm_01", "narrative": "Trình thẩm định SME0009."},
+        ).status_code
+        == 200
+    )
+    gov_pending = store.build_governance("SME0009")
+    assert gov_pending.review_status == ReviewStatusEnum.PENDING_REVIEW
+    res_pending = orch.run_chat(
+        sme_id="SME0009",
+        role=RoleEnum.SME,
+        persona=PersonaEnum.HKD_OWNER,
+        masked_message="Hồ sơ tôi đang ở bước nào?",
+        masked_history=[],
+        live_eval=live,
+        gov=gov_pending,
+    )
+    assert "đang chờ thẩm định" in res_pending.reply.lower()
+    assert res_pending.numbers_verified is True
+    assert res_pending.critic_remediated is False
+
+    # 2) REJECTED -> MUST NOT say "đang chờ thẩm định"
+    assert (
+        client.post(
+            "/api/v1/cases/SME0009/review/decide",
+            json={
+                "checker_id": "checker_02",
+                "action": "REJECT",
+                "comment": "Chưa đạt điều kiện chứng từ tại thời điểm xét duyệt.",
+            },
+        ).status_code
+        == 200
+    )
+    gov_rejected = store.build_governance("SME0009")
+    assert gov_rejected.review_status == ReviewStatusEnum.REJECTED
+    res_rej = orch.run_chat(
+        sme_id="SME0009",
+        role=RoleEnum.SME,
+        persona=PersonaEnum.HKD_OWNER,
+        masked_message="Hồ sơ tôi đã có kết quả chưa?",
+        masked_history=[],
+        live_eval=live,
+        gov=gov_rejected,
+    )
+    assert "đang chờ thẩm định" not in res_rej.reply.lower()
+    assert "chưa được phê duyệt" in res_rej.reply.lower()
+    assert "REJECTED" in res_rej.reply
+    assert "P-MB-WC" not in res_rej.reply
+    assert "FINANCE" not in res_rej.reply
+    assert res_rej.numbers_verified is True
+    assert res_rej.critic_remediated is False
+
+    # 3) CHANGES_REQUESTED -> MUST NOT say "đang chờ thẩm định"
+    store.reset()
+    for ctype in ("customer_data", "cic_app_c1"):
+        store.set_consent("SME0009", ConsentTypeEnum(ctype), True, "sme_0009", "")
+    assert (
+        client.post(
+            "/api/v1/cases/SME0009/review/submit",
+            json={"maker_id": "rm_01", "narrative": "Trình lại SME0009."},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/v1/cases/SME0009/review/decide",
+            json={
+                "checker_id": "checker_02",
+                "action": "REQUEST_CHANGES",
+                "comment": "Bổ sung đối chiếu hóa đơn đầu ra.",
+            },
+        ).status_code
+        == 200
+    )
+    gov_changes = store.build_governance("SME0009")
+    assert gov_changes.review_status == ReviewStatusEnum.CHANGES_REQUESTED
+    res_chg = orch.run_chat(
+        sme_id="SME0009",
+        role=RoleEnum.SME,
+        persona=PersonaEnum.HKD_OWNER,
+        masked_message="Tôi cần làm gì tiếp theo?",
+        masked_history=[],
+        live_eval=live,
+        gov=gov_changes,
+    )
+    assert "đang chờ thẩm định" not in res_chg.reply.lower()
+    assert "yêu cầu bổ sung" in res_chg.reply.lower()
+    assert "CHANGES_REQUESTED" in res_chg.reply
+    assert "P-MB-WC" not in res_chg.reply
+    assert res_chg.numbers_verified is True
+    assert res_chg.critic_remediated is False
+
+    # 4) CONSENT_WITHDRAWN -> MUST NOT say "đang chờ thẩm định"
+    store.set_consent("SME0009", ConsentTypeEnum.CUSTOMER_DATA, False, "sme_0009", "Rút quyền")
+    gov_withdrawn = store.build_governance("SME0009")
+    assert gov_withdrawn.review_status == ReviewStatusEnum.CONSENT_WITHDRAWN
+    res_wd = orch.run_chat(
+        sme_id="SME0009",
+        role=RoleEnum.SME,
+        persona=PersonaEnum.HKD_OWNER,
+        masked_message="Trạng thái hồ sơ?",
+        masked_history=[],
+        live_eval=live,
+        gov=gov_withdrawn,
+    )
+    assert "đang chờ thẩm định" not in res_wd.reply.lower()
+    assert "rút quyền" in res_wd.reply.lower()
+    assert "CONSENT_WITHDRAWN" in res_wd.reply
+    assert "P-MB-WC" not in res_wd.reply
+    assert res_wd.numbers_verified is True
+    assert res_wd.critic_remediated is False
+    assert called is False
+
+
+def test_deterministic_next_step_playbook_outcomes_and_firewalls() -> None:
+    from backend.schemas import (
+        BlendedFacilityPlan,
+        DecisionPackage,
+        ProductOption,
+        RecommendationTypeEnum,
+    )
+    from src.agent.next_steps import build_next_step_playbook, summarize_rejection_reasons
+    from src.core.governance import find_approval_violations
+
+    # 1) SME0009: Pre-approval SME has NO next_step_playbook in trace; RM DOES
+    sme_pre = client.get("/api/v1/cases/SME0009/analyze?role=sme").json()
+    assert sme_pre["trace"]["pre_approval_locked"] is True
+    assert "next_step_playbook" not in sme_pre["trace"]
+
+    rm_0009 = client.get("/api/v1/cases/SME0009/analyze?role=rm").json()
+    pb_rm = rm_0009["trace"]["next_step_playbook"]
+    assert pb_rm["capability"] == "decision_robust_next_steps"
+    assert pb_rm["outcome"] == "FINANCE"
+    assert pb_rm["priority_actions_vi"]
+    assert pb_rm["fallback_options_vi"]
+    assert pb_rm["recheck_triggers_vi"]
+    assert any(lbl["role"] == "vpbank_alternative" for lbl in pb_rm["option_labels_vi"])
+
+    # Approve SME0009 -> post-approval SME sees playbook WITHOUT RAROC/break-even pricing
+    for ctype in ("customer_data", "cic_app_c1"):
+        store.set_consent("SME0009", ConsentTypeEnum(ctype), True, "sme_0009", "")
+    assert (
+        client.post(
+            "/api/v1/cases/SME0009/review/submit",
+            json={"maker_id": "rm_01", "narrative": "Trình duyệt SME0009."},
+        ).status_code
+        == 200
+    )
+    assert (
+        client.post(
+            "/api/v1/cases/SME0009/review/decide",
+            json={"checker_id": "checker_02", "action": "APPROVE"},
+        ).status_code
+        == 200
+    )
+    sme_post = client.get("/api/v1/cases/SME0009/analyze?role=sme").json()
+    pb_sme_post = sme_post["trace"]["next_step_playbook"]
+    assert pb_sme_post["outcome"] == "FINANCE"
+    serialized_sme = str(pb_sme_post).lower()
+    assert "9.77" not in serialized_sme
+    assert "9,77" not in serialized_sme
+    assert "hòa vốn" not in serialized_sme
+    assert "raroc" not in serialized_sme
+
+    # 2) SME0007 (DO_NOT_BORROW_STRUCTURAL): non-credit actions & zero approval violations
+    rm_0007 = client.get("/api/v1/cases/SME0007/analyze?role=rm").json()
+    pb_0007 = rm_0007["trace"]["next_step_playbook"]
+    assert pb_0007["outcome"] == "DO_NOT_BORROW_STRUCTURAL"
+    joined_0007 = " ".join(pb_0007["priority_actions_vi"] + pb_0007["fallback_options_vi"])
+    assert "tạm dừng" in joined_0007.lower()
+    assert not find_approval_violations(joined_0007)
+
+    # 3) SME1338 (FINANCE + urgent): playbook present & chat stays verified with next-step line
+    chat_1338 = client.post(
+        "/api/v1/cases/SME1338/chat",
+        json={
+            "role": "rm",
+            "persona": "credit_reviewer",
+            "message": "Tư vấn phương án và bước tiếp theo cho SME1338",
+        },
+    ).json()
+    assert chat_1338["guardrails"]["numbers_verified"] is True
+    assert "Bước tiếp theo ưu tiên:" in chat_1338["reply"]
+
+    # 4) NOT_ELIGIBLE: rejected_reasons_summary deduplicates reasons with zero approval promises
+    live_0009 = _evaluate_case_live("SME0009")
+    fake_rej = DecisionPackage(
+        recommendation_type=RecommendationTypeEnum.NOT_ELIGIBLE,
+        headline_vi="Chưa đạt điều kiện sản phẩm.",
+        rationale_vi="Chưa thỏa tiêu chí Phụ lục A.",
+        blended_plan=BlendedFacilityPlan(),
+        rejected_products=[
+            ProductOption(
+                product_id="P-TEST-1",
+                provider="VPBank",
+                product_name="Test 1",
+                eligible=False,
+                recommended_limit_vnd=0,
+                interest_rate_pct=0.0,
+                disbursement_days=3,
+                coverage_pct=0.0,
+                rejection_reasons=["Thiếu tài sản bảo đảm cứng", "Chưa có hóa đơn điện tử"],
+            ),
+            ProductOption(
+                product_id="P-TEST-2",
+                provider="VPBank",
+                product_name="Test 2",
+                eligible=False,
+                recommended_limit_vnd=0,
+                interest_rate_pct=0.0,
+                disbursement_days=3,
+                coverage_pct=0.0,
+                rejection_reasons=["Thiếu tài sản bảo đảm cứng"],
+            ),
+        ],
+        repayment_source="Không áp dụng",
+        use_of_funds_draft="Không áp dụng",
+    )
+    reasons = summarize_rejection_reasons(fake_rej)
+    assert reasons == ["Thiếu tài sản bảo đảm cứng", "Chưa có hóa đơn điện tử"]
+    pb_ne = build_next_step_playbook(
+        sme_id="SME0009",
+        role=RoleEnum.RM,
+        pre_approval_sme=False,
+        gov=store.build_governance("SME0009"),
+        gap=live_0009["gap"],
+        decision=fake_rej,
+    )
+    assert pb_ne["outcome"] == "NOT_ELIGIBLE"
+    joined_ne = " ".join(pb_ne["priority_actions_vi"] + pb_ne["fallback_options_vi"])
+    assert "phi tín dụng" in joined_ne.lower()
+    assert not find_approval_violations(joined_ne)

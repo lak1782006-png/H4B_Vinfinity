@@ -54,6 +54,7 @@ from backend.state import (
     utc_now_iso,
 )
 from src.agent.legal_rag import get_known_doc_ids, query_legal_rag, select_case_citations
+from src.agent.next_steps import build_next_step_playbook
 from src.agent.orchestrator import (
     PROMPT_TEMPLATE_SHA256,
     PROMPT_VERSION,
@@ -393,6 +394,14 @@ def analyze_case(
             "lumpy_spike_weeks": live["cf"]["lumpy_spike_weeks"],
             "non_credit_levers": dec_res["non_credit_levers"],
             "if_borrowed": dec_res["if_borrowed"],
+            "next_step_playbook": build_next_step_playbook(
+                sme_id=sme_id,
+                role=role,
+                pre_approval_sme=False,
+                gov=gov,
+                gap=gap,
+                decision=decision,
+            ),
             "rules_applied": ["R-01..R-25", "R-18", "R-19", "R-19b"],
             "methodology": get_methodology_metadata(),
         }
