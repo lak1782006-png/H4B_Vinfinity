@@ -47,6 +47,13 @@ export function Staff({
   const choice = f.plans.find((p) => p.id === f.selected);
   const suggested = f.plans.find((p) => p.id === f.preferred);
   const sla = checkSlaLock(s.caseId, reviewDate || "2026-12-03", choice?.days);
+  // Keep the sample review form consistent with the December window in portfolio.ts.
+  const monthMismatch = sla.applicable && !!reviewDate && !/^2026-12-\d{2}$/.test(reviewDate);
+  const dateLock = !reviewDate
+    ? t("Chọn ngày kiểm tra.", "Choose a review date.")
+    : monthMismatch
+      ? t("Hồ sơ mẫu chỉ nhận ngày kiểm tra trong tháng 12/2026.", "This sample requires a review date in December 2026.")
+      : sla.blocked ? t(sla.messageVi, sla.messageEn) : null;
   const scored = f.plans.some((p) => p.score !== null);
   const columns = [
     t("Phương án", "Product"),
@@ -93,12 +100,12 @@ export function Staff({
     <section className="wf-box wf-compare-wrap" aria-label={t("So sánh bản trình duyệt", "Submission comparison")}>
       <div className="wf-cap">
         <ShieldCheck size={20} aria-hidden="true" />
-        {t("So sánh đối chiếu cho Checker", "Side-by-side Checker comparison")} · v{s.reviewVersion ?? s.version}
+        {t("Đối chiếu bản trình", "Side-by-side Checker comparison")} · v{s.reviewVersion ?? s.version}
       </div>
       <div className="wf-compare-grid">
         <div className="wf-compare-col">
           <small className="cc-mono">{t("Rules Engine đề xuất", "Rules Engine pick")}</small>
-          <h3>{suggested?.label ?? t("Không đề xuất vay (noncredit)", "Non-credit plan")}</h3>
+          <h3>{suggested?.label ?? t("Không đề xuất vay", "Non-credit plan")}</h3>
           {suggested ? (
             <p>
               {short(suggested.limitVnd)} ·{" "}
@@ -106,12 +113,12 @@ export function Staff({
               {suggested.days} {t("ngày", "days")}
             </p>
           ) : (
-            <p>{t("Chặn vay cấu trúc R-19", "Structural block R-19")}</p>
+            <p>{t("Chi phí vận hành vượt lợi nhuận gộp (R-19).", "Structural block R-19")}</p>
           )}
         </div>
         <div className="wf-compare-col" data-changed={Boolean(f.override)}>
           <small className="cc-mono">{t("RM lựa chọn", "RM selection")}</small>
-          <h3>{choice?.label ?? t("Không đề xuất vay (noncredit)", "Non-credit plan")}</h3>
+          <h3>{choice?.label ?? t("Không đề xuất vay", "Non-credit plan")}</h3>
           {choice ? (
             <p>
               {short(choice.limitVnd)} ·{" "}
@@ -126,9 +133,9 @@ export function Staff({
           )}
         </div>
         <div className="wf-compare-col">
-          <small className="cc-mono">{t("Lý do thay đổi / Căn cứ", "Override reason / Evidence")}</small>
+          <small className="cc-mono">{t("Lý do và chứng từ", "Override reason / Evidence")}</small>
           <p>{f.override || t("Giữ nguyên đề xuất của Rules Engine.", "Kept the Rules Engine pick.")}</p>
-          <small>{t("Căn cứ RM ghi nhận", "RM recorded evidence")}: {f.evidence || t("—", "—")}</small>
+          <small>{t("RM xác minh", "RM recorded evidence")}: {f.evidence || t("—", "—")}</small>
         </div>
       </div>
     </section>
@@ -156,22 +163,13 @@ export function Staff({
           <p>
             {isApp
               ? t(
-                  "Bản phát hành hiển thị bên dưới trong phiên RM. Duyệt nội dung không đồng nghĩa với phê duyệt khoản vay.",
-                  "Released copy is shown below inside this RM session. Content approval is not loan approval.",
+                  "Đã duyệt nội dung tư vấn. Ngân hàng chưa quyết định cấp tín dụng.",
+                  "The advice has been approved. The bank has not made a lending decision.",
                 )
               : isChg
                 ? t("Nhận xét Checker: ", "Checker feedback: ") + (f.comment || "—")
                 : t("Lý do từ chối: ", "Rejection reason: ") + (f.comment || "—")}
           </p>
-          {isChg && checker && onSwitchRole && (
-            <button
-              type="button"
-              onClick={() => onSwitchRole("rm")}
-              className="wf-result-cta"
-            >
-              {t("Mở lại vùng xác minh RM", "Open RM verification")} <ArrowRight size={15} />
-            </button>
-          )}
         </div>
       </div>
     );
@@ -185,30 +183,31 @@ export function Staff({
         ? t(guidance.missingHintVi, guidance.missingHintEn)
         : f.blockers[0]
       : requirement
-        ? t("Còn thiếu mục checklist đối chiếu hồ sơ gốc: ", "Incomplete checklist items: ") + requirement
+        ? t("Cần hoàn tất việc sau. ", "Incomplete checklist items: ") + requirement
         : !mayRelease(s.advice)
-          ? t("Chưa có quyền phát hành cho phương án đang chọn.", "Release permission is unavailable for this option.")
+          ? t("Phương án này chưa được phép phát hành. Xem lại các lựa chọn trong bảng xếp hạng.", "Release permission is unavailable for this option.")
           : !verified
-            ? t("Chưa tích ô xác nhận đã đối chiếu dữ liệu và nội dung gửi SME.", "Check the verification box before submitting.")
+            ? t("Đối chiếu dữ liệu và nội dung gửi SME rồi đánh dấu xác nhận.", "Check the verification box before submitting.")
             : null;
 
-  const submitLockTarget = requirement
-    ? "case-checks"
-    : !verified
-      ? "rm-verify-check"
-      : named
-        ? "rm-date-1091"
-        : "rm-evidence";
+  const jumpToMissing = () => {
+    if (requirement) {
+      onGoToChecks?.();
+      const checks = document.getElementById("case-checks");
+      const field = checks?.querySelector<HTMLElement>('input[type="checkbox"]:not(:checked):enabled, textarea:enabled');
+      field?.focus();
+    } else if (!mayRelease(s.advice)) {
+      document.querySelector<HTMLInputElement>('.wf-rank input[name="plan"]:checked')?.focus();
+    } else {
+      focusField("rm-verify-check");
+    }
+  };
 
-  const checkerApproveLock = !reviewDate
-    ? t("Cần chọn ngày kiểm tra.", "Select a review date.")
-    : sla.blocked
-      ? t(sla.messageVi, sla.messageEn)
-      : !mayRelease(s.advice)
-        ? t("Phương án chưa có quyền phát hành.", "Release permission unavailable.")
-        : !verified
-          ? t("Cần tích xác nhận kiểm tra độc lập trước khi duyệt.", "Confirm independent check before approving.")
-          : null;
+  const checkerApproveLock = dateLock ?? (!mayRelease(s.advice)
+    ? t("Phương án chưa có quyền phát hành.", "Release permission unavailable.")
+    : !verified
+      ? t("Cần xác nhận đã kiểm tra độc lập trước khi duyệt.", "Confirm independent check before approving.")
+      : null);
 
   return (
     <>
@@ -386,7 +385,7 @@ export function Staff({
           {guidance && (
             <details className="wf-box wf-guide-box" open={editable && !!f.blockers.length}>
               <summary className="wf-guide-sum">
-                {t("Hướng dẫn & căn cứ xác minh (7 ý)", "Verification guide & evidence (7 parts)")}
+                {t("Cách xác minh và chứng từ cần đối chiếu", "Verification and evidence")}
               </summary>
               <dl className="wf-guide-dl">
                 <div><dt>{t("Việc cần làm", "Task")}</dt><dd>{t(guidance.taskVi, guidance.taskEn)}</dd></div>
@@ -395,7 +394,7 @@ export function Staff({
                 <div><dt>{t("Thao tác RM", "RM action")}</dt><dd>{t(guidance.actionVi, guidance.actionEn)}</dd></div>
                 <div><dt>{t("Lựa chọn hợp lệ", "Valid choices")}</dt><dd>{t(guidance.validChoicesVi, guidance.validChoicesEn)}</dd></div>
                 <div><dt>{t("Kết quả dự kiến", "Expected outcome")}</dt><dd>{t(guidance.outcomeVi, guidance.outcomeEn)}</dd></div>
-                <div><dt>{t("Phần còn thiếu / khóa", "Missing / lock")}</dt><dd>{t(guidance.missingHintVi, guidance.missingHintEn)}</dd></div>
+                <div><dt>{t("Điều kiện cần kiểm tra", "Conditions to check")}</dt><dd>{t(guidance.missingHintVi, guidance.missingHintEn)}</dd></div>
               </dl>
             </details>
           )}
@@ -436,7 +435,7 @@ export function Staff({
                     else focusField("case-checks");
                   }}
                 >
-                  {t("→ Đi tới checklist hồ sơ gốc", "→ Go to case checklist")}
+                  {t("Xem các mục chưa hoàn tất", "→ Go to case checklist")}
                 </a>
               </div>
             </div>
@@ -560,9 +559,9 @@ export function Staff({
                       <button
                         type="button"
                         className="wf-jump-btn"
-                        onClick={() => focusField(submitLockTarget)}
+                        onClick={jumpToMissing}
                       >
-                        {t("Đi tới mục cần sửa", "Jump to field")}
+                        {t("Đi tới phần cần kiểm tra", "Jump to field")}
                       </button>
                     </p>
                   )}
@@ -577,9 +576,13 @@ export function Staff({
                     {sla.applicable && (
                       <div className="wf-warn">
                         <label htmlFor="checker-sla-date">
-                          AC-08-03 · SLA Lock
+                          {t("Ngày kiểm tra hạn giải ngân", "Disbursement timing review date")}
                           <input
                             id="checker-sla-date"
+                            min="2026-12-01"
+                            max="2026-12-31"
+                            aria-describedby="checker-date-note"
+                            aria-invalid={!!dateLock}
                             type="date"
                             style={{ width: "100%", height: 42, font: "inherit" }}
                             value={reviewDate}
@@ -589,10 +592,8 @@ export function Staff({
                             }}
                           />
                         </label>
-                        <p>
-                          {reviewDate
-                            ? t(sla.messageVi, sla.messageEn)
-                            : t("Cần chọn ngày kiểm tra", "Select a date")}
+                        <p id="checker-date-note" role="status">
+                          {dateLock ?? t(sla.messageVi, sla.messageEn)}
                         </p>
                       </div>
                     )}
@@ -601,7 +602,7 @@ export function Staff({
                         id="checker-verify"
                         type="checkbox"
                         checked={verified}
-                        disabled={sla.blocked || !reviewDate}
+                        disabled={!!dateLock}
                         onChange={(e) => verify(e.target.checked)}
                       />
                       {t(
@@ -623,7 +624,7 @@ export function Staff({
                     </label>
                     <button
                       type="button"
-                      disabled={!verified || sla.blocked || !reviewDate || !mayRelease(s.advice)}
+                      disabled={!!checkerApproveLock}
                       className="wf-primary"
                       onClick={() => send({ type: "APPROVE", comment, reviewDate })}
                     >
@@ -633,7 +634,11 @@ export function Staff({
                     {checkerApproveLock && (
                       <p className="wf-lock-note">
                         {checkerApproveLock}{" "}
-                        {!verified && !sla.blocked && (
+                        {dateLock ? (
+                          <button type="button" className="wf-jump-btn" onClick={() => focusField("checker-sla-date")}>
+                            {t("Sửa ngày", "Edit date")}
+                          </button>
+                        ) : !verified && (
                           <button
                             type="button"
                             className="wf-jump-btn"
@@ -675,7 +680,7 @@ export function Staff({
                   <h3>
                     {independentRm
                       ? t(
-                          "Bản xem trước phía RM (thuộc phiên RM)",
+                          "Nội dung dự kiến gửi SME",
                           "RM preview (RM session only)",
                         )
                       : t("Nội dung gửi SME", "SME preview")}

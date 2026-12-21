@@ -79,7 +79,7 @@ export function Portfolio({
         c.scope === filter ||
         (filter === "urgent" && c.days <= 7) ||
         (filter === "sf03" && c.sf03.hasHold)) &&
-      normalize(c.id + " " + c.label + " " + c.masked.vi).includes(
+      normalize(c.id + " " + c.label + " " + t(c.masked.vi, c.masked.en)).includes(
         normalize(query.trim()),
       ),
   );
@@ -90,9 +90,6 @@ export function Portfolio({
       <div className="row portfolio-title" style={{ flexWrap: "wrap", gap: 14 }}>
         <div>
           <div className="cc-kicker-row" style={{ marginBottom: 6 }}>
-            <span className="cc-chip cc-chip-gold cc-mono">
-              {t("BF-01 · DANH MỤC RM · PII ĐÃ CHE", "BF-01 · RM PORTFOLIO · PII MASKED")}
-            </span>
             {samplePreSeeded && (
               <span className="cc-chip cc-chip-sme">
                 <ShieldCheck aria-hidden="true" />
@@ -102,10 +99,6 @@ export function Portfolio({
                 )}
               </span>
             )}
-            <span className="cc-chip cc-chip-ai">
-              <Sparkles aria-hidden="true" />
-              {t("Cold-Start ML (D-13)", "Cold-Start ML (D-13)")}
-            </span>
           </div>
           <h1>{t("Danh mục khách hàng", "Client portfolio")}</h1>
         </div>
@@ -174,13 +167,13 @@ export function Portfolio({
           </button>
         </section>
         <section>
-          <span>{t("Cảnh báo SF-03 & Anomaly", "SF-03 & Anomaly flags")}</span>
+          <span>{t("Cần xác minh (SF-03)", "Verification needed (SF-03)")}</span>
           <strong>
             {heldCount} / {cases.length}
           </strong>
           <small>
             {anomalyCount}{" "}
-            {t("hồ sơ có cờ Anomaly quá khứ", "cases with past-only anomaly flag")}
+            {t("hồ sơ có dòng tiền bất thường trong quá khứ", "cases with past-only anomaly flag")}
           </small>
           <button
             type="button"
@@ -211,8 +204,8 @@ export function Portfolio({
         <Sparkles aria-hidden="true" style={{ color: "var(--ai)" }} />
         <span>
           {t(
-            "Chỉ báo Cashflow Health Score (0–100) và Anomaly sử dụng Chế độ 1 Cold-Start (D-13 / BRD §9.3C): không dùng CIC/BCTC, không tuyên bố AUC/hit-rate hay PD, và KHÔNG ghi đè dòng tiền B(k) hay Phụ lục A.",
-            "Cashflow Health Score (0–100) and Anomaly use D-13 Cold-Start Mode (BRD §9.3C): no CIC/FS inputs, no AUC/hit-rate or PD claims, and never override B(k) or Appendix A.",
+            "Điểm dòng tiền và cảnh báo bất thường giúp ưu tiên rà soát. Các chỉ báo này không dùng CIC hay báo cáo tài chính và không quyết định điều kiện vay.",
+            "Cash flow scores and alerts help prioritize review. They use neither credit bureau records nor financial statements and do not determine eligibility.",
           )}
         </span>
       </p>
@@ -253,10 +246,10 @@ export function Portfolio({
           className="portfolio-row headings"
           style={{ gridTemplateColumns: "minmax(220px, 1.8fr) 115px 120px 140px 110px 150px" }}
         >
-          <span>{t("Hồ sơ (đã che PII)", "Case (PII masked)")}</span>
+          <span>{t("Hồ sơ đã ẩn danh", "Case (PII masked)")}</span>
           <span>{t("Ngày cần vốn", "Need date")} ↑</span>
           <span>{t("Dòng tiền", "Cash flow")}</span>
-          <span>{t("Tín hiệu AI (D-13)", "AI signal (D-13)")}</span>
+          <span>{t("Điểm và cảnh báo", "Score and alerts")}</span>
           <span>{t("Nhu cầu", "Need")}</span>
           <span>{t("Tình trạng / Mở", "Status / Open")}</span>
         </div>
@@ -319,7 +312,7 @@ export function Portfolio({
               </span>
               <svg
                 role="img"
-                aria-label={t("Đáy", "Low") + " · " + short(lo)}
+                aria-label={t("Số dư thấp nhất", "Lowest balance") + " · " + short(lo) + t(" ở tuần ", " in week ") + (values.indexOf(lo) + 1)}
                 viewBox="0 0 110 44"
               >
                 <path
@@ -345,14 +338,14 @@ export function Portfolio({
                   className={`cc-chip cc-mono ${ml.healthScore >= 70 ? "cc-chip-det" : ml.healthScore >= 50 ? "cc-chip-gold" : "cc-chip-red"}`}
                   style={{ width: "fit-content" }}
                 >
-                  Health {ml.healthScore}/100
+                  {t("Điểm", "Score")} {ml.healthScore}/100
                 </span>
                 {ml.anomalyFlag && (
                   <small
                     style={{ color: "var(--ai)", display: "flex", alignItems: "center", gap: 4 }}
                   >
                     <TriangleAlert aria-hidden="true" style={{ width: 12, height: 12 }} />
-                    {t("Anomaly quá khứ", "Past anomaly")}
+                    {t("Bất thường trước đây", "Past anomaly")}
                   </small>
                 )}
                 {sf03.hasHold && (

@@ -13,7 +13,12 @@
     "test:baseline": "playwright test --project=baseline",
     "test:data": "node --test scripts/data.test.mjs",
     "test:workflow": "node --experimental-strip-types --test scripts/workflow.test.mjs",
-    "test:e2e": "playwright test --project=candidate"
+    "test:e2e": "playwright test --project=candidate",
+    "storybook": "node -r ./scripts/story-local.cjs ./node_modules/storybook/bin/index.cjs dev -p 6006 --host 127.0.0.1 --no-open",
+    "build-storybook": "node -r ./scripts/story-local.cjs ./node_modules/storybook/bin/index.cjs build",
+    "ui:audit": "node scripts/ui-audit.mjs",
+    "ui:mcp": "playwright-mcp --isolated --headless --browser chromium",
+    "ui:design": "impeccable detect src"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",
@@ -22,10 +27,16 @@
     "react-dom": "^18.3.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/mcp": "0.0.88",
     "@playwright/test": "^1.58.2",
+    "@storybook/react": "9.1.22",
+    "@storybook/react-vite": "9.1.22",
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.3.4",
+    "impeccable": "4.13.16",
+    "storybook": "9.1.22",
     "typescript": "^5.6.3",
     "vite": "^6.0.3"
   }

@@ -12,6 +12,7 @@ import { series, buffers } from "../landing/sample";
 import { snapshots } from "../simulation/publicData";
 import { samples } from "../advice/samples";
 import type { SmeCaseId } from "./sessions";
+import { readVerifiedSmeAdvice } from "./verifiedAdvice";
 import "./Tour.css";
 
 type StepSpec = {
@@ -38,10 +39,10 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         {
           tab: "cash",
           durationMs: 10000,
-          headline: t("Tuần 4, số dư xuống âm 4,96 tỷ đồng", "Week 4 drops to −VND 4.96bn"),
+          headline: t("Số dư âm từ tuần 4", "Cash turns negative in week 4"),
           body: t(
-            "Tuần 4, số dư có thể xuống âm 4.959.512.000 đ. Ngày cần vốn là 25/12/2026; mức dự phòng được tính riêng.",
-            "In week 4, balance drops to −VND 4,959,512,000. Capital is needed on 25 Dec 2026; safety buffer is calculated separately.",
+            "Ngày 25/12/2026, bạn cần tiền để nhập hàng. Xem tuần 4 trên biểu đồ để biết lúc thiếu nhiều nhất.",
+            "You need funds on 25 December. Find the largest shortfall in week 4.",
           ),
           metricLabel: t("Thiếu hụt lớn nhất (tuần 4)", "Peak shortfall (week 4)"),
           metricValue: amount(-low),
@@ -52,8 +53,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Thanh toán tiền hàng trước khi thu tiền bán", "Supplier due before sales arrive"),
           body: t(
-            "Xem khoản chi AP-SME0009-0037. Khoảng chờ giữa ngày trả nhà cung cấp và ngày thu tiền tạo ra thiếu hụt.",
-            "Check payable AP-SME0009-0037. The gap between paying the supplier and collecting sales creates the shortfall.",
+            "Tiền mua hàng phải trả ngày 25/12, trong khi tiền bán hàng về sau. Số dư dự kiến âm đến hết tuần 20.",
+            "Payment is due on 25 December, before sales arrive. The balance stays negative through week 20.",
           ),
           metricLabel: t("Nhu cầu gốc gồm dự phòng", "Baseline need with buffer"),
           metricValue: amount(need),
@@ -63,8 +64,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Nếu có thêm vốn tự có thì sao?", "What if you add owner funds?"),
           body: t(
-            "Kéo thanh vốn bổ sung để so sánh hai đường dòng tiền. Thay đổi này chỉ thử nghiệm cục bộ, không sửa tư vấn gốc.",
-            "Adjust extra equity to compare both lines. This local simulation never alters baseline advice.",
+            "Kéo thanh vốn bổ sung rồi đối chiếu nhu cầu mới với nhu cầu gốc.",
+            "Move the extra funds slider and compare the new funding need with the original.",
           ),
           metricLabel: t("Dự phòng an toàn", "Safety buffer"),
           metricValue: amount(buf),
@@ -74,8 +75,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Chia sẻ dữ liệu để xem vướng mắc", "Share data to inspect blockers"),
           body: t(
-            "Bạn chủ động bật cả hai quyền (dòng tiền và CIC C1). Hệ thống không tự cấp quyền khi phát hướng dẫn.",
-            "Manually enable both permissions (cash flow and CIC C1). Playback never grants consent automatically.",
+            "Đọc mục đích sử dụng dữ liệu để xem vì sao thời hạn cần được đối chiếu.",
+            "Review why both permissions are needed before checking the payment schedule.",
           ),
           metricLabel: t("Trạng thái quyền", "Consent gate"),
           metricValue: t("Cần cả hai quyền để tiếp tục", "Both permissions required"),
@@ -83,10 +84,10 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         {
           tab: "report",
           durationMs: 12000,
-          headline: t("Dữ liệu ghi 25/12, quy tắc cũ kiểm tra 18/12", "Data says 25 Dec; rule checks 18 Dec"),
+          headline: t("Cần đối chiếu ngày thanh toán", "Check the payment date"),
           body: t(
-            "Hai mốc thời hạn chưa thống nhất nên chưa thể phát hành tư vấn phương án kịp hạn.",
-            "The two need dates conflict, so timely funding advice cannot be released yet.",
+            "Ngày cần vốn theo dữ liệu là 25/12/2026. Mốc 18/12 từ quy tắc cũ chưa được đối chiếu nên chưa thể phát hành tư vấn.",
+            "The data says 25 December 2026. An earlier rule used 18 December. Advice is on hold until the dates are reconciled.",
           ),
           metricLabel: t("Cần đối chiếu ngày", "Date conflict"),
           metricValue: "25/12/2026 ↔ 18/12/2026",
@@ -97,8 +98,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Đối chiếu lịch trả và nguồn hoàn trả", "Verify schedule and repayment source"),
           body: t(
-            "Làm rõ ngày trả AP-SME0009-0037 và chứng từ nguồn trả cụ thể trước khi cân nhắc vay. Hiện không có hành động gửi vay.",
-            "Clarify AP-SME0009-0037 dates and repayment evidence before borrowing. No loan request is available.",
+            "Đối chiếu lịch thanh toán lô hàng và chứng từ cho khoản thu dùng để trả nợ.",
+            "Check the supplier schedule and document the receipt you expect to use for repayment.",
           ),
           metricLabel: t("Hành động tiếp theo", "Next step"),
           metricValue: t("Chưa phát hành · Đang khóa", "Held · Locked"),
@@ -113,8 +114,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 10000,
           headline: t("Số dư âm từ tuần 3", "Cash falls below zero in week 3"),
           body: t(
-            "Số dư âm từ tuần 3. Tuần 4 thiếu 3.157.704.000 đ; cộng dự phòng an toàn thành nhu cầu 4.035 triệu đồng.",
-            "Negative from week 3. Week 4 shortfall is VND 3,157,704,000; adding the buffer gives a VND 4,035m need.",
+            "Tuần 4 thiếu nhiều nhất. Khi cộng thêm dự phòng và làm tròn lên, nhu cầu vốn là 4,035 tỷ đồng.",
+            "The largest shortfall is in week 4. Adding the buffer and rounding up gives a VND 4,035m funding need.",
           ),
           metricLabel: t("Thiếu hụt lớn nhất", "Peak shortfall"),
           metricValue: amount(-low),
@@ -125,8 +126,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Khoản thu lớn nằm sau lúc bạn cần tiền", "Large receipt arrives after the trough"),
           body: t(
-            "Hóa đơn AR-SME1091-0061 trị giá 5.519 triệu đồng dự kiến thu ngày 11/02/2027 (tuần 11), sau đáy tuần 4.",
-            "Invoice AR-SME1091-0061 (VND 5,519m) is due 11 Feb 2027 (week 11), after the week 4 low.",
+            "Khoản thu dự kiến về vào tuần 11, sau tuần 4 khi bạn thiếu tiền nhất.",
+            "Payment is expected in week 11, well after the largest shortfall in week 4.",
           ),
           metricLabel: t("AR-SME1091-0061 · 11/02/2027", "AR-SME1091-0061 · 11 Feb 2027"),
           metricValue: amount(5519000000),
@@ -136,8 +137,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Một hóa đơn trễ khác gì tất cả cùng trễ?", "One late invoice vs all receipts late"),
           body: t(
-            "Chọn phạm vi để so sánh: một hóa đơn trễ 14 ngày giữ nhu cầu 4.035 triệu, còn tất cả cùng trễ tăng lên 8.001 triệu (âm từ tuần 2).",
-            "Compare scopes: one invoice 14 days late stays at VND 4,035m, while all receipts late jumps to VND 8,001m (negative week 2).",
+            "Chọn từng phạm vi trễ 14 ngày. So sánh tuần đầu âm tiền và nhu cầu vốn khi chưa thêm vốn tự có.",
+            "Compare the two 14-day delays with no extra funds. Check when cash turns negative and how much is needed.",
           ),
           metricLabel: t("Nhu cầu gốc gồm dự phòng", "Baseline need with buffer"),
           metricValue: amount(need),
@@ -147,19 +148,19 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Bạn chọn dữ liệu muốn chia sẻ", "You control data consent"),
           body: t(
-            "Đọc mục đích và tự bật đủ cả hai quyền (dòng tiền và CIC C1) để mở bản tư vấn mẫu đã kiểm chứng.",
-            "Review purposes and manually enable both permissions (cash flow and CIC C1) to open verified sample advice.",
+            "Xem mục đích của hai quyền trước khi mở tư vấn mẫu cho khoản phải thu.",
+            "Review both permissions to see the sample result for this receivable.",
           ),
           metricLabel: t("Trạng thái quyền", "Consent gate"),
-          metricValue: t("Chờ bạn xác nhận thủ công", "Waiting for manual consent"),
+          metricValue: t("Chưa cấp đủ hai quyền", "Waiting for manual consent"),
         },
         {
           tab: "report",
           durationMs: 12000,
           headline: t("Bao thanh toán bù đủ khoảng trống gốc", "Factoring covers the baseline gap"),
           body: t(
-            "Khoản phải thu AR-SME1091-0061 đã có xác nhận mẫu có thể bù 100% nhu cầu gốc (theo dự báo gốc).",
-            "Confirmed AR-SME1091-0061 supports 100% of the baseline need via domestic factoring (baseline forecast).",
+            "Với bao thanh toán, bạn có thể nhận tiền trước khi khách trả hóa đơn. Mức đáp ứng tính trên dự báo gốc.",
+            "Factoring lets you receive funds before your customer pays. Coverage applies to the original forecast.",
           ),
           metricLabel: t("Mức đáp ứng · Bao thanh toán", "Coverage · Factoring"),
           metricValue: amount(need) + " (100%)",
@@ -169,8 +170,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Chi phí 97,92 triệu trong 54 ngày", "Cost VND 97.92m over 54 days"),
           body: t(
-            "Chi phí dự kiến 97.923.370 đ trong 54 ngày. Nếu khách trả muộn, nguồn trả có thể bị ảnh hưởng. Bạn có thể chủ động gửi nhu cầu qua xác nhận riêng hoặc chỉ tham khảo.",
-            "Estimated cost is VND 97,923,370 over 54 days. Late buyer payment impacts repayment. Request financing via separate confirmation or keep for reference.",
+            "Nếu khách trả muộn, nguồn trả nợ có thể bị ảnh hưởng. Hãy xem chi phí và điều kiện trước khi quyết định.",
+            "Late payment could affect repayment. Review the costs and conditions before deciding.",
           ),
           metricLabel: t("Chi phí ước tính (54 ngày)", "Estimated cost (54 days)"),
           metricValue: amount(97923370),
@@ -185,8 +186,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 10000,
           headline: t("Âm từ tuần 4, chạm đáy ở tuần 26", "Negative week 4, trough at week 26"),
           body: t(
-            "Dòng tiền tiếp tục giảm sâu từ tuần 13 sang tuần 26, chạm đáy âm 3.076.525.000 đ.",
-            "Cash keeps eroding from week 13 to week 26, reaching −VND 3,076,525,000.",
+            "Số dư xuống dưới mức dự phòng từ tuần 2. So sánh 13 và 26 tuần để xem thiếu hụt kéo dài bao lâu.",
+            "Cash falls below the buffer in week 2. Compare weeks 13 and 26 to see how long it lasts.",
           ),
           metricLabel: t("Số dư thấp nhất (tuần 26)", "Lowest balance (week 26)"),
           metricValue: amount(low),
@@ -197,11 +198,11 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Lãi gộp 15,24% thấp hơn chi phí 25,14%", "15.24% margin trails 25.14% costs"),
           body: t(
-            "Biên lợi nhuận gộp không đủ bù chi phí vận hành nên thiếu hụt kéo dài dù có tài sản bảo đảm.",
-            "Gross margin cannot cover operating expenses, causing persistent cash erosion despite collateral.",
+            "Cứ 100 đồng doanh thu, lãi gộp chỉ đủ bù một phần chi phí vận hành.",
+            "Gross profit covers only part of operating costs.",
           ),
           metricLabel: t("So sánh tỷ lệ", "Margin vs OpEx"),
-          metricValue: "15,24% vs 25,14%",
+          metricValue: "15,24% / 25,14%",
           metricTone: "loss",
         },
         {
@@ -209,8 +210,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Khoản vay có giúp tự trang trải?", "Would a loan make operations sustainable?"),
           body: t(
-            "Đối chiếu kết quả sau vay từ dữ liệu mẫu (tách khỏi thanh mô phỏng): cuối kỳ vẫn âm 3.249.727.940 đ.",
-            "Compare post-loan sample outcome (separate from slider): week 26 ends at −VND 3,249,727,940.",
+            "So sánh hai số dư tuần 26 trên điện thoại. Sau khi trả cả gốc lẫn chi phí vay, bạn còn bao nhiêu?",
+            "Compare the two balances in week 26. How much remains after repayment and financing costs?",
           ),
           metricLabel: t("Tuần 26 sau vay (mẫu)", "Week 26 post-loan (sample)"),
           metricValue: amount(-3249727940),
@@ -221,19 +222,19 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Chia sẻ dữ liệu để xem cách cải thiện", "Share data for recovery steps"),
           body: t(
-            "Tự bật hai quyền để xem khuyến nghị không vay đã kiểm chứng.",
-            "Manually enable both permissions to open verified non-credit advice.",
+            "Đọc mục đích của hai quyền trước khi xem cách cải thiện dòng tiền.",
+            "Review both permissions before seeing how to improve cash flow.",
           ),
           metricLabel: t("Trạng thái quyền", "Consent gate"),
-          metricValue: t("Chờ bạn xác nhận thủ công", "Waiting for manual consent"),
+          metricValue: t("Chưa cấp đủ hai quyền", "Waiting for manual consent"),
         },
         {
           tab: "report",
           durationMs: 12000,
           headline: t("Ưu tiên thu nợ và rà chi phí trước khi vay", "Collect overdue debt and cut costs first"),
           body: t(
-            "Khuyến nghị không vay (R-19). Ưu tiên thu hồi khoản quá hạn 192.864.000 đ trước khi xem xét nguồn vốn.",
-            "Do-not-borrow advice (R-19). Prioritize collecting VND 192,864,000 overdue before considering new debt.",
+            "Ưu tiên thu các khoản nợ quá hạn để giảm áp lực tiền mặt.",
+            "Prioritize overdue receivables to ease cash pressure.",
           ),
           metricLabel: t("Công nợ quá hạn cần ưu tiên", "Overdue receivables"),
           metricValue: amount(192864000),
@@ -243,11 +244,11 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Rà giá cước, chi phí và đánh giá lại", "Review pricing, expenses and reassess"),
           body: t(
-            "Thực hiện kế hoạch không vay. Không có hành động gửi yêu cầu vay hay thẩm định.",
-            "Execute the non-credit recovery plan. Loan requests are blocked.",
+            "Trong Hồ sơ, đánh dấu việc đã làm. Rà lại giá cước và chi phí trước khi đánh giá dòng tiền lần nữa.",
+            "Mark completed actions in Files. Review freight rates and costs before reassessing cash flow.",
           ),
-          metricLabel: t("Đề xuất vay", "Loan proposal"),
-          metricValue: t("Không áp dụng", "Not applicable"),
+          metricLabel: t("Việc tiếp theo", "Next action"),
+          metricValue: t("Rà lại chi phí", "Review costs"),
         },
       ],
     },
@@ -257,10 +258,10 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         {
           tab: "cash",
           durationMs: 10000,
-          headline: t("Ngay tuần đầu có thể thiếu 338 triệu", "Short VND 338m in week 1"),
+          headline: t("Có thể thiếu tiền ngay tuần đầu", "Cash may run short in week 1"),
           body: t(
-            "Ngay tuần đầu, bạn có thể thiếu 337.999.000 đ. Hạn thanh toán rơi vào thứ Bảy 05/12/2026.",
-            "Week 1 drops by VND 337,999,000. Payment falls on Saturday, 05 Dec 2026.",
+            "Hóa đơn đến hạn thứ Bảy 05/12/2026. Xem tuần đầu để biết bạn còn thiếu bao nhiêu.",
+            "The bill is due Saturday 5 December 2026. Check how much is missing in week 1.",
           ),
           metricLabel: t("Thiếu hụt lớn nhất (tuần 1)", "Peak shortfall (week 1)"),
           metricValue: amount(-low),
@@ -271,8 +272,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Ngày 03/12, còn 2 ngày để trả 383,94 triệu", "On 3 Dec, 2 days left for 383.94m"),
           body: t(
-            "Mở khoản phải trả AP-SME1338-0037 (383.940.000 đ). Quá sát hạn xử lý nếu không có nguồn trả rõ ràng.",
-            "Inspect payable AP-SME1338-0037 (VND 383,940,000). Very tight SLA with no buffer days.",
+            "Hóa đơn đến hạn ngày 05/12, còn khoản thu dự kiến đến ngày 28/12 mới về.",
+            "The bill is due on 5 December, but payment is only expected on 28 December.",
           ),
           metricLabel: t("AP-SME1338-0037 · 05/12", "AP-SME1338-0037 · 05 Dec"),
           metricValue: amount(383940000),
@@ -282,8 +283,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: 12000,
           headline: t("Nếu nhà cung cấp lùi hạn 15 ngày thì sao?", "What if supplier extends 15 days?"),
           body: t(
-            "Thử kịch bản giãn hạn 15 ngày: nhu cầu còn 352 triệu ở tuần 3. Giả định này chưa coi là đã được đồng ý.",
-            "Try the 15-day extension scenario: need drops to VND 352m in week 3. Never assumed approved.",
+            "Chọn ngày 20/12 trong Kịch bản. Đây là giả định, cần nhà cung cấp đồng ý.",
+            "Select 20 December under What-if. The supplier would need to agree.",
           ),
           metricLabel: t("Nhu cầu khi lùi 15 ngày", "Need with 15-day extension"),
           metricValue: amount(352000000),
@@ -293,19 +294,19 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Chia sẻ để kiểm tra khả năng trả nợ", "Share data to check repayment"),
           body: t(
-            "Tự bật hai quyền để xem phần nguồn trả còn thiếu và các vướng mắc chứng từ.",
-            "Manually enable both permissions to view uncovered repayment obligations and holds.",
+            "Xem mục đích của hai quyền trước khi kiểm tra nguồn trả nợ.",
+            "Review the permissions needed to check the repayment source.",
           ),
           metricLabel: t("Trạng thái quyền", "Consent gate"),
-          metricValue: t("Chờ bạn xác nhận thủ công", "Waiting for manual consent"),
+          metricValue: t("Chưa cấp đủ hai quyền", "Waiting for manual consent"),
         },
         {
           tab: "report",
           durationMs: 12000,
           headline: t("Thu đủ 51,99 triệu vẫn thiếu 320,74 triệu", "Even with 51.99m, still short 320.74m"),
           body: t(
-            "Nghĩa vụ trả nợ dự kiến 372.730.564 đ. Khoản thu AR-SME1338-0054 ngày 28/12 (51.986.000 đ) chưa xác nhận; kể cả thu đủ vẫn thiếu 320.744.564 đ.",
-            "Expected repayment is VND 372,730,564. Unconfirmed AR-SME1338-0054 (VND 51,986,000) still leaves VND 320,744,564 uncovered.",
+            "Đây là phần còn thiếu để trả nợ dù thu đủ tiền ngày 28/12, khác với mức thiếu tiền ở tuần 1.",
+            "The repayment gap even after collection on 28 December differs from the week 1 cash shortfall.",
           ),
           metricLabel: t("Nguồn trả còn thiếu", "Uncovered repayment"),
           metricValue: amount(320744564),
@@ -316,8 +317,8 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
           durationMs: null,
           headline: t("Làm rõ nguồn trả trước khi cân nhắc vay", "Verify repayment source before borrowing"),
           body: t(
-            "Bổ sung ĐK HKD, xác nhận nguồn trả hoặc thương lượng giãn hạn với nhà cung cấp. Hiện khóa gửi yêu cầu.",
-            "Provide registration, confirm repayment sources or negotiate an extension. Requesting is locked.",
+            "Xác nhận khoản thu và bổ sung giấy đăng ký hộ kinh doanh. Bạn cũng có thể thương lượng lùi hạn thanh toán.",
+            "Confirm the incoming payment and provide your household business registration. You can also request an extension.",
           ),
           metricLabel: t("Hành động tiếp theo", "Next step"),
           metricValue: t("Đang khóa · Không thể gửi", "Locked · Cannot submit"),
@@ -333,6 +334,7 @@ export function Tour({
   id,
   step,
   hasBothConsents,
+  requested = false,
   delay,
   onDelay,
   onResetSme,
@@ -341,6 +343,7 @@ export function Tour({
   id: SmeCaseId;
   step: number;
   hasBothConsents: boolean;
+  requested?: boolean;
   delay: number;
   onDelay: (delay: number) => void;
   onResetSme?: () => void;
@@ -354,7 +357,16 @@ export function Tour({
   const t = useCopy();
   const { short } = useMoney();
   const { title, steps } = useCaseSteps(id);
-  const clampedStep = Math.min(6, Math.max(1, step));
+  const [compact, setCompact] = useState(true);
+  // Render the same gated surface as the owner, including on direct links and withdrawal.
+  const record = hasBothConsents ? readVerifiedSmeAdvice(id, true) : null;
+  const permitted = hasBothConsents && !!record;
+  const clampedStep = Math.min(permitted ? 6 : 4, Math.max(1, step));
+  useEffect(() => {
+    if (step > 4 && !permitted) {
+      window.location.replace(`#/demo/${id}/step/4`);
+    }
+  }, [id, step, permitted]);
   const spec = steps[clampedStep - 1];
   const [playing, setPlaying] = useState(false);
 
@@ -367,28 +379,27 @@ export function Tour({
 
   // Stop autoplay whenever consent is revoked while on steps 5-6 or missing at step 4
   useEffect(() => {
-    if (clampedStep === 4 && !hasBothConsents) {
+    if (clampedStep === 4 && !permitted) {
       setPlaying(false);
     }
-    if (clampedStep >= 5 && !hasBothConsents) {
-      setPlaying(false);
-    }
-  }, [clampedStep, hasBothConsents]);
+    
+  }, [clampedStep, permitted]);
 
   // Autoplay timer strictly uses safe step duration, never auto-grants or auto-submits, stops at step 6
   useEffect(() => {
     if (!playing) return;
-    if (clampedStep === 4 || clampedStep === 6 || spec.durationMs === null) {
+    if (clampedStep === 4 && permitted) return;
+    if (clampedStep === 6 || spec.durationMs === null) {
       setPlaying(false);
       return;
     }
-    if (clampedStep === 5 && !hasBothConsents) {
+    if (clampedStep === 5 && !permitted) {
       setPlaying(false);
       return;
     }
     const timer = window.setTimeout(() => {
       const next = clampedStep + 1;
-      if (next === 4 && !hasBothConsents) {
+      if (next === 4) {
         setPlaying(false);
         goStep(4);
         return;
@@ -406,13 +417,13 @@ export function Tour({
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", stopOnHide);
     };
-  }, [playing, clampedStep, spec.durationMs, hasBothConsents, id]);
+  }, [playing, clampedStep, spec.durationMs, permitted, id]);
 
   // Map manual phone tab clicks to unified step map (pauses autoplay)
   const handleTabChange = (tab: "cash" | "try" | "files" | "report") => {
     pause();
     const mapped =
-      tab === "cash" ? 1 : tab === "try" ? 3 : tab === "files" ? 4 : hasBothConsents ? 5 : 4;
+      tab === "cash" ? 1 : tab === "try" ? 3 : tab === "files" ? 4 : permitted ? 5 : 4;
     goStep(mapped);
   };
 
@@ -457,7 +468,7 @@ export function Tour({
           })}
         </div>
 
-        <section className="ct-panel" aria-label={t("Hướng dẫn 6 bước", "6-step walkthrough")}>
+        <section className={compact ? "ct-panel is-compact" : "ct-panel"} aria-label={t("Hướng dẫn 6 bước", "6-step walkthrough")}>
           <div className="ct-row ct-panel-head">
             <strong>{t("Chủ doanh nghiệp", "Business owner")}</strong>
             <span>
@@ -474,18 +485,22 @@ export function Tour({
 
           <div aria-live="polite" aria-atomic="true">
             <h2>{spec.headline}</h2>
-            <p className="ct-body">{spec.body}</p>
-          </div>
-
-          {clampedStep === 4 && !hasBothConsents && (
-            <p className="ct-gate-note" role="status">
-              {t(
-                "Đã tạm dừng tại bước cấp quyền. Tự bật cả hai quyền bên trong mục Hồ sơ rồi bấm Tiếp.",
-                "Paused at the consent gate. Enable both permissions in Files, then select Next.",
-              )}
+            </div>
+          <button
+            className="ct-guide-toggle"
+            type="button"
+            aria-controls="ct-guide-extra"
+            aria-expanded={!compact}
+            onClick={() => { pause(); setCompact(!compact); }}
+          >
+            {compact ? t("Xem giải thích", "Show explanation") : t("Thu gọn", "Collapse")}
+          </button>
+          <div className="ct-guide-extra" id="ct-guide-extra">
+            <p className="ct-body">
+              {clampedStep === 6 && requested
+                ? t("Bạn đã gửi nhu cầu mô phỏng. Hãy chờ ngân hàng tiếp nhận.", "Simulated request sent. Await bank intake.")
+                : spec.body}
             </p>
-          )}
-
           {shock ? (
             <div className="ct-shock" role="group" aria-label={t("So sánh độ trễ 14 ngày", "Compare 14-day delay")}>
               {[2, 5].map((i) => (
@@ -510,11 +525,21 @@ export function Tour({
             <div className="ct-fact">
               <span>{spec.metricLabel}</span>
               <strong className={spec.metricTone === "loss" ? "loss" : undefined}>
-                {spec.metricValue}
+                {clampedStep === 4 && permitted ? t("Đã cấp đủ hai quyền", "Both permissions granted") : spec.metricValue}
               </strong>
             </div>
           )}
 
+          </div>
+          {clampedStep === 4 && (
+            <p className="ct-gate-note" role="status">
+              {permitted
+                ? t("Đã đủ quyền. Chọn Tiếp để xem kết quả.", "Permissions granted. Select Next for the result.")
+                : hasBothConsents
+                  ? t("Không xác minh được bản mẫu. Hãy kiểm tra lại hồ sơ.", "Sample result could not be verified. Review the file.")
+                  : t("Bật cả hai quyền trong Hồ sơ để tiếp tục.", "Enable both permissions in Files to proceed.")}
+            </p>
+          )}
           <div className="ct-controls">
             <a className="ct-back" href={exitHref} onClick={pause}>
               {t("Thoát", "Exit")}
@@ -533,8 +558,11 @@ export function Tour({
               </button>
               <button
                 type="button"
-                disabled={clampedStep === 4 && !hasBothConsents || clampedStep === 6}
-                onClick={() => setPlaying((p) => !p)}
+                disabled={clampedStep === 4 && !permitted || clampedStep === 6}
+                onClick={() => {
+                  if (clampedStep === 4 && permitted) goStep(5);
+                  setPlaying((p) => !p);
+                }}
               >
                 {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
                 {playing ? t("Tạm dừng", "Pause") : t("Phát", "Play")}
@@ -542,7 +570,7 @@ export function Tour({
               <button
                 type="button"
                 className="ct-fill"
-                disabled={clampedStep >= 6 || (clampedStep === 4 && !hasBothConsents)}
+                disabled={clampedStep >= 6 || (clampedStep === 4 && !permitted)}
                 onClick={() => {
                   pause();
                   goStep(clampedStep + 1);

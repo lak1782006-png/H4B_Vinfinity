@@ -195,12 +195,12 @@ export function Workspace({
               )
             : next === "rm"
               ? t(
-                  "Đã trả chỉnh sửa. Quay lại RM để sửa căn cứ và gửi phiên bản mới.",
+                  "RM cần bổ sung căn cứ theo nhận xét rồi gửi lại phiên bản mới.",
                   "Changes requested. Return to RM to update evidence and resubmit.",
                 )
               : t(
-                  "Tiếp tục mô phỏng với vai trò tiếp theo.",
-                  "Continue the demo as the next participant.",
+                  "Xem nội dung vừa phát hành từ phía doanh nghiệp.",
+                  "View the released advice as the business owner.",
                 )}
           <button type="button" onClick={() => onRole(next)}>
             {t("Chuyển sang", "Switch to")}{" "}

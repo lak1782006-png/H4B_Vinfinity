@@ -164,7 +164,7 @@ export function Owner({
     if (later) params.set("extension", "15");
     if (days) params.set("delay", String(days));
     if (funds) params.set("extra", String(funds));
-    return "#/owner/" + id + "?" + params;
+    return (location.hash.startsWith("#/linked/") ? "#/linked/owner/" : "#/owner/") + id + "?" + params;
   }
 
   function simulate(days: number, funds: number, later = extended) {
@@ -216,6 +216,11 @@ export function Owner({
   const activeId = controlledTab ?? (embedded ? localActive : query.get("tab"));
   const current = sections.find(({ id: sid }) => sid === activeId) ?? sections[0];
   const tab = current.id;
+  useEffect(() => {
+    if (content.current) content.current.scrollTop = 0;
+    if (embedded && window.matchMedia("(max-width: 767px)").matches) window.scrollTo(0, 0);
+  }, [id, tab, tourStep, embedded]);
+
   const Root = embedded ? "section" : "main";
   const Title = embedded ? "h2" : "h1";
   const trough = base.indexOf(low) + 1;
@@ -329,8 +334,13 @@ export function Owner({
             {tourStep === 2 && (
               <aside className="cc-cause-box" aria-live="polite">
                 <strong>{t("Nguyên nhân thiếu hụt", "Cause of shortfall")}</strong>
-                <p>{t(...s.purpose)}</p>
-                <p className="cc-cause-source">{t(...s.source)}</p>
+                <p>{{
+                  SME0009: t("Đến hạn trả tiền nhập hàng trước khi thu tiền bán. Số dư dự kiến dương trở lại ở tuần 21.", "Suppliers are paid before sales are collected. Cash is expected to recover in week 21."),
+                  SME1091: t("Bạn cần tiền từ tuần 3 nhưng phải chờ đến tuần 11 để thu hóa đơn lớn.", "You need funds in week 3 but expect your large payment in week 11."),
+                  SME0007: t("Chi phí vận hành chiếm 25,14% doanh thu, cao hơn mức lãi gộp 15,24%.", "Operating costs at 25.14% of revenue exceed the 15.24% gross margin."),
+                  SME1338: t("Tiền hàng phải trả ngày 05/12 nhưng khoản thu kế tiếp dự kiến ngày 28/12 vẫn chưa được xác nhận.", "The bill is due on 5 December. The expected 28 December payment is still unconfirmed."),
+                }[key]}</p>
+                {id === "SME1091" && <p className="cc-cause-source">{t(...s.source)}</p>}
               </aside>
             )}
 
@@ -348,7 +358,7 @@ export function Owner({
               </button>
               {!embedded && (
                 <a className="back cc-tour-link" href={`#/demo/${id}/step/${stepForTab}`}>
-                  {t("Mở lại hướng dẫn 6 bước", "Reopen 6-step guide")}
+                  {independentMode ? t("Mở lại hướng dẫn 6 bước", "Reopen 6-step guide") : t("Sang hướng dẫn SME độc lập", "Switch to independent SME guide")}
                 </a>
               )}
               <dl className="cc-summary">
@@ -363,7 +373,7 @@ export function Owner({
               </dl>
               <small>
                 {t(
-                  "Dự báo 26 tuần. Khoản thiếu cộng dự phòng, làm tròn đến triệu đồng. Đây chưa phải số tiền được duyệt vay.",
+                  "Dự báo 26 tuần. Khoản thiếu cộng dự phòng, làm tròn lên triệu đồng. Đây chưa phải số tiền được duyệt vay.",
                   "26-week forecast. Peak deficit plus buffer, rounded to millions of VND. This is not an approved loan.",
                 )}
               </small>
@@ -520,7 +530,7 @@ export function Owner({
           <div className="owner-grid">
             <section className="card">
               <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
-                <h2>{t("Quyền dữ liệu", "Data consent (S7)")}</h2>
+                <h2>{t("Quyền dữ liệu", "Data consent")}</h2>
                 <span className="cc-chip cc-chip-sme cc-mono">PDPL 91/2025</span>
               </div>
               <p>
@@ -531,7 +541,7 @@ export function Owner({
                     )
                   : missingConsentKeys.length === 1
                     ? t(
-                        `Còn thiếu 1 quyền bắt buộc: ${missingConsentKeys[0] === "customer_data" ? "Xử lý dữ liệu dòng tiền" : "Tra cứu CIC (C1)"}.`,
+                        `Còn thiếu 1 quyền bắt buộc: ${missingConsentKeys[0] === "customer_data" ? "Xử lý dữ liệu dòng tiền" : "Tra cứu thông tin tín dụng (CIC)"}.`,
                         `Missing 1 required permission: ${missingConsentKeys[0] === "customer_data" ? "Cashflow data" : "CIC inquiry (C1)"}.`,
                       )
                     : t(
@@ -549,21 +559,20 @@ export function Owner({
                     ],
                     [
                       "cic_app_c1",
-                      t("Tra cứu CIC (C1)", "CIC inquiry (C1)"),
+                      t("Tra cứu thông tin tín dụng (CIC)", "CIC inquiry (C1)"),
                       t("Kiểm tra điều kiện sản phẩm và nghĩa vụ nợ", "Check product eligibility"),
                     ],
                   ] as const
                 ).map(([k, label, purpose]) => (
                   <div key={k} className="owner-doc" style={{ paddingBlock: 8 }}>
                     <span>
-                      <b className="cc-mono" style={{ fontSize: 12 }}>
-                        {k}
-                      </b>
-                      <small>{label} · {purpose}</small>
+                      <b>{label}</b>
+                      <small>{purpose}</small>
                     </span>
                     <button
                       type="button"
                       aria-pressed={g[k]}
+                      aria-label={label + " · " + (g[k] ? t("Đang bật", "On") : t("Tắt", "Off"))}
                       onClick={() => toggleOneKey(k)}
                     >
                       {g[k] ? t("Đang bật", "On") : t("Tắt", "Off")}
@@ -661,6 +670,7 @@ export function Owner({
                     <dt>{t("Nhu cầu gốc", "Baseline need")}</dt>
                     <dd>{amount(verifiedAdvice.fields.needVnd)}</dd>
                   </div>
+                  {verifiedAdvice.planId && <>
                   <div>
                     <dt>{t("Khả năng đáp ứng", "Coverage")}</dt>
                     <dd>
@@ -685,13 +695,15 @@ export function Owner({
                         : naText}
                     </dd>
                   </div>
+                  </>}
                 </dl>
 
                 <details className="cc-advice-details" open={tourStep === 6}>
                   <summary>
-                    {t("Chi phí, thời gian, nguồn trả & điều kiện", "Cost, tenor, repayment & conditions")}
+                    {verifiedAdvice.planId ? t("Chi phí, thời gian, nguồn trả và điều kiện", "Cost, tenor, repayment and conditions") : t("So sánh dòng tiền và rủi ro", "Cash flow comparison and risks")}
                   </summary>
                   <dl className="cc-advice-grid cc-advice-sub">
+                    {verifiedAdvice.planId && <>
                     <div>
                       <dt>{t("Chi phí ước tính", "Estimated cost")}</dt>
                       <dd>
@@ -708,8 +720,9 @@ export function Owner({
                           : naText}
                       </dd>
                     </div>
+                    </>}
                     <div>
-                      <dt>{t("Nguồn trả dự kiến", "Repayment source")}</dt>
+                      <dt>{verifiedAdvice.planId ? t("Nguồn trả dự kiến", "Repayment source") : t("Số dư cuối kỳ", "Closing balance")}</dt>
                       <dd>{t(verifiedAdvice.fields.repaymentSourceVi, verifiedAdvice.fields.repaymentSourceEn)}</dd>
                     </div>
                     <div>
@@ -732,7 +745,7 @@ export function Owner({
                   className={"cc-next-action " + (verifiedAdvice.planId ? "cc-next-credit" : "cc-next-noncredit")}
                 >
                   <strong className="cc-mono">{t("Hành động tiếp theo", "Next action")}</strong>
-                  <p>{t(verifiedAdvice.fields.nextActionVi, verifiedAdvice.fields.nextActionEn)}</p>
+                  {!requested && <p>{t(verifiedAdvice.fields.nextActionVi, verifiedAdvice.fields.nextActionEn)}</p>}
                   {verifiedAdvice.requestLoan &&
                     (requested ? (
                       <p className="cc-req-sent" role="status">
@@ -760,8 +773,12 @@ export function Owner({
                   )}
                 </div>
 
+                <details>
+                  <summary>{t("Mã tham chiếu", "Reference")}</summary>
+                  {verifiedAdvice.traceId}
+                </details>
                 <small className="cc-mono">
-                  Trace: {verifiedAdvice.traceId} · V{verifiedAdvice.reviewVersion} ·{" "}
+                  {t("Bản tư vấn", "Advice version")} {verifiedAdvice.reviewVersion} ·{" "}
                   {t("Không phải quyết định tín dụng", "Not a credit decision")}
                 </small>
                 <div className="owner-doc">
@@ -788,7 +805,9 @@ export function Owner({
                     : t("Chưa đủ căn cứ nguồn trả", "Repayment source unverified")}
                 </h2>
                 <div className="cc-report-hold" role="status">
-                  <p>{t(verifiedAdvice.blockerReasonVi, verifiedAdvice.blockerReasonEn)}</p>
+                  <p>{verifiedAdvice.conflictDates
+                    ? t("Ngày trên dữ liệu và mốc từ quy tắc cũ chưa được đối chiếu. Chưa thể xác nhận phương án kịp hạn.", "The data and earlier rule dates differ. Timely funding cannot be confirmed.")
+                    : t(verifiedAdvice.blockerReasonVi, verifiedAdvice.blockerReasonEn)}</p>
                   {verifiedAdvice.conflictDates && (
                     <p className="cc-mono" style={{ marginTop: 8 }}>
                       {t("Dữ liệu", "Data")}: {verifiedAdvice.conflictDates.data} ·{" "}
@@ -807,7 +826,7 @@ export function Owner({
                   <p>{t(verifiedAdvice.nextStepsVi, verifiedAdvice.nextStepsEn)}</p>
                 </div>
                 <small className="cc-mono">
-                  Trace: {verifiedAdvice.traceId} ·{" "}
+                  
                   {t("Không có hành động gửi vay cho hồ sơ bị khóa", "Financing requests locked for this case")}
                 </small>
                 <div className="owner-doc">
@@ -941,8 +960,8 @@ export function Owner({
                       )
                     : missingConsentKeys.length === 1
                       ? t(
-                          `Còn thiếu 1 quyền bắt buộc (${missingConsentKeys[0]}). Hãy bật đủ hai quyền ở mục Hồ sơ.`,
-                          `Missing 1 required permission (${missingConsentKeys[0]}). Enable both permissions in Files.`,
+                          `Còn thiếu 1 quyền bắt buộc (${missingConsentKeys[0] === "customer_data" ? "dữ liệu dòng tiền" : "tra cứu CIC"}). Hãy bật đủ hai quyền ở mục Hồ sơ.`,
+                          `Missing 1 required permission (${missingConsentKeys[0] === "customer_data" ? "cash flow" : "CIC inquiry"}). Enable both permissions in Files.`,
                         )
                       : t(
                           "Cần quyền sử dụng dữ liệu (cả dòng tiền và CIC C1) và một phiên bản đã được kiểm tra.",

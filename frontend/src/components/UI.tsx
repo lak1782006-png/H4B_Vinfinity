@@ -67,7 +67,7 @@ export function Header({
         <div className="actions">
           <button
             className="icon lang"
-            aria-label={t("Switch to English", "Chuyển sang tiếng Việt")}
+            aria-label={t("EN · Switch to English", "VI · Chuyển sang tiếng Việt")}
             onClick={switchLang}
           >
             {t("EN", "VI")}

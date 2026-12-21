@@ -35,10 +35,10 @@ export function RoleGate() {
           <span className="cc-chip cc-chip-det cc-mono">
             {t("CHẾ ĐỘ DEMO · DỮ LIỆU GIẢ LẬP", "DEMO MODE · SYNTHETIC DATA")}
           </span>
-          <h1 id="rg-title">{t("Bạn là", "Who are you?")}</h1>
+          <h1 id="rg-title">{t("Bạn muốn thử vai trò nào?", "Who are you?")}</h1>
           <p>
             {t(
-              "Chọn một trải nghiệm độc lập để bắt đầu nhanh. Bạn có thể đặt lại từng phiên riêng mà không ảnh hưởng phía còn lại.",
+              "Hai vai trò có phiên riêng. Đặt lại một phiên sẽ giữ nguyên phiên còn lại.",
               "Pick an independent demo flow to start right away. Resetting one session never affects the other.",
             )}
           </p>
@@ -51,7 +51,7 @@ export function RoleGate() {
             <h2>{t("Chủ doanh nghiệp", "Business owner")}</h2>
             <p>
               {t(
-                "4 tình huống dòng tiền 26 tuần với điện thoại tương tác và hướng dẫn 6 bước. Tư vấn mẫu đã kiểm chứng hiển thị ngay sau khi bạn tự cấp quyền.",
+                "Chọn một trong bốn tình huống, xem dòng tiền 26 tuần và thử thay đổi ngày thu tiền. Bạn tự quyết định có chia sẻ dữ liệu để xem tư vấn mẫu hay không.",
                 "4 twenty-six-week cash-flow stories with an interactive phone and 6-step guide. Verified sample advice unlocks after manual consent.",
               )}
             </p>
@@ -70,8 +70,8 @@ export function RoleGate() {
             <h2>{t("RM & Kiểm soát", "RM & Reviewer")}</h2>
             <p>
               {t(
-                "Danh mục ưu tiên đã chia sẻ sẵn dữ liệu mẫu (một lần cho phiên demo RM). Đi từ dự báo → phương án → xác minh ngoại lệ → duyệt 4 mắt.",
-                "Prioritized portfolio with one-time pre-shared sample consent. Walk through forecast → options → exceptions → 4-eye review.",
+                "RM kiểm tra dự báo và chứng từ trên hồ sơ mẫu đã chia sẻ. Kiểm soát viên xem xét độc lập trước khi phát hành tư vấn.",
+                "Review forecasts and evidence on pre-shared sample cases. An independent reviewer checks the advice before release.",
               )}
             </p>
             <div className="rg-meta">
@@ -169,7 +169,7 @@ export function CaseGallery({
       icon: PackageOpen,
       title: t("Nhập hàng trước mùa bán", "Stocking up for peak season"),
       subtitle: t(
-        "Phải trả ngày 25/12 trước khi thu tiền bán hàng",
+        "Ngày 25/12 phải trả tiền hàng. Nếu chưa thu được tiền bán hàng thì thiếu bao nhiêu?",
         "Supplier payment due 25 Dec before sales arrive",
       ),
     },
@@ -187,7 +187,7 @@ export function CaseGallery({
       icon: Truck,
       title: t("Chi phí vượt lợi nhuận gộp", "Costs exceed gross margin"),
       subtitle: t(
-        "Có tài sản bảo đảm nhưng tiền giảm liên tục 26 tuần",
+        "Có tài sản bảo đảm nhưng tiền vẫn giảm. Khoản chi nào cần xem lại?",
         "Cash erodes across 26 weeks despite collateral",
       ),
     },
@@ -196,7 +196,7 @@ export function CaseGallery({
       icon: Store,
       title: t("Hóa đơn đến hạn thứ Bảy", "Bill due on Saturday"),
       subtitle: t(
-        "Chỉ còn 2 ngày để trả 383,94 triệu và nguồn thu chưa xác nhận",
+        "Còn 2 ngày để trả 383,94 triệu đồng. Cần xác nhận khoản thu nào trước?",
         "Two days left for VND 383.94m with unconfirmed receipts",
       ),
     },
@@ -239,6 +239,7 @@ export function CaseGallery({
               <span className="ct-row ct-card-bottom">
                 <span>
                   {t("Số dư thấp nhất", "Lowest balance")}
+                  <span className="ct-week"> · {t("Tuần", "Week")} {series[id].findIndex(value => value === low) + 1}</span>
                   <strong className="loss">{lowText} ₫</strong>
                 </span>
                 <CaseSparkline id={id} />

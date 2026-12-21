@@ -1,0 +1,12 @@
+import React from 'react';
+import '@fontsource-variable/plus-jakarta-sans';
+import '../src/styles/theme.css';
+import '../src/styles/workspace.css';
+import '../src/styles/demo.css';
+import '../src/features/demo/Tour.css';
+import {RoleGate,CaseGallery} from '../src/features/demo/RoleGate';
+import {Language} from '../src/lib/language';
+export default {title:'CashCompass/Entry', parameters:{layout:'fullscreen'}};
+export const Roles = {render:()=> <RoleGate/>};
+export const Cases = {render:()=> <CaseGallery/>};
+export const English = {render:()=> <Language.Provider value={true}><CaseGallery/></Language.Provider>};

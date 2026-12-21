@@ -1,0 +1,89 @@
+/* Executive banking • shared presentation for demo and live workspaces */
+:root { --gold:#815602; --paper-shadow:0 6px 20px #032d2109; }
+:is(.portfolio-row,.portfolio-summary,.wf-box,.ct-card,.cpBoard,.ct-fact) {
+  font-variant-numeric:tabular-nums;
+}
+:where(main,header) :is(a,button,input,select,textarea):focus-visible {
+  outline:3px solid var(--accent);
+  outline-offset:4px;
+}
+.cpIntro {
+  background:#063729;
+  position:relative;
+  isolation:isolate;
+  padding-block:clamp(30px,4vw,60px) 28px;
+}
+.cpIntro::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  background:repeating-radial-gradient(ellipse 50% 90% at 91% 108%,transparent 0 22px,#98f3bd20 23px,transparent 24px);
+  mask-image:linear-gradient(110deg,transparent 28%,black);
+}
+.cpIntro .cpCopy h1 {color:#fff;letter-spacing:-.045em;line-height:1.16}
+.cpCopy h1 span {color:#82efb2}
+.cpIntro .cpCopy p {color:#dfefe7;line-height:1.7;max-width:44ch}
+.cpCopy small {color:#bdd9cd;display:block;max-width:50ch;line-height:1.65}
+.cpCopy .cc-chip {color:#c2f5d5;border-color:#47826e;background:transparent}
+.cpCopy .cc-chip-ai {color:#deeee7;border-color:transparent}
+.cpCopy .cpLinks .cpPrimary {color:#042f22;background:#87f2b7;border-color:transparent}
+.cpCopy .cpLinks .cpPrimary:hover {background:white}
+.cpCopy .cpLinks a:not(.cpPrimary) {color:white;text-decoration-color:#79dca6}
+.cpCopy a:focus-visible,.cpHeroSwitch button:focus-visible {outline:3px solid white;outline-offset:3px}
+.cpIntro .cpBoard {box-shadow:none;border-radius:18px}
+.cpBoardWrap .cpTelemetry {order:1;border-radius:8px;background:#03291f;box-shadow:none;padding:10px 14px}
+.cpIntro .cpHeroSwitch button {color:#fff;background:#104938;border-color:#477c69;border-radius:10px}
+.cpIntro .cpHeroSwitch button small {color:#cde3da}
+.cpIntro .cpHeroSwitch button:hover {border-color:#98f3bd}
+.cpIntro .cpHeroSwitch button[aria-pressed=true] {background:#dbf9e8;color:#063729;border-color:#dbf9e8}
+.cpIntro .cpHeroSwitch button[aria-pressed=true] small {color:#265843}
+.cpHeroSwitch button svg {color:currentColor}
+/* Role and case selection */
+.rg-page .rg-card,.ct-page .ct-panel,.ct-choices .ct-card,.wf-box,.portfolio-rows {
+  border-radius:16px;box-shadow:var(--paper-shadow);
+}
+.rg-choices .rg-option {border:1px solid var(--border);border-radius:14px;background:var(--surface)}
+.rg-choices .rg-option-sme {border-top:4px solid var(--accent)}
+.rg-choices .rg-option-rm {border-top:4px solid var(--sme)}
+.rg-choices .rg-option:hover,.ct-choices .ct-card:hover {border-color:var(--accent);background:var(--soft)}
+.ct-page .ct-choices {gap:20px}
+.ct-card .ct-card-icon {width:46px;height:46px;padding:10px;background:var(--soft);border-radius:12px}
+.ct-card .ct-card-arrow {background:var(--soft);color:var(--ink);border:none}
+.ct-card:hover .ct-card-arrow {background:var(--action);color:var(--on)}
+.ct-card .ct-card-bottom {margin-top:auto;padding-top:16px}
+.ct-card .ct-week {color:var(--accent);font-weight:700;white-space:nowrap}
+.ct-card .ct-card-bottom strong {font-size:clamp(18px,1.6vw,24px);letter-spacing:-.025em}
+.ct-panel .ct-fact {border-inline-start:3px solid var(--accent);border-radius:6px}
+.ct-panel .ct-controls {border-top:1px solid var(--border);padding-top:16px}
+/* Keep financial columns aligned and the review selection visible without color. */
+.portfolio-summary {background:#063729;border-radius:16px}
+.portfolio-row.headings {background:var(--soft);color:var(--ink)}
+.portfolio-row:not(.headings):is(:hover,:focus-within) {background:var(--soft);box-shadow:inset 4px 0 var(--accent)}
+.portfolio-row .to-file {font-weight:750;text-decoration:underline;text-underline-offset:4px}
+.wf-box .wf-product[data-active=true] {box-shadow:inset 4px 0 var(--accent);background:var(--soft)}
+.wf-box .wf-product:focus-within {outline:2px solid var(--accent);outline-offset:2px}
+.wf-guide-box,.wf-verify {border-radius:10px}
+.wf-box.wf-review {border-block-start:3px solid var(--accent)}
+@media(min-width:1000px){
+  .portfolio-row:not(.headings) {padding-block:18px}
+  .portfolio-summary {padding-block:26px}
+  .ct-choices .ct-card {padding:26px 30px}
+}
+@media(max-width:600px){
+  .cpIntro .cpCopy h1 {font-size:clamp(30px,8.7vw,42px)}
+  .cpIntro .cpHeroSwitch {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:16px}
+  .cpIntro .cpHeroSwitch button {padding:12px 8px;overflow-wrap:anywhere}
+  .ct-page .ct-choices {gap:14px}
+  .ct-card .ct-card-bottom {flex-wrap:wrap;gap:10px}
+}
+.wf .wf-inline[role=status] {background:var(--surface);border:1px solid var(--border);border-inline-start:4px solid var(--gold);padding:24px}
+.wf .wf-inline[role=status] span {flex:1 1 250px;line-height:1.6}
+.wf .wf-inline[role=status] button {background:var(--action);color:var(--on)}
+.wf .wf-verify {padding:14px;background:var(--gold-soft);border:1px solid var(--border)}
+.wf .wf-verify:has(input:checked) {background:var(--soft);border-color:var(--accent)}
+.owner-doc button[aria-pressed] {min-height:44px;min-width:60px}
+.owner-doc button[aria-pressed=true] {color:var(--on);background:var(--action)}
+main:has(.portfolio-summary) {animation:none}
+.portfolio-title .cc-chip-det {color:var(--ink)}

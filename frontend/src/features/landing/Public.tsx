@@ -57,7 +57,7 @@ export function PublicHeader({
         <div className="cpTools">
           <button
             onClick={switchLang}
-            aria-label={t("Switch to English", "Chuyển sang tiếng Việt")}
+            aria-label={t("EN · Switch to English", "VI · Chuyển sang tiếng Việt")}
           >
             {t("EN", "VI")}
           </button>
@@ -104,10 +104,10 @@ export function Overview() {
         "The supplier is due before sales arrive. Which funding options fit?",
       ),
       desc: t(
-        "So sánh nhiều phương án thị trường kèm đối chứng VPBank Alternative (P-VPB-REV) và hành động không vay.",
-        "Compare market alternatives alongside a VPBank benchmark (P-VPB-REV) and non-credit levers.",
+        "Ngày 25/12 phải thanh toán tiền hàng. Hãy xem số dư trong tuần đến hạn và thời điểm thu tiền.",
+        "Payment is due on 25 December. Check that week’s balance against incoming receipts.",
       ),
-      outcomeLabel: t("FINANCE · Có đối chứng", "FINANCE · Benchmarked"),
+      outcomeLabel: t("Lịch trả tiền", "Payment dates"),
       outcomeTone: "det",
     },
     {
@@ -119,10 +119,10 @@ export function Overview() {
         "How does one late invoice compare with every receipt arriving two weeks late?",
       ),
       desc: t(
-        "Hóa đơn lớn AR-SME1091-0061 trị giá 5,519 tỷ đồng. Mô phỏng What-If tách rõ 1 hóa đơn (4,035 tỷ) với toàn bộ khoản thu (8,001 tỷ).",
-        "Major invoice AR-SME1091-0061 (VND 5.519bn). What-If contrasts one invoice (4.035bn) versus all receipts (8.001bn).",
+        "Thử lùi ngày thu một hóa đơn 14 ngày rồi so với khi tất cả khách hàng cùng trả chậm.",
+        "Delay one invoice by 14 days, then compare it with a delay across all receipts.",
       ),
-      outcomeLabel: t("FINANCE · Bao thanh toán", "FINANCE · Factoring"),
+      outcomeLabel: t("Thu chậm", "Delayed receipts"),
       outcomeTone: "det",
     },
     {
@@ -134,10 +134,10 @@ export function Overview() {
         "Cash keeps falling despite available collateral. Would more debt help?",
       ),
       desc: t(
-        "Biên gộp 15,24% thấp hơn OpEx 25,14%. Quy tắc R-19 chặn đề xuất vay vì vay thêm làm số dư cuối tuần 26 tệ hơn (−3,077 → −3,250 tỷ).",
-        "Gross margin 15.24% trails OpEx 25.14%. Rule R-19 blocks borrowing because debt deepens Week 26 loss (−3.077 → −3.250bn).",
+        "Theo dõi số dư trong 26 tuần và so sánh lợi nhuận gộp với chi phí hoạt động.",
+        "Track the balance over 26 weeks and compare gross profit with operating costs.",
       ),
-      outcomeLabel: t("R-19 · Không nên vay", "R-19 · Do not borrow"),
+      outcomeLabel: t("Chi phí", "Costs"),
       outcomeTone: "red",
     },
     {
@@ -149,10 +149,10 @@ export function Overview() {
         "With two days to pay and paperwork missing, what comes first?",
       ),
       desc: t(
-        "Hộ kinh doanh cần 368 triệu trong 2 ngày. Gia hạn NCC 15 ngày giảm nhu cầu còn 352 triệu; cổng R-19b & khóa SLA AC-08-03 kiểm soát chặt trước phát hành.",
-        "Household business needs VND 368m in 2 days. A 15-day extension drops need to 352m; R-19b & AC-08-03 SLA lock enforce safe release.",
+        "Khoản thanh toán đến hạn sau hai ngày. Kiểm tra khoản thu nào đã được xác nhận.",
+        "Payment is due in two days. Check which receipts have been confirmed.",
       ),
-      outcomeLabel: t("R-19b · Chờ xác minh", "R-19b · Verify source"),
+      outcomeLabel: t("Sắp đến hạn", "Due soon"),
       outcomeTone: "gold",
     },
   ];
@@ -195,8 +195,8 @@ export function Overview() {
       icon: Scale,
       title: t("Mô phỏng What-If & so sánh phương án", "What-If & policy evaluation"),
       body: t(
-        "Dán ghi chú cuộc gọi RM để AI bóc tách kịch bản What-If (cách ly dữ liệu nhập). Lọc 10 luật Phụ lục A, chọn đúng 1 trong 7 outcomes, chặn lỗ cấu trúc R-19 và so sánh hành động không vay.",
-        "Paste RM call notes to extract isolated What-If scenarios. Apply 10 Appendix A rules, 7 outcomes, R-19 structural-loss block, and non-credit levers.",
+        "RM thử thay đổi thời điểm thu tiền và so sánh nhu cầu vốn giữa các kịch bản mẫu.",
+        "The RM changes receipt dates and compares funding needs across sample scenarios.",
       ),
       meta: [
         t("Call-Note Parser (cách ly số liệu nhập)", "Call-Note Parser (isolated inputs)"),
@@ -211,8 +211,8 @@ export function Overview() {
       icon: Sparkles,
       title: t("Giải thích Dual-Persona & kiểm chứng số", "Dual-Persona drafting & check"),
       body: t(
-        "Mọi câu trả lời AI đều đi qua 3 chốt: BF-08a (che PII + chặn prompt injection), AI Draft (giọng Chủ DN dễ hiểu hoặc Credit Reviewer kỹ thuật), và BF-08b (verify_numbers() khớp 100% engine + Legal RAG).",
-        "Every AI reply passes 3 gates: BF-08a (PII mask + injection guard), Dual-Persona Draft, and BF-08b (verify_numbers() + Legal RAG citations).",
+        "Bản demo dùng lời giải thích soạn sẵn. Thiết kế dự kiến kiểm tra dữ liệu đầu vào, tạo bản nháp và đối chiếu số liệu trước khi chuyển cho người duyệt.",
+        "The demo uses prepared explanations. The proposed AI workflow checks inputs, drafts text and verifies figures before review.",
       ),
       meta: [
         t("Luật 32/2024 · TT 39/29 · PDPL 91/2025", "Law 32/2024 · Circ. 39/29 · PDPL 91/2025"),
@@ -249,11 +249,11 @@ export function Overview() {
             <div className="cc-kicker-row">
               <span className="cc-chip cc-chip-det">
                 <i className="cc-dot" />
-                {t("Dự báo vốn lưu động · TO-BE v3.2", "Working capital · TO-BE v3.2")}
+                {t("Dự báo vốn lưu động", "Working capital forecast")}
               </span>
               <span className="cc-chip cc-chip-ai">
                 <Sparkles aria-hidden="true" />
-                {t("AI có kiểm soát", "AI with verification gates")}
+                {t("Mô phỏng ngoại tuyến", "Offline simulation")}
               </span>
             </div>
             <h1>
@@ -262,8 +262,8 @@ export function Overview() {
             </h1>
             <p>
               {t(
-                "CashCompass giúp doanh nghiệp nhỏ, hộ kinh doanh và chuyên viên ngân hàng cùng nhìn rõ dòng tiền 26 tuần, mô phỏng rủi ro, đối chiếu phương án không vay và kiểm soát tư vấn trước khi hành động.",
-                "CashCompass helps small businesses and banking teams share a clear 26-week forecast, test scenarios, weigh non-credit actions and govern advice before acting.",
+                "Xem dòng tiền 26 tuần để biết lúc nào có thể thiếu hụt. Thử thay đổi kỳ thu, chi và so sánh với phương án vay trước khi quyết định.",
+                "Spot shortfalls in your 26-week cash forecast. Compare changes to payment timing with borrowing before you decide.",
               )}
             </p>
             <div className="cpLinks">
@@ -317,7 +317,7 @@ export function Overview() {
             {/* Innate-inspired floating telemetry pill */}
             <aside className="cpTelemetry" aria-live="polite">
               <small className="cc-mono">
-                {activeCase.id} · {t("TÍN HIỆU AI (COLD-START)", "AI SIGNAL (COLD-START)")}
+                {activeCase.id} · {t("CHỈ SỐ MẪU", "SAMPLE INDICATORS")}
               </small>
               <div className="cpTelemetryRow">
                 <span>{t("Health Score", "Health Score")}</span>
@@ -365,8 +365,8 @@ export function Overview() {
           <h2>{t("Có lãi, vì sao vẫn thiếu tiền?", "Profitable, yet short on cash?")}</h2>
           <p>
             {t(
-              "Ngày thu tiền bán hàng và ngày phải trả nhà cung cấp hiếm khi trùng nhau. Khi biên lợi nhuận không bù nổi chi phí (như SME0007), vay thêm thậm chí còn làm doanh nghiệp lỗ sâu hơn.",
-              "Sales receipts and supplier payments rarely line up. And when gross margin trails operating costs (like SME0007), borrowing only deepens the shortfall.",
+              "Khi ngày thu tiền và ngày trả nhà cung cấp lệch nhau, doanh nghiệp cần biết số dư thấp nhất và thời điểm thiếu tiền.",
+              "When receipts and payments fall on different dates, owners need to know when cash runs low and by how much.",
             )}
           </p>
         </div>
@@ -390,8 +390,8 @@ export function Overview() {
             </span>
             <p>
               {t(
-                "Sàng lọc danh mục theo độ khẩn cấp, đối chiếu 10 luật Phụ lục A, dùng AI bóc tách Call-Note và trình duyệt 4 mắt chặt chẽ.",
-                "Triage portfolio urgency, check 10 Appendix A rules, parse call notes with AI and complete 4-eye review.",
+                "Xem hồ sơ theo mức độ khẩn cấp, xác minh chứng từ và chuyển bản tư vấn cho kiểm soát viên.",
+                "Prioritize urgent cases, verify documents and submit advice for independent review.",
               )}
             </p>
           </article>
@@ -402,12 +402,12 @@ export function Overview() {
       <section id="process" className="cpSectionTint">
         <div className="cpWidth">
           <div className="cpSectionHead">
-            <span className="cc-chip cc-chip-ai cc-mono">02 · {t("KIẾN TRÚC TO-BE v3.2", "TO-BE ARCHITECTURE v3.2")}</span>
+            <span className="cc-chip cc-chip-ai cc-mono">02 · {t("THIẾT KẾ DỰ KIẾN", "PROPOSED DESIGN")}</span>
             <h2>{t("Cách CashCompass vận hành qua 4 chặng", "How CashCompass works across 4 stages")}</h2>
             <p>
               {t(
-                "Lõi tính toán tất định có thể đối chiếu, lớp ML Cold-Start bổ sung tín hiệu cảnh báo, và AI Agent chỉ diễn giải trong 3 chốt kiểm soát.",
-                "A deterministic engine enables reproducible calculations, Cold-Start ML adds exploratory context, and the AI Agent explains strictly inside 3 safety gates.",
+                "Bản demo chạy ngoại tuyến với dữ liệu giả lập. Phần dưới mô tả thiết kế dự kiến cho hệ thống khi kết nối dịch vụ AI.",
+                "This offline demo uses synthetic data. The following describes the proposed design for connected AI services.",
               )}
             </p>
           </div>
@@ -417,7 +417,6 @@ export function Overview() {
                 key={st.code}
                 role="tab"
                 aria-selected={idx === stepIdx}
-                aria-pressed={idx === stepIdx}
                 onClick={() => setStepIdx(idx)}
               >
                 <span className="cc-mono">0{idx + 1} · {st.code}</span>
@@ -511,7 +510,7 @@ export function Overview() {
               <span>{t("Tuần 26", "Week 26")}</span>
             </div>
             <div className="cpStoryActions">
-              <a className="cpPrimary" href={`#/demo/${activeCase.id}/intro`}>
+              <a className="cpPrimary" href={`#/demo/${activeCase.id}/step/1`}>
                 {t("Xem tour tình huống", "Start guided tour")}
                 <ArrowRight aria-hidden="true" />
               </a>

@@ -37,7 +37,8 @@ export default function App() {
   const [en, setEn] = useState(() => localStorage.getItem("cc.lang") === "en");
   const [hash, setHash] = useState(location.hash);
   const [notice, setNotice] = useState<string | undefined>(undefined);
-  const path = hash.split("?")[0];
+  const routePath = hash.split("?")[0];
+  const path = routePath === "#/" ? "#overview" : routePath;
   const sessions = useDemoSessions();
 
   const isRoleGate = path === "#/demo" || path === "#/demo/";
@@ -247,6 +248,7 @@ export default function App() {
           key={activeDemoId}
           id={activeDemoId}
           step={activeStep}
+          requested={sessions.sme.states[activeDemoId].requested}
           hasBothConsents={
             sessions.sme.states[activeDemoId].consent.customer_data &&
             sessions.sme.states[activeDemoId].consent.cic_app_c1
