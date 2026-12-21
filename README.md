@@ -4,6 +4,9 @@
 
 CashCompass is an explainable, governance-first Working Capital Financing Agent for Vietnamese SMEs and Household Businesses (HKD), built for **VPBank Hack4Biz 2026 Round 2 (Topic 1)**.
 
+> **Live Web Preview (V3.1):** https://cashcompass-v3-1.vercel.app/  
+> *Note: Online interactive preview running the V3.1 offline-mock frontend bundle. The latest V3.2 UI synced with live FastAPI `0.3.0-agent-ml-live` runs from `main` via Section 2 (`uvicorn` + `npm run dev`).*
+
 ---
 
 ## 1. Architecture Overview (3 Layers: A + B + C · `D-13`)
