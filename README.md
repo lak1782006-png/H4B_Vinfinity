@@ -54,6 +54,19 @@ Environment variables (see [.env.example](.env.example)):
 - Swagger UI: `http://127.0.0.1:8000/docs`
 - Health check: `http://127.0.0.1:8000/api/v1/health` (`version: 0.3.0-agent-ml-live`, `contract_mode: hybrid_live`, **11** `/api/v1/*` routes)
 
+### Run & Build the Frontend (React/Vite V3.2)
+```powershell
+cd frontend
+npm ci
+npm run dev          # http://127.0.0.1:5173 (offline interactive demo + tour)
+npm run typecheck    # tsc --noEmit
+npm run test:data    # 104 audit rows + SHA-256 fixture hash
+npm run test:workflow
+npm run build        # production demo bundle -> frontend/dist/
+npm run build:live   # API-only bundle (no mocks) -> frontend/dist-live/
+```
+*(Note: `frontend/src/api/cashcompassApi.ts` targets this FastAPI `/api/v1/*` contract; `frontend/src/LiveApp.tsx` + `openapi.ts` currently target the legacy Flask sandbox endpoints and should be bridged or kept clearly scoped for demo.)*
+
 ---
 
 ## 3. Verification Commands
@@ -119,6 +132,7 @@ Numbers below are printed directly from `GET /api/v1/cases/{sme_id}/analyze?role
 
 | # | Deliverable | Location |
 | :---: | :--- | :--- |
+| **#3** | Business Flow (As-Is & To-Be, Engine-Led v3.2) | [VINfinity_Business Flow.pdf](deliverables/03_Business_Flow/VINfinity_Business%20Flow.pdf) · [.docx](deliverables/03_Business_Flow/VINfinity_Business%20Flow.docx) · [As-Is.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_As-Is.png) · [To-Be.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_To-Be.png) |
 | **#6** | Sequence Diagram (4 core flows) | [VINfinity_Sequence Diagram.png](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.png) · [.svg](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.svg) · [.mmd](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.mmd) |
 | **#7** | API Specification (OpenAPI, 11 endpoints / 40 schemas) | [VINfinity_API Specification.pdf](deliverables/07_API_Specification/VINfinity_API%20Specification.pdf) · [.openapi.json](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.json) · [.openapi.yaml](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.yaml) |
 | **#8** | Prompt Engineering & Guardrails (`cashcompass-prompt-v1.0`) | [VINfinity_Prompt Engineering.pdf](deliverables/08_Prompt_Engineering/VINfinity_Prompt%20Engineering.pdf) |

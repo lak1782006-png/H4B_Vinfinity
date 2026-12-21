@@ -1,0 +1,2 @@
+# Preserve exact LF hash required by frontend/scripts/data.test.mjs
+frontend/scripts/cases.json text eol=lf

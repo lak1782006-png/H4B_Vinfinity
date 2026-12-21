@@ -81,7 +81,7 @@ export const TASK_GUIDANCE: Record<string, TaskGuidance> = {
     validChoicesEn: "Candidate OD (VND 368m, 20.4%) read-only while awaiting evidence. Self-certification disabled.",
     outcomeVi: "Tiếp tục khóa gửi Checker và phát hành tư vấn vay kể cả khi RM có ghi chú.",
     outcomeEn: "Remains locked from Checker submission and release even with RM notes.",
-    missingHintVi: "Chưa đủ căn cứ về nguồn trả và chứng từ bắt buộc (R-19b).",
-    missingHintEn: "Hard-locked by R-19b due to VND 320,744,564 repayment gap and missing paperwork.",
+    missingHintVi: "Chưa đủ căn cứ về nguồn trả (chênh 320,745 triệu) và chứng từ HKD/CIC bắt buộc (lưu ý: hồi phục tuần 4, r19b_flag=False).",
+    missingHintEn: "Blocked by VND 320,744,564 unverified repayment gap and missing HKD/CIC paperwork (note: recovers W4, r19b_flag=False).",
   },
 };
