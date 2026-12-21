@@ -50,6 +50,7 @@ export function Header({
           aria-label={t("Điều hướng chính", "Main navigation")}
         >
           <a href="#/rm">{t("Danh mục RM", "RM portfolio")}</a>
+          <a href="#/live">Live API</a>
           {workspace ? (
             <>
               <a href="#/demo">{t("Bốn tình huống", "Case tour")}</a>

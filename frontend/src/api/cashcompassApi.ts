@@ -199,6 +199,18 @@ export interface GovernanceState {
   consent: ConsentState;
 }
 
+export interface NextStepPlaybook {
+  capability: string;
+  review_status: ReviewStatus;
+  outcome: RecommendationType | null;
+  status_summary_vi: string;
+  option_labels_vi: Array<{ role: string; product_id: string; label_vi: string }>;
+  priority_actions_vi: string[];
+  fallback_options_vi: string[];
+  recheck_triggers_vi: string[];
+  guardrail_note_vi: string;
+}
+
 export interface AnalyzeResponse {
   sme_id: string;
   role: Role;
@@ -319,9 +331,47 @@ export interface ReportResponse {
   citations: LegalCitation[];
 }
 
-const API_BASE =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, "") ||
-  "http://localhost:8000";
+const API_BASE_STORAGE_KEY = "cc.api_base_url";
+
+function normalizeApiBaseUrl(raw: string): string {
+  return raw
+    .trim()
+    .replace(/\/+$/, "")
+    .replace(/\/api(?:\/v1)?$/i, "");
+}
+
+export function getApiBaseUrl(): string {
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      const saved = window.localStorage.getItem(API_BASE_STORAGE_KEY);
+      if (saved && saved.trim()) {
+        const norm = normalizeApiBaseUrl(saved);
+        if (norm) return norm;
+      }
+    }
+  } catch {
+    // Ignore storage access errors in restricted browsing contexts
+  }
+  const envUrl = import.meta.env.VITE_API_BASE_URL as string | undefined;
+  if (envUrl && envUrl.trim()) {
+    const norm = normalizeApiBaseUrl(envUrl);
+    if (norm) return norm;
+  }
+  return "http://localhost:8000";
+}
+
+export function setApiBaseUrl(url: string): string {
+  const norm = normalizeApiBaseUrl(url);
+  try {
+    if (typeof window !== "undefined" && window.localStorage) {
+      if (norm) window.localStorage.setItem(API_BASE_STORAGE_KEY, norm);
+      else window.localStorage.removeItem(API_BASE_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return getApiBaseUrl();
+}
 
 export interface ApiRequestOptions {
   actorSmeId?: string;
@@ -355,19 +405,36 @@ async function requestJson<T>(path: string, init?: RequestInit): Promise<T> {
     ...(init?.body != null ? { "Content-Type": "application/json" } : {}),
     ...(init?.headers ?? {}),
   };
-  const res = await fetch(`${API_BASE}${path}`, {
+  const res = await fetch(`${getApiBaseUrl()}${path}`, {
     ...init,
     headers: mergedHeaders,
   });
+  const contentType = res.headers.get("content-type") || "";
   if (!res.ok) {
-    const body = await res.json().catch(() => ({ detail: res.statusText }));
-    throw new Error(formatErrorDetail(body?.detail, res.status));
+    if (contentType.includes("application/json")) {
+      const body = await res.json().catch(() => null);
+      const detail =
+        body && typeof body === "object" && "detail" in body
+          ? (body as { detail: unknown }).detail
+          : res.statusText;
+      throw new Error(formatErrorDetail(detail, res.status));
+    }
+    throw new Error(`HTTP ${res.status}: ${res.statusText || "Request failed"}`);
   }
-  return (await res.json()) as T;
+  if (!contentType.includes("application/json")) {
+    throw new Error("Máy chủ không trả về JSON hợp lệ (content-type không đúng).");
+  }
+  const parsed: unknown = await res.json().catch(() => null);
+  if (parsed === null || typeof parsed !== "object") {
+    throw new Error("Phản hồi JSON từ máy chủ không hợp lệ.");
+  }
+  return parsed as T;
 }
 
 export const cashcompassApi = {
-  baseUrl: API_BASE,
+  get baseUrl() {
+    return getApiBaseUrl();
+  },
   getHealth: () => requestJson<HealthResponse>("/api/v1/health"),
   listCases: (onlyDemo = true, role: Role = "rm", opts?: ApiRequestOptions) =>
     requestJson<CaseListResponse>(

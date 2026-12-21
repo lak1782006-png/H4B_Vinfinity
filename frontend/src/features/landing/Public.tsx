@@ -38,6 +38,7 @@ export function PublicHeader({
   const route = location.hash;
   const demo = route.startsWith("#/demo");
   const trying = route.startsWith("#/try") || route === "#try";
+  const live = route.startsWith("#/live");
   const overview = ["", "#/", "#overview", "#stories", "#trust", "#process"].includes(route);
   return (
     <header className="cpTop">
@@ -52,6 +53,9 @@ export function PublicHeader({
           </a>
           <a href="#/try" aria-current={trying ? "page" : undefined}>
             {t("Tự trải nghiệm", "Try it")}
+          </a>
+          <a href="#/live" aria-current={live ? "page" : undefined}>
+            Live API
           </a>
         </nav>
         <div className="cpTools">
