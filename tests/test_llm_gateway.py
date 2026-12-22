@@ -196,3 +196,30 @@ def test_structured_json_parsing_gemini_and_openai() -> None:
     assert resp_ok.provider_used == "gemini"
     assert resp_ok.fallback_triggered is False
     assert resp_ok.parsed_json == {"decision": "bao_thanh_toan"}
+
+
+def test_non_retryable_rate_limit_fails_fast() -> None:
+    class RateLimitError(Exception):
+        status_code = 429
+
+    calls = 0
+
+    def rate_limited_gemini(req: LLMRequest, prompt: str, system_inst: str) -> str:
+        nonlocal calls
+        calls += 1
+        raise RateLimitError("429")
+
+    def working_openai(req: LLMRequest, prompt: str, system_inst: str) -> str:
+        return "openai ok"
+
+    cfg = LLMGatewayConfig(
+        gemini_api_key="g",
+        openai_api_key="o",
+        max_retries=2,
+    )
+    gw = LLMGateway(config=cfg, gemini_caller=rate_limited_gemini, openai_caller=working_openai)
+    resp = gw.generate(LLMRequest(prompt="Test rate limit fast-fail"))
+
+    assert calls == 1
+    assert resp.provider_used == "openai"
+    assert resp.fallback_triggered is True

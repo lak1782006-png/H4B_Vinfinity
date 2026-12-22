@@ -12,9 +12,13 @@ services:
       - key: CASHCOMPASS_LLM_MODE
         value: auto
       - key: GEMINI_MODEL
-        value: gemini-4-hydrogen
+        value: gemini-4-helium
       - key: OPENAI_MODEL
         value: gpt-4o-mini
+      - key: LLM_TIMEOUT_SECONDS
+        value: "15"
+      - key: LLM_MAX_RETRIES
+        value: "0"
       - key: GEMINI_API_KEY
         sync: false
       - key: OPENAI_API_KEY

@@ -96,6 +96,19 @@ class LLMResponse(BaseModel):
 ProviderCaller = Callable[[LLMRequest, str, str], str]
 
 
+def _is_non_retryable_error(exc: Exception) -> bool:
+    """Return True for HTTP/provider errors where immediate fallback is better than retrying."""
+    if getattr(exc, "status_code", None) in (400, 401, 403, 404, 429):
+        return True
+    return type(exc).__name__ in (
+        "RateLimitError",
+        "AuthenticationError",
+        "PermissionDeniedError",
+        "NotFoundError",
+        "BadRequestError",
+    )
+
+
 def _parse_json_object(raw_text: str) -> dict[str, Any]:
     """Parse and validate that the model returned a JSON object."""
     cleaned = raw_text.strip()
@@ -129,7 +142,16 @@ class LLMGateway:
 
         from google import genai
 
-        client = genai.Client(api_key=self.config.gemini_api_key)
+        try:
+            from google.genai import types
+
+            http_opts = types.HttpOptions(
+                timeout=int(self.config.timeout_seconds * 1000),
+                retry_options=types.HttpRetryOptions(attempts=1),
+            )
+            client = genai.Client(api_key=self.config.gemini_api_key, http_options=http_opts)
+        except (ImportError, AttributeError, TypeError):
+            client = genai.Client(api_key=self.config.gemini_api_key)
         kwargs: dict[str, Any] = {
             "model": self.config.gemini_model,
             "input": masked_prompt,
@@ -159,10 +181,17 @@ class LLMGateway:
 
         from openai import OpenAI
 
-        client = OpenAI(
-            api_key=self.config.openai_api_key,
-            timeout=self.config.timeout_seconds,
-        )
+        try:
+            client = OpenAI(
+                api_key=self.config.openai_api_key,
+                timeout=self.config.timeout_seconds,
+                max_retries=0,
+            )
+        except TypeError:
+            client = OpenAI(
+                api_key=self.config.openai_api_key,
+                timeout=self.config.timeout_seconds,
+            )
         system_msg = masked_system
         kwargs: dict[str, Any] = {
             "model": self.config.openai_model,
@@ -204,6 +233,8 @@ class LLMGateway:
                 return raw_text, parsed
             except Exception as exc:  # noqa: BLE001
                 last_exc = exc
+                if _is_non_retryable_error(exc):
+                    break
                 if attempt + 1 < attempts:
                     time.sleep(0.25 * (attempt + 1))
         assert last_exc is not None
