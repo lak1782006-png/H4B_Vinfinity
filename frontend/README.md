@@ -1,4 +1,20 @@
-# CashCompass · ứng viên hậu audit 547beabe
+# CashCompass V3.1 · Green Motion R57
+
+## Demo R57 (22/12/2026)
+
+Bản HTML độc lập đã được kiểm tra: [CashCompass_V3.1_Green_Motion_R57_Demo.html](public/CashCompass_V3.1_Green_Motion_R57_Demo.html).
+
+- Mở file này trực tiếp trong Chrome/Edge để chạy demo offline với dữ liệu giả định.
+- Hoặc từ `frontend/`, chạy `npm ci` và `npm run dev`, sau đó mở `http://localhost:5173/CashCompass_V3.1_Green_Motion_R57_Demo.html`.
+- SHA-256: `ef5818e96c159d71d570b85dea601bfa64127106f80a2649bb4641dfb63cd016`.
+- R57 cập nhật white liquid glass, màu xanh thương hiệu, giao diện sáng/tối và chuyển động UI.
+- Đây là bản demo HTML hoàn chỉnh, không phải bản chuyển ngược các thay đổi vào mã React/TypeScript. Các lệnh build và mã nguồn live hiện có vẫn giữ nguyên; `npm run demo` vẫn xuất bản demo từ mã nguồn hiện tại, không tái tạo R57.
+
+---
+
+## Tài liệu mã nguồn trước R57 (lịch sử)
+
+### CashCompass · ứng viên hậu audit 547beabe
 
 Bản làm việc **next-547beabe**, ngày 20/12/2026. Nguồn: `../compare-547beabe/integrated/`; không phải branch GitHub mới. Không push, không deploy. Mốc HTML không đổi: D183DC08F55F00491E723B0CC0828112494E96C6D3E6ECF7CBDAD61C7E9DB490.
 
