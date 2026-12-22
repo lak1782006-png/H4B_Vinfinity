@@ -1,7 +1,7 @@
 ﻿param(
     [Parameter(Mandatory = $true)]
     [string]$BaseUrl,
-    [string]$VercelOrigin = "https://cashcompass-v3-1.vercel.app"
+    [string]$VercelOrigin = "https://h4-b-vinfinity.vercel.app"
 )
 
 $ErrorActionPreference = "Stop"
