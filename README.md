@@ -68,7 +68,7 @@ npm run test:workflow
 npm run build        # production demo bundle -> frontend/dist/
 npm run build:live   # API-only bundle (no mocks) -> frontend/dist-live/
 ```
-*(Note: `frontend/src/api/cashcompassApi.ts` targets this FastAPI `/api/v1/*` contract; `frontend/src/LiveApp.tsx` + `openapi.ts` currently target the legacy Flask sandbox endpoints and should be bridged or kept clearly scoped for demo.)*
+*(Note: `frontend/src/LiveApp.tsx` — accessible via `#/live` in dev/demo or standalone via `npm run build:live` — connects directly to FastAPI `/api/v1/*` through `frontend/src/api/cashcompassApi.ts`, while `#overview`/`#/demo`/`#/try`/`#/rm` serve the offline interactive showcase.)*
 
 ---
 

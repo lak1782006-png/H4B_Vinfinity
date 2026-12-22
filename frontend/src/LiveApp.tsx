@@ -237,7 +237,8 @@ export default function LiveApp({ embedded = false }: { embedded?: boolean }) {
       const parsed = await cashcompassApi.parseCallNote(
         selectedId,
         callNote.trim(),
-        makerId.trim() || "rm_01",
+        role === "sme" ? actorSmeId.trim() || "sme_owner_01" : makerId.trim() || "rm_01",
+        role,
         requestOpts(),
       );
       const adj = parsed.extracted_adjustments;

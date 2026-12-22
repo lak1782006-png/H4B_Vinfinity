@@ -637,12 +637,20 @@ class AgentOrchestrator:
         ar_delay = 0
         warnings: list[str] = []
 
-        m_delay = re.search(r"(?:trễ|chậm|lùi|\+)\s*(\d+)\s*tuần", masked_note, re.IGNORECASE)
+        m_delay = re.search(
+            r"(?:tr[ễe]|ch[ậa]m|l[ùu]i|\+)\s*(\d+)\s*tu[ầa]n\b",
+            masked_note,
+            re.IGNORECASE,
+        )
         if m_delay:
             ar_delay = max(0, min(12, int(m_delay.group(1))))
 
         sup_days = 0
-        m_sup = re.search(r"gia\s*hạn\s*(\d+)\s*ngày", masked_note, re.IGNORECASE)
+        m_sup = re.search(
+            r"(?:gia\s*h[ạa]n|gi[ãa]n(?:\s*(?:h[ạa]n|thanh\s*to[áa]n|ncc))?)[^,.;\n]{0,60}?\b(\d+)\s*ng[àa]y\b",
+            masked_note,
+            re.IGNORECASE,
+        )
         if m_sup:
             sup_days = max(0, min(90, int(m_sup.group(1))))
 

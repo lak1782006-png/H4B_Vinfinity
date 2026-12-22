@@ -467,9 +467,15 @@ export const cashcompassApi = {
         body: JSON.stringify(payload),
       }
     ),
-  parseCallNote: (smeId: string, rawNote: string, actorId = "rm_01", opts?: ApiRequestOptions) =>
+  parseCallNote: (
+    smeId: string,
+    rawNote: string,
+    actorId = "rm_01",
+    role: Role = "rm",
+    opts?: ApiRequestOptions
+  ) =>
     requestJson<CallNoteParseResponse>(
-      `/api/v1/cases/${encodeURIComponent(smeId)}/call-note`,
+      `/api/v1/cases/${encodeURIComponent(smeId)}/call-note?role=${encodeURIComponent(role)}`,
       {
         method: "POST",
         headers: buildHeaders(opts),

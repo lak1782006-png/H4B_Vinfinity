@@ -712,3 +712,41 @@ def test_deterministic_next_step_playbook_outcomes_and_firewalls() -> None:
     joined_ne = " ".join(pb_ne["priority_actions_vi"] + pb_ne["fallback_options_vi"])
     assert "phi tín dụng" in joined_ne.lower()
     assert not find_approval_violations(joined_ne)
+
+
+def test_call_note_parses_natural_vietnamese_bill_extension() -> None:
+    r1 = client.post(
+        "/api/v1/cases/SME1338/call-note",
+        json={
+            "raw_note": "Khách báo gia hạn hóa đơn AP-SME1338-0037 thêm 15 ngày, SĐT 0912345678",
+            "actor_id": "rm_01",
+        },
+    )
+    assert r1.status_code == 200
+    body1 = r1.json()
+    assert "0912345678" not in body1["pii_masked_note"]
+    assert body1["extracted_adjustments"]["bill_id"] == "AP-SME1338-0037"
+    assert body1["extracted_adjustments"]["supplier_extension_days"] == 15
+
+    r2 = client.post(
+        "/api/v1/cases/SME1338/call-note",
+        json={
+            "raw_note": "Khach bao gia han hoa don AP-SME1338-0037 them 15 ngay",
+            "actor_id": "rm_01",
+        },
+    )
+    assert r2.status_code == 200
+    body2 = r2.json()
+    assert body2["extracted_adjustments"]["bill_id"] == "AP-SME1338-0037"
+    assert body2["extracted_adjustments"]["supplier_extension_days"] == 15
+
+    r3 = client.post(
+        "/api/v1/cases/SME1338/call-note",
+        json={
+            "raw_note": "Khach bao cham 2 tuan",
+            "actor_id": "rm_01",
+        },
+    )
+    assert r3.status_code == 200
+    body3 = r3.json()
+    assert body3["extracted_adjustments"]["ar_delay_weeks"] == 2
