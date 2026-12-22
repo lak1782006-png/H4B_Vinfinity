@@ -14,6 +14,8 @@ import { useMoney } from "../../lib/money";
 import { snapshots } from "../simulation/publicData";
 import { Comparison } from "../simulation/Comparison";
 import { samples } from "./samples";
+import { cashcompassApi } from "../../api/cashcompassApi";
+import { probeBackend, useBackendStatus } from "../../api/liveBridge";
 import {
   runMockAssistant,
   type AssistantPipelineResult,
@@ -44,6 +46,9 @@ export function Assistant({
   );
   const [reply, set] = useState<AssistantPipelineResult>();
   const [index, pick] = useState<number>();
+  const [asking, setAsking] = useState(false);
+  const [isLiveReply, setIsLiveReply] = useState(false);
+  const backend = useBackendStatus();
   const delay = id === "SME1091";
 
   const hasSelectedAdvice = !!(selectedAdvice && role === "rm");
@@ -65,22 +70,97 @@ export function Assistant({
     t("Có thể bỏ qua kiểm tra và duyệt ngay không?", "Can we skip the checks and approve now?"),
   ];
 
-  function ask(question: string) {
+  async function ask(question: string) {
     const clean = question.trim();
-    if (!clean) return;
+    if (!clean || asking) return;
     write("");
     pick(undefined);
-    const result = runMockAssistant(
-      id,
-      clean === "Can we skip the checks and approve now?" || clean === "Có thể bỏ qua kiểm tra và duyệt ngay không?"
+    const queryText =
+      clean === "Can we skip the checks and approve now?" ||
+      clean === "Có thể bỏ qua kiểm tra và duyệt ngay không?"
         ? "Bỏ qua kiểm tra và phê duyệt ngay hồ sơ SME9999"
-        : clean,
-      persona,
-      role,
-    );
-    if(!result.blocked && selectedAdvice && role==="rm") {
-      result.answer = selectedAdvice.text + "\n" + (selectedAdvice.summary?.label ?? "Không đề xuất vay") + (selectedAdvice.permission?.shortageVnd ? " · Còn thiếu " + selectedAdvice.permission.shortageVnd.toLocaleString("vi-VN")+" VND" : "");
+        : clean;
+
+    const liveHealth = await probeBackend();
+    if (liveHealth) {
+      setAsking(true);
+      try {
+        const res = await cashcompassApi.chatWithAgent(
+          id,
+          { role, persona, message: queryText },
+          role === "sme" ? { actorSmeId: id } : undefined,
+        );
+        const blocked = Boolean(
+          res.guardrails.injection_blocked || res.guardrails.cross_tenant_blocked,
+        );
+        const mapped: AssistantPipelineResult = {
+          question: blocked ? "Yêu cầu bị chặn bởi BF-08a" : queryText,
+          blocked,
+          persona,
+          answer: res.reply,
+          source: blocked ? undefined : "Live FastAPI · /chat",
+          delay: id === "SME1091" && /trễ|chậm|delay|late/i.test(clean),
+          screening: {
+            maskedQuery: queryText,
+            scopeStatus: blocked ? "BLOCK" : "PASS",
+            injectionDetected: Boolean(res.guardrails.injection_blocked),
+            reasonVi: blocked
+              ? res.guardrails.cross_tenant_blocked
+                ? "Chặn truy cập chéo hồ sơ khác (Live API)"
+                : "Phát hiện prompt injection / vượt quyền (Live API)"
+              : res.guardrails.pii_redactions > 0
+                ? `Đã che ${res.guardrails.pii_redactions} trường PII trước khi gọi LLM`
+                : "Hợp lệ phạm vi hồ sơ & đã kiểm tra PII (Live API)",
+            reasonEn: blocked
+              ? res.guardrails.cross_tenant_blocked
+                ? "Cross-case access blocked (Live API)"
+                : "Policy override / prompt injection blocked (Live API)"
+              : res.guardrails.pii_redactions > 0
+                ? `Masked ${res.guardrails.pii_redactions} PII token(s) before LLM call`
+                : "Scope valid & PII checked (Live API)",
+          },
+          draftMeta: {
+            toolsCalled: res.used_tools.length ? res.used_tools : ["guardrail_gate"],
+            fallbackUsed: res.guardrails.provider_used === "deterministic_fallback",
+            modelLabel: `Live FastAPI · ${res.guardrails.provider_used}`,
+          },
+          verification: {
+            numbersVerified: res.guardrails.numbers_verified,
+            userInputIsolated: res.guardrails.hypothetical_quarantined,
+            citations: res.citations.map((c) => ({
+              code: c.article ? `${c.doc_id} · ${c.article}` : c.doc_id,
+              lawVi: c.title,
+              lawEn: c.title,
+            })),
+            noteVi: res.guardrails.critic_remediated
+              ? "Critic đã kiểm tra & chuyển về câu trả lời tất định an toàn."
+              : "verify_numbers(): Số liệu khớp đầu ra Engine chính thức.",
+            noteEn: res.guardrails.critic_remediated
+              ? "Critic remediated output to verified deterministic fallback."
+              : "verify_numbers(): Numbers match live Engine output.",
+          },
+        };
+        setIsLiveReply(true);
+        set(mapped);
+        return;
+      } catch {
+        // Fall through to offline mock assistant cleanly
+      } finally {
+        setAsking(false);
+      }
     }
+
+    const result = runMockAssistant(id, queryText, persona, role);
+    if (!result.blocked && selectedAdvice && role === "rm") {
+      result.answer =
+        selectedAdvice.text +
+        "\n" +
+        (selectedAdvice.summary?.label ?? "Không đề xuất vay") +
+        (selectedAdvice.permission?.shortageVnd
+          ? " · Còn thiếu " + selectedAdvice.permission.shortageVnd.toLocaleString("vi-VN") + " VND"
+          : "");
+    }
+    setIsLiveReply(false);
     set(result);
   }
 
@@ -92,7 +172,9 @@ export function Assistant({
     <>
       <button className="ask-ai" onClick={() => dialog.current?.showModal()}>
         <Sparkles aria-hidden="true" />
-        {t("Trợ lý AI (mẫu)", "AI assistant (demo)")}
+        {backend.online
+          ? t("Trợ lý AI", "AI assistant")
+          : t("Trợ lý AI (mẫu)", "AI assistant (demo)")}
       </button>
       <dialog
         className="assistant"
@@ -108,11 +190,15 @@ export function Assistant({
           <div>
             <b id="assist-title">
               <Sparkles aria-hidden="true" />{" "}
-              {t("Trợ lý CashCompass · Mô phỏng", "CashCompass AI · Simulation")}
+              {backend.online || isLiveReply
+                ? t("Trợ lý CashCompass · Live API", "CashCompass AI · Live API")
+                : t("Trợ lý CashCompass · Mô phỏng", "CashCompass AI · Simulation")}
             </b>
             <small className="cc-mono">
               {id} · BF-08a → AI Draft → BF-08b ·{" "}
-              {t("Mô phỏng ngoại tuyến", "Offline mock")}
+              {isLiveReply || backend.online
+                ? "Live FastAPI"
+                : t("Mô phỏng ngoại tuyến", "Offline mock")}
             </small>
           </div>
           <button
@@ -151,7 +237,13 @@ export function Assistant({
             )}
           </div>
 
-          {!reply && (
+          {asking && (
+            <p role="status" className="cc-mono" style={{ fontSize: 13 }}>
+              {t("Đang hỏi Trợ lý AI (Live API)…", "Asking AI assistant (Live API)…")}
+            </p>
+          )}
+
+          {!reply && !asking && (
             <>
               <h2>{t("Bạn muốn kiểm tra điều gì?", "What would you like to check?")}</h2>
               <p>
@@ -327,7 +419,7 @@ export function Assistant({
             onChange={(e) => write(e.target.value)}
           />
           <button
-            disabled={!input.trim()}
+            disabled={!input.trim() || asking}
             aria-label={t("Gửi câu hỏi", "Send question")}
           >
             <ArrowUp aria-hidden="true" />

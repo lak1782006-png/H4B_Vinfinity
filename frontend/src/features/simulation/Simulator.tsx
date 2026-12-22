@@ -9,6 +9,7 @@ import {
 import { useState, useRef, type FormEvent } from "react";
 import { ChartNoAxesCombined, RotateCcw, Sparkles } from "lucide-react";
 import { cashcompassApi, type AnalyzeResponse } from "../../api/cashcompassApi";
+import { probeBackend, useBackendStatus } from "../../api/liveBridge";
 import { useCopy } from "../../lib/language";
 import { useMoney } from "../../lib/money";
 import { Comparison } from "./Comparison";
@@ -47,6 +48,9 @@ export function Simulator({
   const [error, setError] = useState("");
   const [callNote, setCallNote] = useState("");
   const [parsed, setParsed] = useState<ParsedCallNote | null>(null);
+  const [parsingNote, setParsingNote] = useState(false);
+  const [simSource, setSimSource] = useState<"live" | "offline" | null>(null);
+  const backend = useBackendStatus();
   const seq = useRef(0);
   const id = analysis.sme_id;
   const options = examples[id as keyof typeof examples];
@@ -92,9 +96,25 @@ export function Simulator({
         revenue_shock_pct: Number(form.percent),
         owner_equity_vnd: equity,
       };
-      const data = USE_MOCK
-        ? project(analysis, payload)
-        : await cashcompassApi.simulateWhatIf(id, payload, "rm");
+      let data: Scenario;
+      let usedLive = false;
+      if (!USE_MOCK) {
+        data = await cashcompassApi.simulateWhatIf(id, payload, "rm");
+        usedLive = true;
+      } else {
+        const liveHealth = await probeBackend();
+        if (liveHealth) {
+          try {
+            data = await cashcompassApi.simulateWhatIf(id, payload, "rm");
+            usedLive = true;
+          } catch {
+            data = project(analysis, payload);
+          }
+        } else {
+          data = project(analysis, payload);
+        }
+      }
+      setSimSource(usedLive ? "live" : "offline");
       if (request !== seq.current) return;
       if (
         data.sme_id !== id ||
@@ -130,6 +150,44 @@ export function Simulator({
       if (request === seq.current) setLoading(false);
     }
   }
+  async function extractCallNote() {
+    const clean = callNote.trim();
+    if (!clean) return;
+    setParsingNote(true);
+    try {
+      const liveHealth = await probeBackend();
+      if (liveHealth) {
+        const res = await cashcompassApi.parseCallNote(id, clean, "rm_01", "rm");
+        const adj = res.extracted_adjustments;
+        const patch: ParsedCallNote["patch"] = {};
+        if (adj.ar_delay_weeks > 0) patch.weeks = String(adj.ar_delay_weeks);
+        if (adj.supplier_extension_days > 0) patch.days = String(adj.supplier_extension_days);
+        if (adj.revenue_shock_pct !== 0) patch.percent = String(adj.revenue_shock_pct);
+        if (adj.owner_equity_vnd > 0) patch.equity = String(Math.round(adj.owner_equity_vnd / 1e6));
+        if (adj.invoice_id) patch.invoice = adj.invoice_id;
+        if (adj.bill_id) patch.bill = adj.bill_id;
+        const defaultWarn =
+          "Đã đồng bộ qua FastAPI · bấm Áp dụng để nạp vào biểu mẫu mô phỏng.";
+        setParsed({
+          rawNote: clean,
+          isolatedUserInput: true,
+          confidenceLabelVi: `Live FastAPI · POST /api/v1/cases/${id}/call-note`,
+          confidenceLabelEn: `Live FastAPI · POST /api/v1/cases/${id}/call-note`,
+          summaryVi: `Đã trích xuất kịch bản ${res.suggested_scenario_id} từ ghi chú đã che PII: ${res.pii_masked_note}`,
+          summaryEn: `Extracted scenario ${res.suggested_scenario_id} from PII-masked note: ${res.pii_masked_note}`,
+          warningsVi: res.warnings.length ? res.warnings : [defaultWarn],
+          warningsEn: res.warnings.length ? res.warnings : [defaultWarn],
+          patch,
+        });
+        return;
+      }
+    } catch {
+      // Fallback cleanly to offline parser
+    } finally {
+      setParsingNote(false);
+    }
+    setParsed(parseMockCallNote(id, clean));
+  }
   const label = (d: Draft) =>
     [
       +d.weeks > 0
@@ -150,7 +208,9 @@ export function Simulator({
         <div className="row" style={{ flexWrap: "wrap", gap: 8, marginBottom: 8 }}>
           <span className="cc-chip cc-chip-ai cc-mono">
             <Sparkles aria-hidden="true" />
-            {t("AI Call-Note Parser (BF-03 · mock POST /call-note)", "AI Call-Note Parser (BF-03 · mock POST /call-note)")}
+            {backend.online
+              ? t("AI Call-Note Parser (BF-03 · Live API)", "AI Call-Note Parser (BF-03 · Live API)")
+              : t("AI Call-Note Parser (BF-03 · Offline)", "AI Call-Note Parser (BF-03 · Offline)")}
           </span>
           <div className="row" style={{ flexWrap: "wrap", gap: 6 }}>
             {(CALL_NOTE_SAMPLES[id as DemoCaseId] ?? []).map((smp) => (
@@ -190,11 +250,13 @@ export function Simulator({
           />
           <button
             type="button"
-            disabled={!callNote.trim()}
-            onClick={() => setParsed(parseMockCallNote(id, callNote))}
+            disabled={!callNote.trim() || parsingNote}
+            onClick={() => void extractCallNote()}
           >
             <Sparkles aria-hidden="true" />
-            {t("Trích xuất What-If", "Extract What-If")}
+            {parsingNote
+              ? t("Đang trích xuất…", "Extracting…")
+              : t("Trích xuất What-If", "Extract What-If")}
           </button>
         </div>
         {parsed && (
@@ -404,6 +466,7 @@ export function Simulator({
               <div className="sim-warning">
                 <small>
                   {result.scenario_id} · {t("Chưa ghim", "Not pinned")}
+                  {simSource === "live" ? " · Live API" : simSource === "offline" ? " · Offline" : ""}
                 </small>
                 {result.adjusted_need_date && (
                   <p>

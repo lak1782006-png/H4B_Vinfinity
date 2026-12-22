@@ -68,7 +68,7 @@ npm run test:workflow
 npm run build        # production demo bundle -> frontend/dist/
 npm run build:live   # API-only bundle (no mocks) -> frontend/dist-live/
 ```
-*(Note: `frontend/src/LiveApp.tsx` — accessible via `#/live` in dev/demo or standalone via `npm run build:live` — connects directly to FastAPI `/api/v1/*` through `frontend/src/api/cashcompassApi.ts`, while `#overview`/`#/demo`/`#/try`/`#/rm` serve the offline interactive showcase.)*
+*(Note: The main V3.2 UI (`#overview`, `#/demo`, `#/rm`, `#/forecast`, `#/advice`) connects live-first to FastAPI `/api/v1/*` via `frontend/src/api/liveBridge.ts` + `frontend/src/api/cashcompassApi.ts` and falls back gracefully offline when no backend is reachable — no separate `Live API` tab required. `npm run build:live` still outputs the mock-free `dist-live/` bundle from `LiveApp.tsx`. For 24/7 cloud hosting, deploy the backend via `render.yaml` + `requirements.txt` on Render and set `VITE_API_BASE_URL` on Vercel.)*
 
 ---
 

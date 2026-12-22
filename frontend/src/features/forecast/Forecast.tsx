@@ -29,8 +29,10 @@ import {
   type AnalyzeResponse,
   type CaseListItem,
   type HealthResponse,
+  type NextStepPlaybook,
   type Role,
 } from "../../api/cashcompassApi";
+import { isLiveProbeAllowed, probeBackend, useBackendStatus } from "../../api/liveBridge";
 
 import { CashChart } from "./CashChart";
 import { Metric } from "../../components/UI";
@@ -78,21 +80,43 @@ export function Forecast({
   const [analysis, setAnalysis] = useState<AnalyzeResponse | null>(null);
   const [listError, setListError] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [isLiveData, setIsLiveData] = useState(false);
+  const backend = useBackendStatus();
 
   const ownerId = role === "sme" ? selectedId : undefined;
   useEffect(() => {
     let current = true;
+    const offlineList = DEMO_CASE_IDS.filter((id) => allowed.includes(id)).map((id) => {
+      const a = getMockAnalysis(id, role);
+      return {
+        sme_id: id,
+        nganh: String(a?.case_summary.nganh ?? "Demo"),
+      };
+    });
     if (USE_MOCK) {
-      setCases(
-        DEMO_CASE_IDS.filter(id=>allowed.includes(id)).map((id) => {
-          const a = getMockAnalysis(id, role);
-          return {
-            sme_id: id,
-            nganh: String(a?.case_summary.nganh ?? "Demo"),
-          };
-        }),
-      );
-      return;
+      setCases(offlineList);
+      if (isLiveProbeAllowed()) {
+        const opts = ownerId ? { actorSmeId: ownerId } : undefined;
+        void (async () => {
+          const h = await probeBackend();
+          if (!current || !h) return;
+          setHealth(h);
+          try {
+            const c = await cashcompassApi.listCases(true, role, opts);
+            if (!current) return;
+            setCases(
+              ownerId
+                ? c.cases.filter((item) => item.sme_id === ownerId)
+                : c.cases.filter((item) => allowed.length === 0 || allowed.includes(item.sme_id)),
+            );
+          } catch {
+            // Keep offline cases cleanly if live list fetch fails
+          }
+        })();
+      }
+      return () => {
+        current = false;
+      };
     }
     setCases([]);
     setListError(null);
@@ -126,10 +150,31 @@ export function Forecast({
     let current = true;
     setAnalysis(null);
     setError(null);
+    setIsLiveData(false);
     if (!selectedId) return;
     if (USE_MOCK) {
       setAnalysis(getMockAnalysis(selectedId, role));
-      return;
+      if (isLiveProbeAllowed()) {
+        const opts = ownerId ? { actorSmeId: ownerId } : undefined;
+        void (async () => {
+          const h = await probeBackend();
+          if (!current || !h) return;
+          setHealth(h);
+          try {
+            const res = await cashcompassApi.analyzeCase(selectedId, role, undefined, opts);
+            if (!current) return;
+            if (res.role === role && res.sme_id === selectedId) {
+              setAnalysis(res);
+              setIsLiveData(true);
+            }
+          } catch {
+            // Keep verified offline fixture cleanly
+          }
+        })();
+      }
+      return () => {
+        current = false;
+      };
     }
     const opts = ownerId ? { actorSmeId: ownerId } : undefined;
     queueMicrotask(() => {
@@ -143,6 +188,7 @@ export function Forecast({
             return;
           }
           setAnalysis(res);
+          setIsLiveData(true);
         })
         .catch((err: Error) => {
           if (current) setError(err.message);
@@ -159,6 +205,14 @@ export function Forecast({
   const mlMeta = ML_META[selectedId as DemoCaseId];
   const sf03 = SF03_EVIDENCE[selectedId as DemoCaseId];
   const rechecked = !!sf03Checked[selectedId];
+  const rawPlaybook = current?.trace?.next_step_playbook;
+  const playbook =
+    rawPlaybook &&
+    typeof rawPlaybook === "object" &&
+    typeof (rawPlaybook as Partial<NextStepPlaybook>).status_summary_vi === "string" &&
+    Array.isArray((rawPlaybook as Partial<NextStepPlaybook>).priority_actions_vi)
+      ? (rawPlaybook as NextStepPlaybook)
+      : null;
 
   const cfarSeries =
     current && current.cashflow_26w.length === 26
@@ -174,13 +228,15 @@ export function Forecast({
         <div>
           <div className="kicker">
             {t("Hồ sơ giả lập", "Demo case")} ·{" "}
-            {USE_MOCK
-              ? t("Ngoại tuyến · Mock Adapter", "Offline · Mock Adapter")
-              : health?.sqlite_available
-                ? "SQLite"
-                : health
-                  ? t("Dữ liệu dự phòng", "Fallback data")
-                  : t("Kết nối API", "Connecting")}
+            {isLiveData
+              ? `Live API · ${(health ?? backend.health)?.sqlite_available ? "SQLite" : t("Fallback 4 ca", "4-case fallback")}`
+              : USE_MOCK
+                ? t("Ngoại tuyến · Dữ liệu đồng bộ", "Offline · Synced data")
+                : health?.sqlite_available
+                  ? "SQLite"
+                  : health
+                    ? t("Dữ liệu dự phòng", "Fallback data")
+                    : t("Kết nối API", "Connecting")}
           </div>
           <h1>{t("Dự báo dòng tiền", "Cash flow forecast")}</h1>
         </div>
@@ -605,6 +661,53 @@ export function Forecast({
                           ({t(mlMeta.anomalyDisclaimerVi, mlMeta.anomalyDisclaimerEn)})
                         </em>
                       </p>
+                    </article>
+                  )}
+
+                  {playbook && (
+                    <article className="card" style={{ marginTop: 18 }}>
+                      <span className="cc-chip cc-chip-det cc-mono">
+                        D-14 · Next-Step Playbook · Live API
+                      </span>
+                      <h2 style={{ marginTop: 8 }}>{playbook.status_summary_vi}</h2>
+                      <div
+                        style={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+                          gap: 12,
+                          marginTop: 12,
+                          fontSize: 13,
+                        }}
+                      >
+                        <div>
+                          <b>{t("Hành động ưu tiên", "Priority actions")}</b>
+                          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                            {playbook.priority_actions_vi.map((item, i) => (
+                              <li key={i}>{item}</li>
+                            ))}
+                          </ul>
+                        </div>
+                        {playbook.fallback_options_vi.length > 0 && (
+                          <div>
+                            <b>{t("Phương án dự phòng", "Fallback options")}</b>
+                            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                              {playbook.fallback_options_vi.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                        {playbook.recheck_triggers_vi.length > 0 && (
+                          <div>
+                            <b>{t("Điều kiện đánh giá lại", "Recheck triggers")}</b>
+                            <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
+                              {playbook.recheck_triggers_vi.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        )}
+                      </div>
                     </article>
                   )}
                 </>

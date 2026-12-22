@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Language } from "./lib/language";
 import "./styles/workspace.css";
 import "./styles/simulation.css";
@@ -20,8 +20,6 @@ import {
 } from "./features/demo/sessions";
 import { readVerifiedSmeAdvice } from "./features/demo/verifiedAdvice";
 import "./styles/navigation.css";
-
-const LiveApp = lazy(() => import("./LiveApp"));
 
 const casesPattern = "(SME0009|SME1091|SME0007|SME1338)";
 const demoStoryRoute = new RegExp(
@@ -79,6 +77,13 @@ export default function App() {
       setHash(`#/demo/${demoStory[1]}/step/${targetStep}`);
     }
   }, [demoStory]);
+
+  useEffect(() => {
+    if (isLiveApi) {
+      window.history.replaceState(null, "", "#/rm");
+      setHash("#/rm");
+    }
+  }, [isLiveApi]);
 
   useEffect(() => {
     if (isInvalidCaseId) {
@@ -264,16 +269,6 @@ export default function App() {
           onResetSme={() => sessions.sme.reset()}
           phone={(opts) => renderIndependentOwner(activeDemoId, opts)}
         />
-      ) : isLiveApi ? (
-        <Suspense
-          fallback={
-            <main className="wrap workspace">
-              <p>{en ? "Loading Live API…" : "Đang tải Live API…"}</p>
-            </main>
-          }
-        >
-          <LiveApp embedded />
-        </Suspense>
       ) : trying ? (
         <main className="cc-try">
           <Try />
