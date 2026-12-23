@@ -3959,13 +3959,41 @@ html, body {
     z-index: 19;
   }
 }
-@media (min-width: 1001px) and (hover: hover) and (pointer: fine) {
+@media (min-width: 1001px) {
   :root #root header:not(.cpTop) .wrap.bar {
     width: min(1160px, 92%) !important;
     margin-inline: auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: clamp(12px, 1.6vw, 24px) !important;
+    flex-wrap: nowrap !important;
   }
+  :root #root header:not(.cpTop) nav#links {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: clamp(14px, 1.8vw, 28px) !important;
+    flex-wrap: nowrap !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  :root #root header:not(.cpTop) nav#links > a,
+  :root #root header:not(.cpTop) .actions > a.button,
+  :root #root header.cpTop nav > a,
+  :root #root header.cpTop .cpTools > a {
+    white-space: nowrap !important;
+    flex-shrink: 0 !important;
+  }
+  :root #root header:not(.cpTop) .actions,
+  :root #root header.cpTop .cpTools {
+    flex-shrink: 0 !important;
+    flex-wrap: nowrap !important;
+  }
+}
+@media (min-width: 1001px) and (hover: hover) and (pointer: fine) {
   :root #root header:not(.cpTop) .r81-brand-wrap:has(.r81-menu-back) {
-    margin-right: 92px !important;
+    margin-right: 0 !important;
   }
 }
 </style>`;
@@ -4292,11 +4320,11 @@ const r103IntroLayer = `
       word.style.clipPath = "none";
       word.style.webkitClipPath = "none";
       window.clearTimeout(dockTimer);
-      dockTimer = window.setTimeout(dock, 1800);
+      dockTimer = window.setTimeout(dock, 1000);
     };
     animations.push(wordAnim);
 
-    dockTimer = window.setTimeout(dock, 1380 + 1800);
+    dockTimer = window.setTimeout(dock, 1380 + 1000);
   }
 
   function settleChildren() {
@@ -4547,7 +4575,13 @@ r101Replace(
 r101Replace(
   "Overview Hero Phương án B",
   't.jsxs("h1",{children:[l("Khi nào cần vốn?","See cash gaps early.")," ",t.jsx("span",{children:l("Có nên vay thêm?","Know when not to borrow.")})]}),t.jsx("p",{children:l("CashCompass giúp doanh nghiệp nhỏ, hộ kinh doanh và chuyên viên ngân hàng cùng nhìn rõ dòng tiền 26 tuần, mô phỏng rủi ro, đối chiếu phương án không vay và kiểm soát tư vấn trước khi hành động.","CashCompass helps small businesses and banking teams share a clear 26-week forecast, test scenarios, weigh non-credit actions and govern advice before acting.")})',
-  't.jsxs("h1",{children:[l("Đọc vị dòng tiền.","Decode your cashflow.")," ",t.jsx("span",{children:l("Làm chủ quyết định vốn.","Own every capital decision.")})]}),t.jsx("p",{children:l("Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu — CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.","From a 26-week liquidity radar to optimal financing paths — CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.")})',
+  't.jsxs("h1",{children:[l("Đọc vị dòng tiền.","Decode your cashflow.")," ",t.jsx("span",{children:l("Làm chủ quyết định vốn.","Own every capital decision.")})]}),t.jsx("p",{children:l("Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu, CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.","From a 26-week liquidity radar to optimal financing paths, CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.")})',
+);
+// --- A3b. Remove slash in "Chủ doanh nghiệp / HKD" ---
+r101Replace(
+  "Remove slash in Chủ doanh nghiệp / HKD",
+  'l("Chủ doanh nghiệp / HKD","Business owners / HKD")',
+  'l("Chủ doanh nghiệp HKD","Business owners / HKD")',
 );
 // --- A4. Remove (7 parts)/(7 ý) suffix from Verification guide title ---
 r101Replace(
@@ -4582,6 +4616,22 @@ r101Replace(
   "Forecast CTA aligned with SME tabs row",
   't.jsx("h1",{children:f("Dự báo dòng tiền","Cash flow forecast")})]}),t.jsxs("div",{className:"row",style:{gap:10,flexWrap:"wrap",alignItems:"flex-end"},children:[!E&&O==="rm"?t.jsxs("button",{type:"button",className:"button",onClick:()=>te("/compare"),children:[f("Xem phương án","View options")," →"]}):t.jsxs("a",{className:"button",href:"#"+m+"/advice/"+U,children:[f("Xếp hạng và xác minh","Rank and verify")," ↗"]})]})]}),y?t.jsx(Ep,{id:U,data:B,sim:E==="/sim",exit:()=>{A(!1),te(E,!1)},reset:()=>{C(oe=>oe+1),te("")}}):t.jsx("div",{className:"tabs","aria-label":f("Hồ sơ mẫu","Sample cases"),children:ae.map(oe=>t.jsx("button",{"aria-pressed":oe.sme_id===U,onClick:()=>{window.history.replaceState(null,"","#"+m+"/forecast/"+oe.sme_id+E),Y(oe.sme_id)},children:oe.sme_id},oe.sme_id))})',
   't.jsx("h1",{children:f("Dự báo dòng tiền","Cash flow forecast")})]})]}),y?t.jsx(Ep,{id:U,data:B,sim:E==="/sim",exit:()=>{A(!1),te(E,!1)},reset:()=>{C(oe=>oe+1),te("")}}):t.jsxs("div",{className:"cc-forecast-tabs-bar",children:[t.jsx("div",{className:"tabs","aria-label":f("Hồ sơ mẫu","Sample cases"),children:ae.map(oe=>t.jsx("button",{"aria-pressed":oe.sme_id===U,onClick:()=>{window.history.replaceState(null,"","#"+m+"/forecast/"+oe.sme_id+E),Y(oe.sme_id)},children:oe.sme_id},oe.sme_id))}),t.jsx("div",{className:"cc-forecast-tabs-cta",children:!E&&O==="rm"?t.jsxs("button",{type:"button",className:"button",onClick:()=>te("/compare"),children:[f("Xem phương án","View options")," →"]}):t.jsxs("a",{className:"button",href:"#"+m+"/advice/"+U,children:[f("Xếp hạng và xác minh","Rank and verify")," ↗"]})})]})',
+);
+// --- A8. Smooth Funding options / Review SME switch (no scroll jump, no card bounce) ---
+r101Replace(
+  "RM case switch keep scroll position",
+  'const sameLinked=old!==f&&/^#\\/linked\\/(advice|review)\\/SME\\d+$/.test(f)&&old.split("/").slice(0,3).join("/")===f.split("/").slice(0,3).join("/")',
+  'const sameLinked=old!==f&&/^#\\/(?:linked\\/)?(advice|review)\\/SME\\d+$/i.test(f)&&/^#\\/(?:linked\\/)?(advice|review)\\/SME\\d+$/i.test(old)&&old.replace(/\\/SME\\d+$/i,"")===f.replace(/\\/SME\\d+$/i,"")',
+);
+r101Replace(
+  "RM case switch content-only fade",
+  "if(old&&old.hash!==hash&&main.classList.contains('rm-case')&&/^#\\/linked\\/(advice|review)\\/SME\\d+$/.test(hash)&&old.hash.split('/').slice(0,3).join('/')===hash.split('/').slice(0,3).join('/'))return;",
+  "if(old&&old.hash!==hash&&main.classList.contains('rm-case')&&/^#\\/(?:linked\\/)?(advice|review)\\/SME\\d+$/i.test(hash)&&/^#\\/(?:linked\\/)?(advice|review)\\/SME\\d+$/i.test(old.hash)){main.classList.remove('cc-r101-rm-fade');void main.offsetWidth;main.classList.add('cc-r101-rm-fade');return;}",
+);
+r101Replace(
+  "RM switch tabs no click scale bounce",
+  "main.rm-case:has(>.wf-session-linked) .rm-switch, main.rm-case .wf-roles",
+  "main.rm-case .rm-switch, main.rm-case .wf-roles",
 );
 
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
@@ -4735,6 +4785,18 @@ a[href*="#/linked/"] {
 /* Tidy spacing on RM/Checker case view after removing ledger/audit blocks */
 :root #root main.rm-case .wf {
   margin-bottom: 0 !important;
+}
+/* Funding options / Review: keep card frames completely steady on SME switch; smooth content-only fade */
+:root #root main.rm-case .wf-box,
+:root #root main.rm-case .card,
+:root #root main.rm-case .r34-release-details,
+:root #root main.rm-case .wf-guide-box {
+  animation: none !important;
+}
+.rm-case.cc-r101-rm-fade .rm-id > *,
+.rm-case.cc-r101-rm-fade .wf-box > *,
+.rm-case.cc-r101-rm-fade .advice-grid .card > * {
+  animation: cc-cell-content-fade 220ms ease-out both !important;
 }
 /* Align the 3 lines above Funding options (kicker, title, SME switcher) flush with Funding options h1 */
 :root #root main.rm-case .rm-id,

@@ -262,8 +262,8 @@ export function Overview() {
             </h1>
             <p>
               {t(
-                "Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu — CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.",
-                "From a 26-week liquidity radar to optimal financing paths — CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.",
+                "Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu, CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.",
+                "From a 26-week liquidity radar to optimal financing paths, CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.",
               )}
             </p>
             <div className="cpLinks">
@@ -374,7 +374,7 @@ export function Overview() {
           <article className="cpRoleCard">
             <span className="cc-chip cc-chip-sme">
               <Users aria-hidden="true" />
-              {t("Chủ doanh nghiệp / HKD", "Business owners / HKD")}
+              {t("Chủ doanh nghiệp HKD", "Business owners / HKD")}
             </span>
             <p>
               {t(
