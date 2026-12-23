@@ -2842,21 +2842,21 @@ replaceExactHtml(
      for(const [x,y] of tiles)ctx.rect(x,y,47,47);
      ctx.fill();
    }`,
-  `ctx.clearRect(0,0,w,h);ctx.fillStyle='#1b8a4b';ctx.strokeStyle='#14693b';
+  `ctx.clearRect(0,0,w,h);ctx.fillStyle='#178044';ctx.strokeStyle='#ffffff';
    for(const {position,tiles} of diagonals){
      const t=(position-center)/span+.5;
      if(t<=0||t>=1)continue;
      // A broad main crest and a soft trailing crest illuminate whole grid cells.
      const main=ramp(.30,.58,t)*(1-ramp(.58,1,t));
      const tail=ramp(0,.15,t)*(1-ramp(.15,.35,t));
-     const fillA=.35*main+.15*tail;
+     const fillA=.39*main+.17*tail;
      if(fillA<.008)continue;
      ctx.beginPath();
      for(const [x,y] of tiles)ctx.rect(x,y,47,47);
      ctx.globalAlpha=fillA;ctx.fill();
      const energy=Math.min(1,main*1.15+tail*.5);
-     ctx.lineWidth=1.15+1.45*energy;
-     ctx.globalAlpha=Math.min(.68,.62*main+.26*tail);ctx.stroke();
+     ctx.lineWidth=1.35+1.35*energy;
+     ctx.globalAlpha=Math.min(.92,.88*main+.42*tail);ctx.stroke();
    }`,
 );
 
