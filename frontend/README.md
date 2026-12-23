@@ -1,4 +1,16 @@
-# CashCompass V3.1 · Green Motion R57
+# CashCompass V3.1 · Green Motion R84
+
+## Demo R84 (23/12/2026) — bản mới nhất
+
+Bản HTML độc lập: [CashCompass_V3.1_Green_Motion_R84_Demo.html](public/CashCompass_V3.1_Green_Motion_R84_Demo.html).
+
+- Mở trực tiếp bằng Chrome/Edge để chạy offline với dữ liệu giả định.
+- Hoặc từ `frontend/`, chạy `npm ci` và `npm run dev`, sau đó mở `http://localhost:5173/CashCompass_V3.1_Green_Motion_R84_Demo.html`.
+- SHA-256: `2202ef8d9d600bc9288a6f8bd3f5ef76499cd131c9de8c7bf80e63861c455261`.
+- R84 giữ giao diện mới, logo chìm, nút Back glass, chuyển bước cố định khung, biểu đồ bám theo chuột và chuyển SME/RM/Checker không fade toàn trang.
+- Đây là bản demo HTML độc lập; chưa port các thay đổi R84 ngược vào React/TypeScript. Build từ mã nguồn và bản live vẫn giữ nguyên. R57 được giữ lại để đối chiếu.
+
+---
 
 ## Demo R57 (22/12/2026)
 
