@@ -1510,7 +1510,7 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
       if (safeRole === "sme") headers["X-Actor-SME-ID"] = smeId;
       const res = await fetchJson(
         "/api/v1/cases/" + encodeURIComponent(smeId) + "/chat",
-        { method: "POST", headers, body: JSON.stringify({ role: safeRole, persona, message }) },
+        { method: "POST", headers, body: JSON.stringify({ role: safeRole, persona, message, lang: isEn() ? "en" : "vi" }) },
         25000,
       );
       const g = res.guardrails || {};
@@ -3561,11 +3561,336 @@ const r99Layer = `<style id="cashcompass-r99-ux-and-phone">
 })();
 </script>`;
 
+// =========================================================================
+// R100 Unconditional Fixes (runs on BOTH fresh and pre-patched R95+ HTML):
+//   1. Responsive walkthrough Play cadence + animated active progress bar
+//   2. Full EN localization for dialog.assistant (subtitle + live lang param)
+//   3. Owner phone unclipped bottom nav + 3-column What-if metrics
+//   4. Owner phone Advice locked card polish + remove CIC C1 jargon
+//   5. Owner phone Files tab cleanup (remove S7, customer_data, cic_app_c1, C1)
+// =========================================================================
+const mustReplace = (label, target, replacement, { all = false } = {}) => {
+  if (!html.includes(target)) {
+    throw new Error(`[inject_live_r_app] R100 missing target: ${label}`);
+  }
+  html = all ? html.split(target).join(replacement) : html.replace(target, replacement);
+};
+
+// 1) Walkthrough Play cadence (10s/12s -> 3.5s/4.0s) + active playing progress indicator
+mustReplace("durationMs 1e4", "durationMs:1e4", "durationMs:3500", { all: true });
+mustReplace("durationMs 12e3", "durationMs:12e3", "durationMs:4000", { all: true });
+mustReplace("Gp timeout cap", "C.durationMs??4500", "Math.min(C.durationMs??3500,3800)");
+mustReplace(
+  "Gp progress bar playing attr",
+  't.jsx("div",{className:"ct-progress","aria-hidden":"true",children:[1,2,3,4,5,6].map(W=>t.jsx("i",{"data-lit":W<=S},W))})',
+  't.jsx("div",{className:"ct-progress","aria-hidden":"true",children:[1,2,3,4,5,6].map(W=>t.jsx("i",{"data-lit":W<=S,"data-playing":E&&W===S?"true":void 0,style:{"--cc-step-ms":`${Math.min(C.durationMs??3500,3800)}ms`}},W))})',
+);
+
+// 2) EN dialog.assistant header subtitle + live lang payload + inline fallback text
+mustReplace(
+  "dialog.assistant subtitle",
+  '," · Bảo mật thông tin & đối chiếu số liệu ·",',
+  ',p(" · Bảo mật thông tin & đối chiếu số liệu ·"," · Privacy & numeric verification ·"),',
+);
+if (html.includes("body: JSON.stringify({ role: safeRole, persona, message })")) {
+  html = html
+    .split("body: JSON.stringify({ role: safeRole, persona, message })")
+    .join('body: JSON.stringify({ role: safeRole, persona, message, lang: isEn() ? "en" : "vi" })');
+} else if (!html.includes('body: JSON.stringify({ role: safeRole, persona, message, lang: isEn() ? "en" : "vi" })')) {
+  throw new Error("[inject_live_r_app] R100 missing target: __ccLive.chat lang body");
+}
+mustReplace(
+  "dialog.assistant inline fallback",
+  '(((k=m.summary)==null?void 0:k.label)??"Không đề xuất vay")+((ue=m.permission)!=null&&ue.shortageVnd?" · Còn thiếu "+m.permission.shortageVnd.toLocaleString("vi-VN")+" VND":"")',
+  '(((k=m.summary)==null?void 0:k.label)??p("Không đề xuất vay","No financing recommended"))+((ue=m.permission)!=null&&ue.shortageVnd?p(" · Còn thiếu "," · Remaining gap ")+m.permission.shortageVnd.toLocaleString(p("vi-VN","en-US"))+" VND":"")',
+);
+
+// 4) Remove raw CIC C1 jargon across user-facing VI & EN copy
+const cicC1Map = [
+  [
+    "Both consents (cash flow and CIC C1) and a reviewed version are required.",
+    "Both consents (cash flow and credit check) and a reviewed version are required.",
+  ],
+  [
+    "Cần quyền sử dụng dữ liệu (cả dòng tiền và CIC C1) và một phiên bản đã được kiểm tra.",
+    "Cần quyền sử dụng dữ liệu (dữ liệu dòng tiền và tra cứu tín dụng) và một phiên bản đã được kiểm tra.",
+  ],
+  [
+    "Manually enable both permissions (cash flow and CIC C1).",
+    "Manually enable both permissions (cash flow and credit check).",
+  ],
+  [
+    "Bạn chủ động bật cả hai quyền (dòng tiền và CIC C1).",
+    "Bạn chủ động bật cả hai quyền (dòng tiền và tra cứu tín dụng).",
+  ],
+  [
+    "manually enable both permissions (cash flow and CIC C1)",
+    "manually enable both permissions (cash flow and credit check)",
+  ],
+  [
+    "tự bật đủ cả hai quyền (dòng tiền và CIC C1)",
+    "tự bật đủ cả hai quyền (dòng tiền và tra cứu tín dụng)",
+  ],
+  [
+    "Attach order confirmation & CIC C1 consent before review submission",
+    "Attach order confirmation & credit check consent before review submission",
+  ],
+  [
+    "Bổ sung biên bản xác nhận đơn hàng & hồ sơ CIC C1 trước bước trình duyệt",
+    "Bổ sung biên bản xác nhận đơn hàng & xác nhận tra cứu tín dụng trước bước trình duyệt",
+  ],
+];
+for (const [oldStr, newStr] of cicC1Map) {
+  if (html.includes(oldStr)) html = html.split(oldStr).join(newStr);
+}
+mustReplace(
+  "Advice missing 1 raw key",
+  'In.length===1?k(`Còn thiếu 1 quyền bắt buộc (${In[0]}). Hãy bật đủ hai quyền ở mục Hồ sơ.`,`Missing 1 required permission (${In[0]}). Enable both permissions in Files.`)',
+  'In.length===1?k(`Còn thiếu 1 quyền bắt buộc (${In[0]==="customer_data"?"dữ liệu dòng tiền":"tra cứu tín dụng"}). Hãy bật đủ hai quyền ở mục Hồ sơ.`,`Missing 1 required permission (${In[0]==="customer_data"?"cash-flow data":"credit check"}). Enable both permissions in Files.`)',
+);
+
+// 5) Owner Phone Files tab cleanup (remove S7, raw snake_case keys, C1 tag; preserve G state & zero "C2")
+mustReplace(
+  "Data consent (S7)",
+  'k("Quyền dữ liệu","Data consent (S7)")',
+  'k("Quyền dữ liệu","Data permissions")',
+);
+mustReplace(
+  "Files raw permission key",
+  't.jsx("b",{className:"cc-mono",style:{fontSize:12},children:G}),t.jsxs("small",{children:[Se," · ",Ie]})',
+  't.jsx("b",{style:{fontSize:13.5,fontWeight:700,color:"var(--ink)",display:"block",marginBottom:2},children:Se}),t.jsx("small",{style:{color:"var(--muted)",lineHeight:1.4,display:"block"},children:Ie})',
+);
+mustReplace("CIC inquiry (C1)", "CIC inquiry (C1)", "Credit check (CIC)", { all: true });
+mustReplace("Tra cứu CIC (C1)", "Tra cứu CIC (C1)", "Tra cứu tín dụng (CIC)", { all: true });
+
+const r100PolishLayer = `
+<style id="cashcompass-r100-polish">
+/* --- 1. Animated active progress segment during Walkthrough Play --- */
+.ct-stage .ct-progress i {
+  position: relative;
+  overflow: hidden;
+}
+.ct-stage .ct-progress i[data-playing="true"]::before {
+  transform: scaleX(0) !important;
+  transition: none !important;
+}
+.ct-stage .ct-progress i[data-playing="true"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #17603a, #34c76a);
+  transform-origin: left center;
+  animation: cc-r100-step-fill var(--cc-step-ms, 3500ms) linear forwards;
+}
+@keyframes cc-r100-step-fill {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* --- 2. Owner Phone: unclipped bottom nav in BOTH embedded & standalone views --- */
+:root #root .owner.cc-mobile:not(.cc-embedded) {
+  overflow: visible !important;
+  min-height: calc(100dvh - var(--cc-hdr-h, 76px) - 70px) !important;
+}
+:root #root .owner.cc-mobile.cc-embedded {
+  overflow: hidden !important;
+}
+:root #root .owner.cc-mobile > nav {
+  display: grid !important;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  height: auto !important;
+  min-height: 62px !important;
+  padding: 6px 6px max(8px, env(safe-area-inset-bottom)) !important;
+  overflow: visible !important;
+  align-items: stretch !important;
+  gap: 2px !important;
+  flex: none !important;
+}
+:root #root .owner.cc-mobile > nav :is(a, button),
+:root #root .ct-device > * > nav :is(a, button) {
+  height: auto !important;
+  min-height: 48px !important;
+  padding: 5px 4px !important;
+  gap: 3px !important;
+  font-size: 11px !important;
+  line-height: 1.2 !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+  justify-content: center !important;
+  align-items: center !important;
+  border-radius: 12px !important;
+}
+:root #root .owner.cc-mobile > nav :is(a, button) svg,
+:root #root .ct-device > * > nav :is(a, button) svg {
+  width: 18px !important;
+  height: 18px !important;
+  flex: none !important;
+}
+:root #root .ct-device .cc-embedded .cc-content {
+  padding: 12px 12px 14px !important;
+}
+
+/* --- 3. Owner Phone What-if: sleek 3-column summary metrics --- */
+:root #root .owner.cc-mobile .sim-result {
+  border-radius: 18px !important;
+  padding: 14px !important;
+  border: 1px solid rgba(23, 96, 58, .14) !important;
+  box-shadow: 0 10px 24px -18px rgba(15, 64, 38, .32) !important;
+}
+:root #root .owner.cc-mobile .sim-metrics {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 6px !important;
+  margin-top: 0 !important;
+  margin-bottom: 12px !important;
+}
+:root #root .owner.cc-mobile .sim-metrics > div {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: flex-start !important;
+  justify-content: space-between !important;
+  gap: 4px !important;
+  min-width: 0 !important;
+  padding: 8px 8px !important;
+  border-radius: 11px !important;
+  background: rgba(23, 96, 58, .05) !important;
+  border: 1px solid rgba(23, 96, 58, .13) !important;
+  font-size: 10.5px !important;
+  line-height: 1.25 !important;
+  color: var(--muted) !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile .sim-metrics > div {
+  background: rgba(120, 209, 142, .08) !important;
+  border-color: rgba(120, 209, 142, .22) !important;
+}
+:root #root .owner.cc-mobile .sim-metrics strong {
+  font-size: 13.5px !important;
+  font-weight: 760 !important;
+  letter-spacing: -0.02em !important;
+  color: var(--ink) !important;
+  font-variant-numeric: tabular-nums !important;
+  white-space: nowrap !important;
+}
+:root #root .owner.cc-mobile .sim-metrics > div:nth-child(2) strong {
+  color: #17603a !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile .sim-metrics > div:nth-child(2) strong {
+  color: #7ee39b !important;
+}
+:root #root .owner.cc-mobile .sim-result p {
+  font-size: 12px !important;
+  line-height: 1.45 !important;
+  margin-top: 8px !important;
+  color: var(--muted) !important;
+}
+:root #root .owner.cc-mobile .sim-result details {
+  margin-top: 10px !important;
+  padding-top: 10px !important;
+  border-top: 1px solid rgba(23, 96, 58, .12) !important;
+}
+:root #root .owner.cc-mobile .sim-result details summary {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  font-size: 12.5px !important;
+  font-weight: 700 !important;
+  color: #17603a !important;
+  cursor: pointer !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile .sim-result details summary {
+  color: #7ee39b !important;
+}
+
+/* --- 4. Owner Phone Advice Locked Card polish --- */
+:root #root .owner.cc-mobile .card.owner-report {
+  border-radius: 20px !important;
+  padding: 22px 18px !important;
+  border: 1px solid rgba(23, 96, 58, .15) !important;
+  box-shadow: 0 14px 32px -20px rgba(15, 64, 38, .35) !important;
+  background: linear-gradient(180deg, #ffffff 0%, #f7fcf8 100%) !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile .card.owner-report {
+  background: linear-gradient(180deg, #132d1f 0%, #102519 100%) !important;
+  border-color: rgba(120, 209, 142, .22) !important;
+}
+:root #root .owner.cc-mobile .card.owner-report > svg {
+  width: 44px !important;
+  height: 44px !important;
+  padding: 10px !important;
+  border-radius: 14px !important;
+  background: rgba(23, 96, 58, .09) !important;
+  color: #17603a !important;
+  margin: 0 0 12px !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile .card.owner-report > svg {
+  background: rgba(120, 209, 142, .14) !important;
+  color: #7ee39b !important;
+}
+:root #root .owner.cc-mobile .card.owner-report > h2 {
+  font-size: 17px !important;
+  margin: 0 0 6px !important;
+}
+:root #root .owner.cc-mobile .card.owner-report > p {
+  font-size: 13px !important;
+  line-height: 1.5 !important;
+  color: var(--muted) !important;
+  margin: 0 0 16px !important;
+}
+:root #root .owner.cc-mobile .card.owner-report > button {
+  background: linear-gradient(135deg, #17603a, #24804a) !important;
+  color: #fff !important;
+  border: 0 !important;
+  border-radius: 12px !important;
+  padding: 10px 18px !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  box-shadow: 0 8px 18px -10px rgba(15, 64, 38, .6) !important;
+}
+:root #root .owner.cc-mobile .card.owner-report > button:hover {
+  filter: brightness(1.06) !important;
+}
+
+/* --- 5. Owner Phone Files Tab: consistent Off/On toggle buttons --- */
+:root #root .owner.cc-mobile .owner-doc button[aria-pressed="false"],
+:root #root .owner.cc-mobile .owner-doc:nth-child(2) button[aria-pressed="false"] {
+  --glass-top: #f4f7f5 !important;
+  --glass-base: #e7eeea !important;
+  --glass-edge: #c3d1c9 !important;
+  --glass-ink: #344a3d !important;
+  background: #f1f5f3 !important;
+  border: 1px solid #cbd7d0 !important;
+  color: #364d40 !important;
+  box-shadow: none !important;
+  min-width: 64px !important;
+  min-height: 36px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+:root #root .owner.cc-mobile .owner-doc button[aria-pressed="true"],
+:root #root .owner.cc-mobile .owner-doc:nth-child(2) button[aria-pressed="true"] {
+  --glass-top: #24804a !important;
+  --glass-base: #17603a !important;
+  --glass-edge: #17603a !important;
+  --glass-ink: #ffffff !important;
+  background: linear-gradient(135deg, #17603a, #24804a) !important;
+  border: 1px solid #17603a !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 14px -8px rgba(15, 64, 38, .6) !important;
+  min-width: 64px !important;
+  min-height: 36px !important;
+  border-radius: 999px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+</style>`;
+
 const finalBodyCloseIdx = html.lastIndexOf("</body>");
 if (finalBodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
 }
-html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + html.slice(finalBodyCloseIdx);
+html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + r100PolishLayer + html.slice(finalBodyCloseIdx);
 
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");

@@ -336,6 +336,7 @@ class ChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     history: list[ChatTurn] = Field(default_factory=list, max_length=20)
     scenario_id: str | None = Field(default=None, max_length=64)
+    lang: Literal["vi", "en"] = "vi"
 
 
 class ChatResponse(BaseModel):

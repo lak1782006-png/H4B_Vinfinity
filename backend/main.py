@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import time
 import unicodedata
 import uuid
@@ -630,6 +631,191 @@ def parse_call_note(
     )
 
 
+_VI_DIACRITIC_RE = re.compile(
+    r"[àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ]",
+    re.IGNORECASE,
+)
+
+_EN_PRODUCT_NAMES = {
+    "P-VPB-FACT": "VPBank Domestic Factoring",
+    "P-VPB-REV": "VPBank Revolving Working Capital",
+    "P-VPB-TERM": "VPBank Term Loan",
+    "P-VPB-OD": "VPBank Overdraft",
+    "P-VPB-HKD": "VPBank Household Business Loan",
+    "P-MB-WC": "Market Working Capital Term Loan",
+}
+
+
+def _fmt_vnd_en(val: float | None) -> str:
+    if val is None:
+        return "0 VND"
+    return f"{round(float(val)):,} VND"
+
+
+def _build_deterministic_en_chat_reply(
+    sme_id: str,
+    role: RoleEnum,
+    live: dict[str, Any],
+    pre_approval_sme: bool,
+) -> str:
+    gap = live["gap"]
+    dec = live["decision"]
+    summary = live["summary"]
+    need_vnd = int(gap.need_with_buffer_26w_vnd)
+    deficit_vnd = abs(int(gap.min_26w_bal_vnd))
+    buffer_vnd = int(gap.safety_buffer_vnd)
+    min_week = int(gap.min_26w_week)
+    rec_week = gap.recovery_week
+    need_date = str(gap.need_date or "N/A")
+    days_left = gap.days_until_need_date
+    days_note = f" ({days_left} days left)" if days_left is not None else ""
+
+    lines = [
+        f"Here is the verified working-capital summary for **{sme_id}**:",
+        "",
+        "1. **Cash-Flow & Funding Need (Verified)**",
+        f"- **Peak shortfall (26 weeks):** {_fmt_vnd_en(deficit_vnd)} (trough in week {min_week}).",
+        f"- **Safety buffer:** {_fmt_vnd_en(buffer_vnd)}.",
+        f"- **Total funding need with buffer:** {_fmt_vnd_en(need_vnd)} (needed by {need_date}{days_note}).",
+        (
+            f"- **Projected recovery week:** Week {rec_week}."
+            if rec_week is not None
+            else "- **Projected recovery:** Cash balance does not recover above the safety buffer within 26 weeks."
+        ),
+    ]
+
+    if pre_approval_sme:
+        lines.extend(
+            [
+                "",
+                "2. **Next Steps**",
+                "- Enable both required permissions (cash-flow data and credit check) in **Files** and wait for independent review before financing recommendations are released.",
+                "- You can continue exploring your 26-week forecast and What-if scenarios in the meantime.",
+            ]
+        )
+        return "\n".join(lines)
+
+    rec_val = dec.recommendation_type.value
+    rec_label = {
+        "FINANCE": "Financing recommended",
+        "NON_CREDIT_FIRST": "Non-credit actions recommended first",
+        "DO_NOT_BORROW_STRUCTURAL": "Structural loss — borrowing not recommended",
+    }.get(rec_val, "Under review")
+
+    lines.extend(["", "2. **Recommended Option**", f"- **Recommendation:** {rec_label}."])
+    primary = dec.primary_product
+    if primary is not None:
+        p_name = _EN_PRODUCT_NAMES.get(primary.product_id, "Working capital facility")
+        lines.extend(
+            [
+                f"- **Primary option:** {p_name}.",
+                f"- **Indicative limit:** {_fmt_vnd_en(primary.recommended_limit_vnd)} ({primary.coverage_pct:.1f}% coverage).",
+                f"- **Reference annual rate:** {primary.interest_rate_pct:.2f}%/year.",
+                f"- **Estimated disbursement time:** {primary.disbursement_days} days.",
+                f"- **Estimated financing cost:** {_fmt_vnd_en(dec.blended_plan.estimated_interest_cost_vnd)}.",
+            ]
+        )
+    elif rec_val == "DO_NOT_BORROW_STRUCTURAL":
+        gm = summary.get("gross_margin_pct")
+        opex = summary.get("opex_pct")
+        if gm is not None and opex is not None:
+            lines.append(
+                f"- Gross margin ({float(gm):.2f}%) is below operating expense ratio ({float(opex):.2f}%). Prioritize collecting overdue receivables and reviewing operating costs before considering new borrowing."
+            )
+        else:
+            lines.append(
+                "- Prioritize collecting overdue receivables, negotiating supplier payment terms, and reviewing operating costs before considering new borrowing."
+            )
+
+    if role != RoleEnum.SME and dec.vpbank_alternative is not None:
+        alt = dec.vpbank_alternative
+        alt_name = _EN_PRODUCT_NAMES.get(alt.product_id, "VPBank alternative facility")
+        be = f", break-even rate {alt.break_even_rate_pct:.2f}%/year" if alt.break_even_rate_pct is not None else ""
+        lines.append(
+            f"- **Internal RM benchmark:** {alt_name} ({alt.disbursement_days} days{be})."
+        )
+
+    lines.extend(
+        [
+            "",
+            "*Note: This is a pre-screened analytical summary for review, not a loan approval commitment.*",
+        ]
+    )
+    return "\n".join(lines)
+
+
+def _localize_chat_reply_en(
+    reply_vi: str,
+    sme_id: str,
+    role: RoleEnum,
+    live: dict[str, Any],
+    pre_approval_sme: bool,
+) -> str:
+    fallback = _build_deterministic_en_chat_reply(sme_id, role, live, pre_approval_sme)
+    cfg = orchestrator.gateway.config
+    if not (cfg.gemini_api_key or cfg.openai_api_key):
+        return fallback
+
+    sme_rule = (
+        "Strictly omit any internal RM break-even pricing (never mention 9.77% or RAROC)."
+        if role == RoleEnum.SME
+        else "Keep any RM-only benchmark numbers exact if present in the source."
+    )
+    system_prompt = (
+        "Translate the Vietnamese banking assistant reply into concise, clear, natural English. "
+        "Preserve EVERY numeric figure, VND amount, percentage, week number, and date EXACTLY as written "
+        "(you may replace dot thousands separators with commas for VND, e.g. 4.035.000.000 -> 4,035,000,000). "
+        "Replace internal codes with plain English: FINANCE -> Financing recommended, "
+        "DO_NOT_BORROW_STRUCTURAL -> Structural loss — borrowing not recommended, "
+        "NON_CREDIT_FIRST -> Non-credit actions first, "
+        "P-VPB-FACT -> VPBank Domestic Factoring, P-VPB-REV -> VPBank Revolving Working Capital, "
+        "P-MB-WC -> Market Working Capital Term Loan. "
+        "Omit raw snake_case flags such as persistent_gap_flag or recurrence_flag. "
+        "Never promise or imply loan approval. "
+        f"{sme_rule} "
+        "Output ONLY the translated English markdown."
+    )
+    res = orchestrator.gateway.generate(
+        LLMRequest(
+            prompt=reply_vi,
+            system_instruction=system_prompt,
+            temperature=0.0,
+            deterministic_fallback_text=fallback,
+        )
+    )
+    if res.provider_used == "deterministic_fallback":
+        return fallback
+    en_text = (res.content or "").strip()
+
+    if not en_text:
+        return fallback
+    if len(_VI_DIACRITIC_RE.findall(en_text)) > 2:
+        return fallback
+    if find_approval_violations(en_text):
+        return fallback
+    if role == RoleEnum.SME:
+        low = en_text.lower()
+        if "9.77" in low or "9,77" in low or "raroc" in low:
+            return fallback
+        if pre_approval_sme and any(k in low for k in ("vpbank domestic factoring", "p-vpb-fact", "p-vpb-rev", "13.7%")):
+            return fallback
+    if any(code in en_text for code in ("DO_NOT_BORROW_STRUCTURAL", "persistent_gap_flag", "recurrence_flag")):
+        return fallback
+
+    allowed_nums = collect_allowed_numbers(
+        case_summary=live["summary"],
+        gap_metrics=live["gap"],
+        decision=None if pre_approval_sme else live["decision"],
+        cashflow_26w=live["cashflow_26w"],
+        wc_metrics=live["wc"],
+        trace=live["dec_res"],
+    )
+    ok, _bad = verify_numbers(en_text, allowed_nums, trusted_doc_ids=get_known_doc_ids())
+    if not ok:
+        return fallback
+    return en_text
+
+
 @app.post("/api/v1/cases/{sme_id}/chat", response_model=ChatResponse, tags=["AI Advisory"])
 def chat_with_agent(
     sme_id: str,
@@ -640,6 +826,7 @@ def chat_with_agent(
     _enforce_sme_actor_isolation(sme_id, payload.role, x_actor_sme_id)
     live = _evaluate_case_live(sme_id, scenario_id=payload.scenario_id)
     gov = store.build_governance(sme_id, scenario_id=payload.scenario_id)
+    en = payload.lang == "en"
 
     # B5 Mandatory Ordering: PII-First Masking -> Multi-Turn History Injection Scan
     masked_msg, redactions = mask_pii_first(payload.message)
@@ -661,8 +848,13 @@ def chat_with_agent(
         return ChatResponse(
             sme_id=sme_id,
             reply=(
-                "Yêu cầu bị từ chối bởi cổng bảo mật: phát hiện dấu hiệu ghi đè chỉ thị hệ thống "
-                "trong hội thoại. Vui lòng đặt câu hỏi về dòng tiền hoặc điều kiện tài trợ hợp lệ."
+                "Request blocked by security guardrails: detected an attempt to override system instructions. "
+                "Please ask a valid question about cash flow or financing options."
+                if en
+                else (
+                    "Yêu cầu bị từ chối bởi cổng bảo mật: phát hiện dấu hiệu ghi đè chỉ thị hệ thống "
+                    "trong hội thoại. Vui lòng đặt câu hỏi về dòng tiền hoặc điều kiện tài trợ hợp lệ."
+                )
             ),
             citations=[],
             guardrails=GuardrailReport(
@@ -690,8 +882,13 @@ def chat_with_agent(
         return ChatResponse(
             sme_id=sme_id,
             reply=(
-                f"Từ chối theo nguyên tắc cô lập dữ liệu (VPBank Red Line #4): không được dùng hoặc "
-                f"truy vấn dữ liệu của hồ sơ khác ({', '.join(foreign_smes)}) trong phiên làm việc {sme_id}."
+                f"Blocked under data-isolation policy (VPBank Red Line #4): cannot access or "
+                f"reference another case ({', '.join(foreign_smes)}) during the {sme_id} session."
+                if en
+                else (
+                    f"Từ chối theo nguyên tắc cô lập dữ liệu (VPBank Red Line #4): không được dùng hoặc "
+                    f"truy vấn dữ liệu của hồ sơ khác ({', '.join(foreign_smes)}) trong phiên làm việc {sme_id}."
+                )
             ),
             citations=[],
             guardrails=GuardrailReport(
@@ -724,8 +921,13 @@ def chat_with_agent(
         return ChatResponse(
             sme_id=sme_id,
             reply=(
-                "Thiếu dữ liệu trên System of Record hoặc yêu cầu vượt thẩm quyền cam kết lãi suất; "
-                "hệ thống không tự suy đoán số liệu và đã ghi nhận để RM/Knowledge Base xử lý."
+                "This request requires data not present in the System of Record or asks for a rate/approval commitment beyond scope. "
+                "The system does not guess figures and has logged the query for RM review."
+                if en
+                else (
+                    "Thiếu dữ liệu trên System of Record hoặc yêu cầu vượt thẩm quyền cam kết lãi suất; "
+                    "hệ thống không tự suy đoán số liệu và đã ghi nhận để RM/Knowledge Base xử lý."
+                )
             ),
             citations=query_legal_rag(
                 masked_msg,
@@ -757,12 +959,25 @@ def chat_with_agent(
         gov=gov,
     )
 
+    reply_text = (
+        _localize_chat_reply_en(
+            agent_res.reply,
+            sme_id=sme_id,
+            role=payload.role,
+            live=live,
+            pre_approval_sme=pre_approval_sme,
+        )
+        if en
+        else agent_res.reply
+    )
+
     store.append_audit(
         sme_id,
         payload.role.value,
         "AI_CHAT_ANSWERED",
         {
             "persona": payload.persona.value,
+            "lang": payload.lang,
             "pre_approval_firewall_applied": pre_approval_sme,
             "pii_redactions": redactions,
             "numbers_verified": agent_res.numbers_verified,
@@ -778,7 +993,7 @@ def chat_with_agent(
 
     return ChatResponse(
         sme_id=sme_id,
-        reply=agent_res.reply,
+        reply=reply_text,
         citations=agent_res.citations,
         guardrails=GuardrailReport(
             pii_masked=True,
