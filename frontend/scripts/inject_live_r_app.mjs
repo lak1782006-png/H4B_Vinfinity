@@ -4680,10 +4680,10 @@ a[href*="#/linked/"] {
 :root #root > footer.wrap.r55-footer {
   margin-bottom: 0 !important;
 }
-/* Hide removed step guide, duplicate RM portfolio link, audit/ledger, Gate C2, tier notes, status pill & sidebar Portfolio link */
+/* Hide removed step guide, top Forecast/RM links bar, audit/ledger, Gate C2, tier notes, status pill & sidebar Portfolio link */
 #cc-r101-step-guide,
 #cc-r101-footer,
-:root #root main.rm-case .rm-links > a[href="#/rm"],
+:root #root main.rm-case .rm-links,
 :root #root .wf-heading > span[role="status"],
 :root #root .wf-heading span[role="status"],
 :root #root .forecast-page .mode-switch .rail-links > a[href="#/rm"],
@@ -4798,13 +4798,19 @@ a[href*="#/linked/"] {
 .rm-case.cc-r101-rm-fade .advice-grid .card > * {
   animation: cc-cell-content-fade 220ms ease-out both !important;
 }
-/* Align the 3 lines above Funding options (kicker, title, SME switcher) flush with Funding options h1 */
+/* Align the 3 lines above Funding options (kicker, title, SME switcher) optically flush with Funding options h1 */
 :root #root main.rm-case .rm-id,
 :root #root main.rm-case .rm-id small,
-:root #root main.rm-case .rm-id h2,
-:root #root main.rm-case .wf-heading,
-:root #root main.rm-case .wf-heading h1 {
+:root #root main.rm-case .wf-heading {
   margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+:root #root main.rm-case .rm-id h2 {
+  margin-left: -0.04em !important;
+  padding-left: 0 !important;
+}
+:root #root main.rm-case .wf-heading h1 {
+  margin-left: -0.06em !important;
   padding-left: 0 !important;
 }
 :root #root main.rm-case .rm-switch {

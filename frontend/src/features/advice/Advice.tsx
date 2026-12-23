@@ -9,7 +9,6 @@ import {
 } from "../../api/liveBridge";
 import { Assistant } from "./Assistant";
 import {
-  ArrowLeft,
   ClipboardList,
   Eye,
   FilePenLine,
@@ -115,19 +114,20 @@ export function Advice({
     : t("Kế hoạch hành động", "Action plan");
   return (
     <main className="wrap rm-case">
-      <div className="rm-links">
-        <a className="back" href={"#" + basePrefix + "/forecast/" + id}><ArrowLeft size={16}/>{t("Dự báo","Forecast")} · {id}</a>
-        {independentRm ? (
-          onResetRm && (
-            <button type="button" className="rg-reset-btn" onClick={onResetRm}>
-              <RotateCcw size={14} aria-hidden="true" />
-              {t("Đặt lại phiên RM", "Reset RM session")}
-            </button>
-          )
-        ) : (
-          <a href={ownerUrl}>{t("Cổng chủ doanh nghiệp","Owner portal")} ↗</a>
-        )}
-      </div>
+      {(independentRm ? Boolean(onResetRm) : true) && (
+        <div className="rm-links">
+          {independentRm ? (
+            onResetRm && (
+              <button type="button" className="rg-reset-btn" onClick={onResetRm}>
+                <RotateCcw size={14} aria-hidden="true" />
+                {t("Đặt lại phiên RM", "Reset RM session")}
+              </button>
+            )
+          ) : (
+            <a href={ownerUrl}>{t("Cổng chủ doanh nghiệp","Owner portal")} ↗</a>
+          )}
+        </div>
+      )}
       {independentRm && (
         <p className="wf-session-tag">
           {t(
