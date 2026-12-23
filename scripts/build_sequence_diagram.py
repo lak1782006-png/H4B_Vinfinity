@@ -1,9 +1,9 @@
 """Build Deliverable #6: High-Level Business Sequence Diagram (SVG, 2x Retina PNG, PDF, Mermaid .mmd).
 
-Executive Banking Theme Kit v1.0 (GEMINI.md Stack A: Plus Jakarta Sans + JetBrains Mono).
-Synced with CashCompass MVP (main @ 998674d), BRD v3.0, and Business Flow v3.3.
+Unified CashCompass Executive Banking Theme Kit (VPBank Forest/Emerald/Crimson + Plus Jakarta Sans + JetBrains Mono).
+Aligned with VINfinity_Theme Kit/diagram-style-guide.md, theme-tokens.json, and Business Flow v3.3.
 
-6 Business Actors × 4 High-Level Business Stages (zero API/code jargon):
+6 Business Actors × 4 High-Level Business Stages (content preserved verbatim):
 01. Independent SME Self-Service & Data Consent (PDPL 91/2025)
 02. RM Portfolio Triage, What-If Stress Test & AI Copilot (Independent Bank Track)
 03. RM Verification, Evidence & Maker Submission
@@ -31,24 +31,26 @@ BROWSER_CANDIDATES = [
     Path(r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"),
 ]
 
-# 6 Business Actors: (id, line1, line2, header_fill, stroke, lane_tint)
-# Exact GEMINI.md Section 2 Semantic Swimlane Palette
-PARTICIPANTS: list[tuple[str, str, str, str, str, str]] = [
-    ("sme", "SME / HKD Owner", "Self-Service Portal", "#1D5FA7", "#15477D", "#EFF6FF"),
-    ("rm", "Relationship Manager", "Maker · Portfolio & Verify", "#C99A2E", "#96721F", "#FDF8EC"),
-    ("checker", "Credit Checker", "Independent 4-Eyes", "#C8102E", "#8F0B20", "#FEF2F4"),
-    ("engine", "CashCompass Engine", "0-LLM · Deterministic Math", "#063729", "#063729", "#E3F5EC"),
-    ("ai", "AI Advisory Copilot", "PII-Safe · Legal Guardrails", "#5B3FD3", "#402B99", "#F3F0FF"),
-    ("gov", "Governance & Audit", "Consent · SLA · SHA-256", "#0B4F3A", "#063729", "#F2FAF6"),
+# 6 Business Actors: (id, line1, line2, accent_bar, card_fill, card_stroke, title_ink, sub_ink)
+# Locked to VINfinity_Theme Kit/diagram-style-guide.md & theme-tokens.json semantic palette
+PARTICIPANTS: list[tuple[str, str, str, str, str, str, str, str]] = [
+    ("sme", "SME / HKD Owner", "Self-Service Portal", "#1D5FA7", "#EFF6FF", "#93C5FD", "#134E8E", "#1D5FA7"),
+    ("rm", "Relationship Manager", "Maker · Portfolio & Verify", "#C99A2E", "#FDF8EC", "#E5C77B", "#7A5810", "#96721F"),
+    ("checker", "Credit Checker", "Independent 4-Eyes", "#C8102E", "#FEF2F4", "#F5A3B1", "#8F0B20", "#B91C1C"),
+    ("engine", "CashCompass Engine", "0-LLM · Deterministic Math", "#063729", "#E3F5EC", "#6EC498", "#063729", "#0B4F3A"),
+    ("ai", "AI Advisory Copilot", "PII-Safe · Legal Guardrails", "#5B3FD3", "#F3F0FF", "#B8A6F5", "#3B2699", "#5B3FD3"),
+    ("gov", "Governance & Audit", "Consent · SLA · SHA-256", "#0B4F3A", "#F2FAF6", "#86C9A8", "#063729", "#0B4F3A"),
 ]
 
 # Step tuple: (kind, src, dst, label)
 # kind in {"sync", "return", "note", "alt"}
-SECTIONS: list[tuple[str, str, str, list[tuple[str, str, str, str]]]] = [
+# Stage tuple: (idx, title, stage_accent, stage_tint, steps)
+SECTIONS: list[tuple[str, str, str, str, list[tuple[str, str, str, str]]]] = [
     (
         "01",
         "Independent SME Self-Service & Data Consent (PDPL 91/2025)",
-        "#EFF6FF",
+        "#1D5FA7",
+        "#F7FAFF",
         [
             ("sync", "sme", "engine", "Explore 26-week cashflow forecast & test What-If scenarios (delayed receipts, supplier +15d)"),
             ("return", "engine", "sme", "Show cashflow trough, safety buffer & funding need (credit advice stays locked behind firewall)"),
@@ -67,7 +69,8 @@ SECTIONS: list[tuple[str, str, str, list[tuple[str, str, str, str]]]] = [
     (
         "02",
         "RM Portfolio Triage, What-If Stress Test & AI Copilot (Independent Bank Track)",
-        "#FDF8EC",
+        "#C99A2E",
+        "#FFFDF7",
         [
             ("sync", "rm", "engine", "Open 4-case portfolio (SME0009, SME1091, SME0007, SME1338) & inspect 26w forecast + product ranking"),
             ("return", "engine", "rm", "Return eligible/excluded products, VPBank benchmark (9.77% RM-only) & 10-criterion matrix (A1–A10)"),
@@ -81,7 +84,8 @@ SECTIONS: list[tuple[str, str, str, list[tuple[str, str, str, str]]]] = [
     (
         "03",
         "RM Verification, Evidence & Maker Submission",
-        "#F2FAF6",
+        "#008A43",
+        "#F6FBF8",
         [
             ("sync", "rm", "engine", "Verify checklist documents (3/3 or 4/4), record repayment evidence & optional product override with reason"),
             ("sync", "rm", "gov", "Attest accuracy & submit advisory package for independent 4-Eyes review"),
@@ -92,7 +96,8 @@ SECTIONS: list[tuple[str, str, str, list[tuple[str, str, str, str]]]] = [
     (
         "04",
         "Independent 4-Eyes Checker Review, SLA Lock & Controlled Release",
-        "#FEF2F4",
+        "#C8102E",
+        "#FFF9FA",
         [
             ("sync", "checker", "gov", "Open side-by-side comparison (Engine pick vs RM selection, evidence & submission history)"),
             ("sync", "checker", "gov", "Run Disbursement SLA Check (Review Date + Disbursement Lead Days ≤ Payment Due Date)"),
@@ -118,205 +123,312 @@ def _find_browser() -> Path:
 
 
 def _estimate_text_width(text: str, font_size: float, bold: bool = False) -> float:
-    return len(text) * font_size * (0.56 if bold else 0.525)
+    return len(text) * font_size * (0.565 if bold else 0.53)
 
 
 def build_svg() -> tuple[str, int, int]:
-    width = 1860
-    left_pad = 152
-    right_pad = 152
+    width = 1920
+    margin_x = 34
+    left_pad = 164
+    right_pad = 164
     usable_w = width - left_pad - right_pad
     n = len(PARTICIPANTS)
     col_step = usable_w / (n - 1)
     xs = {pid: left_pad + i * col_step for i, (pid, *_) in enumerate(PARTICIPANTS)}
 
-    brand_bar_y = 0
-    header_box_y = 22
-    header_box_h = 72
-    part_y = 112
-    box_w = 228
-    box_h = 56
-    cur_y = part_y + box_h + 26
+    header_h = 98
+    part_y = header_h + 24
+    box_w = 246
+    box_h = 62
+    cur_y = part_y + box_h + 24
 
     lane_rects: list[str] = []
     bg_elems: list[str] = []
     fg_elems: list[str] = []
 
-    for idx, title, bg, steps in SECTIONS:
+    for idx, title, stage_accent, stage_tint, steps in SECTIONS:
         sec_start_y = cur_y
-        row_h = 46
-        sec_h = 38 + len(steps) * row_h + 16
+        sec_hdr_h = 38
+        row_h = 54
+        sec_h = sec_hdr_h + len(steps) * row_h + 18
+
+        # Stage outer card
         bg_elems.append(
-            f'<rect x="30" y="{sec_start_y}" width="{width - 60}" height="{sec_h}" '
-            f'rx="9" fill="{bg}" stroke="#DCE5E0" stroke-width="1.3"/>'
+            f'<rect x="{margin_x}" y="{sec_start_y}" width="{width - 2 * margin_x}" height="{sec_h}" '
+            f'rx="10" fill="{stage_tint}" stroke="#DCE5E0" stroke-width="1.35"/>'
         )
+        # Stage top header strip (clean mint-slate Executive Banking style matching Business Flow)
         bg_elems.append(
-            f'<rect x="30" y="{sec_start_y}" width="{width - 60}" height="32" '
-            f'rx="9" fill="#063729"/>'
+            f'<path d="M{margin_x + 10},{sec_start_y} H{width - margin_x - 10} '
+            f'Q{width - margin_x},{sec_start_y} {width - margin_x},{sec_start_y + 10} '
+            f'V{sec_start_y + sec_hdr_h} H{margin_x} V{sec_start_y + 10} '
+            f'Q{margin_x},{sec_start_y} {margin_x + 10},{sec_start_y} Z" '
+            f'fill="#EDF6F1"/>'
         )
+        # Hairline divider under stage header
         bg_elems.append(
-            f'<rect x="30" y="{sec_start_y + 20}" width="{width - 60}" height="12" fill="#063729"/>'
+            f'<line x1="{margin_x}" y1="{sec_start_y + sec_hdr_h}" '
+            f'x2="{width - margin_x}" y2="{sec_start_y + sec_hdr_h}" '
+            f'stroke="#CFE3D8" stroke-width="1.2"/>'
         )
+        # Left semantic accent bar along the stage header
         bg_elems.append(
-            f'<rect x="30" y="{sec_start_y + 30}" width="{width - 60}" height="2.2" fill="#009B4D"/>'
+            f'<rect x="{margin_x}" y="{sec_start_y}" width="6" height="{sec_hdr_h}" '
+            f'rx="3" fill="{stage_accent}"/>'
+        )
+        # Stage number pill
+        fg_elems.append(
+            f'<rect x="{margin_x + 18}" y="{sec_start_y + 7}" width="36" height="24" rx="6" fill="#063729"/>'
         )
         fg_elems.append(
-            f'<text x="48" y="{sec_start_y + 21}" font-family="JetBrains Mono, Consolas, monospace" '
-            f'font-size="13.5" font-weight="700" fill="#10B981">{html.escape(idx)}</text>'
+            f'<text x="{margin_x + 36}" y="{sec_start_y + 23.5}" text-anchor="middle" '
+            f'font-family="JetBrains Mono, Consolas, monospace" '
+            f'font-size="12.5" font-weight="700" fill="#00D46A">{html.escape(idx)}</text>'
         )
+        # Stage title
         fg_elems.append(
-            f'<text x="78" y="{sec_start_y + 21}" font-family="Plus Jakarta Sans, Segoe UI, sans-serif" '
-            f'font-size="14.5" font-weight="700" fill="#FFFFFF">{html.escape(title)}</text>'
+            f'<text x="{margin_x + 66}" y="{sec_start_y + 24}" '
+            f'font-family="Plus Jakarta Sans, Segoe UI, sans-serif" '
+            f'font-size="15" font-weight="700" fill="#063729">{html.escape(title)}</text>'
         )
 
-        y = sec_start_y + 68
+        y = sec_start_y + sec_hdr_h + 36
         for kind, src, dst, label in steps:
             x1 = xs[src]
             x2 = xs[dst]
             if kind == "note":
-                tw = _estimate_text_width(label, 11.6, bold=True) + 38
-                nw = max(560.0, min(width - 120.0, tw))
-                nx = max(48.0, min(width - 48.0 - nw, x1 - nw / 2))
+                tw = _estimate_text_width(label, 12.6, bold=True) + 52
+                nw = max(620.0, min(width - 2 * margin_x - 36.0, tw))
+                nx = max(margin_x + 18.0, min(width - margin_x - 18.0 - nw, x1 - nw / 2))
                 fg_elems.append(
-                    f'<rect x="{nx:.1f}" y="{y - 17}" width="{nw:.1f}" height="29" rx="6" '
-                    f'fill="#FDF8EC" stroke="#C99A2E" stroke-width="1.35" stroke-dasharray="4,2"/>'
+                    f'<rect x="{nx:.1f}" y="{y - 18}" width="{nw:.1f}" height="34" rx="7" '
+                    f'fill="#FDF8EC" stroke="#C99A2E" stroke-width="1.5" stroke-dasharray="5,3" filter="url(#softShadow)"/>'
                 )
                 fg_elems.append(
-                    f'<text x="{nx + nw / 2:.1f}" y="{y + 2}" text-anchor="middle" '
+                    f'<rect x="{nx:.1f}" y="{y - 18}" width="5" height="34" rx="2.5" fill="#C99A2E"/>'
+                )
+                fg_elems.append(
+                    f'<text x="{nx + nw / 2 + 2:.1f}" y="{y + 3.5}" text-anchor="middle" '
                     f'font-family="Plus Jakarta Sans, Segoe UI, sans-serif" '
-                    f'font-size="11.6" font-weight="600" fill="#5C4308">{html.escape(label)}</text>'
+                    f'font-size="12.6" font-weight="600" fill="#5C4308">{html.escape(label)}</text>'
                 )
             elif kind == "alt":
-                full_alt = f"DECISION  ·  {label}"
-                needed = _estimate_text_width(full_alt, 11.2, bold=True) + 40
-                aw = max(abs(x2 - x1) + 90, needed)
-                aw = min(width - 92.0, aw)
-                ax = max(46.0, min(width - 46.0 - aw, (x1 + x2) / 2 - aw / 2))
+                badge_w = 88.0
+                text_w = _estimate_text_width(label, 12.2, bold=True)
+                aw = max(abs(x2 - x1) + 120.0, badge_w + text_w + 46.0)
+                aw = min(width - 2 * margin_x - 32.0, aw)
+                ax = max(margin_x + 16.0, min(width - margin_x - 16.0 - aw, (x1 + x2) / 2 - aw / 2))
                 fg_elems.append(
-                    f'<rect x="{ax:.1f}" y="{y - 17}" width="{aw:.1f}" height="29" rx="6" '
-                    f'fill="#FEF2F4" stroke="#C8102E" stroke-width="1.4"/>'
+                    f'<rect x="{ax:.1f}" y="{y - 18}" width="{aw:.1f}" height="34" rx="7" '
+                    f'fill="#FEF2F4" stroke="#C8102E" stroke-width="1.5" filter="url(#softShadow)"/>'
                 )
                 fg_elems.append(
-                    f'<text x="{ax + aw / 2:.1f}" y="{y + 2}" text-anchor="middle" '
+                    f'<rect x="{ax + 7:.1f}" y="{y - 12}" width="{badge_w:.1f}" height="22" rx="5" fill="#C8102E"/>'
+                )
+                fg_elems.append(
+                    f'<text x="{ax + 7 + badge_w / 2:.1f}" y="{y + 3}" text-anchor="middle" '
+                    f'font-family="JetBrains Mono, Consolas, monospace" '
+                    f'font-size="10.8" font-weight="700" fill="#FFFFFF">DECISION</text>'
+                )
+                fg_elems.append(
+                    f'<text x="{ax + badge_w + 18 + (aw - badge_w - 26) / 2:.1f}" y="{y + 3.5}" text-anchor="middle" '
                     f'font-family="Plus Jakarta Sans, Segoe UI, sans-serif" '
-                    f'font-size="11.2" font-weight="700" fill="#8F0B20">{html.escape(full_alt)}</text>'
+                    f'font-size="12.2" font-weight="700" fill="#8F0B20">{html.escape(label)}</text>'
                 )
             else:
                 is_ret = kind == "return"
                 stroke = "#475569" if is_ret else "#063729"
-                dash = ' stroke-dasharray="6,4"' if is_ret else ""
+                dash = ' stroke-dasharray="7,4"' if is_ret else ""
                 marker = "url(#arrRet)" if is_ret else "url(#arrSync)"
+                # Endpoint anchor dot on sender lifeline
                 fg_elems.append(
-                    f'<line x1="{x1:.1f}" y1="{y}" x2="{x2:.1f}" y2="{y}" '
+                    f'<circle cx="{x1:.1f}" cy="{y + 6}" r="3.4" fill="{stroke}"/>'
+                )
+                # Arrow line
+                fg_elems.append(
+                    f'<line x1="{x1:.1f}" y1="{y + 6}" x2="{x2:.1f}" y2="{y + 6}" '
                     f'stroke="{stroke}" stroke-width="2.1"{dash} marker-end="{marker}"/>'
                 )
+                # Crisp white pill label centered above the arrow
                 mid_x = (x1 + x2) / 2
-                tw = min(width - 120.0, max(260.0, _estimate_text_width(label, 11.8, bold=not is_ret) + 34))
-                lx = max(46.0, min(width - 46.0 - tw, mid_x - tw / 2))
+                tw = min(width - 2 * margin_x - 40.0, max(280.0, _estimate_text_width(label, 12.6, bold=not is_ret) + 34))
+                lx = max(margin_x + 20.0, min(width - margin_x - 20.0 - tw, mid_x - tw / 2))
                 fg_elems.append(
-                    f'<rect x="{lx:.1f}" y="{y - 23}" width="{tw:.1f}" height="20" '
-                    f'rx="4" fill="#FFFFFF" stroke="#DCE5E0" stroke-width="0.8" opacity="0.96"/>'
+                    f'<rect x="{lx:.1f}" y="{y - 21}" width="{tw:.1f}" height="23" '
+                    f'rx="5" fill="#FFFFFF" stroke="#DCE5E0" stroke-width="0.95" opacity="0.98"/>'
                 )
                 fg_elems.append(
-                    f'<text x="{lx + tw / 2:.1f}" y="{y - 9}" text-anchor="middle" '
-                    f'font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-size="11.6" '
+                    f'<text x="{lx + tw / 2:.1f}" y="{y - 5.5}" text-anchor="middle" '
+                    f'font-family="Plus Jakarta Sans, Segoe UI, sans-serif" font-size="12.6" '
                     f'font-weight="{"500" if is_ret else "600"}" '
                     f'fill="{"#334155" if is_ret else "#063729"}">{html.escape(label)}</text>'
                 )
             y += row_h
-        cur_y = sec_start_y + sec_h + 18
+        cur_y = sec_start_y + sec_h + 16
 
-    bot_part_y = cur_y
-    legend_y = bot_part_y + box_h + 28
-    footer_bar_y = legend_y + 20
-    total_h = footer_bar_y + 46
+    bot_part_y = cur_y + 4
+    legend_y = bot_part_y + box_h + 22
+    legend_h = 38
+    footer_bar_y = legend_y + legend_h + 16
+    total_h = footer_bar_y + 44
     lifeline_end_y = bot_part_y - 2
 
     lifelines: list[str] = []
     boxes_top: list[str] = []
     boxes_bot: list[str] = []
-    for pid, line1, line2, fill, stroke, tint in PARTICIPANTS:
+    for pid, line1, line2, accent, card_fill, card_stroke, title_ink, sub_ink in PARTICIPANTS:
         cx = xs[pid]
         lane_rects.append(
             f'<rect x="{cx - box_w / 2:.1f}" y="{part_y + box_h}" width="{box_w}" '
-            f'height="{lifeline_end_y - (part_y + box_h)}" fill="{tint}" opacity="0.18"/>'
+            f'height="{lifeline_end_y - (part_y + box_h)}" fill="{card_fill}" opacity="0.16"/>'
         )
         lifelines.append(
             f'<line x1="{cx:.1f}" y1="{part_y + box_h}" x2="{cx:.1f}" y2="{lifeline_end_y}" '
-            f'stroke="{stroke}" stroke-opacity="0.42" stroke-width="1.4" stroke-dasharray="5,5"/>'
+            f'stroke="{accent}" stroke-opacity="0.38" stroke-width="1.45" stroke-dasharray="5,5"/>'
         )
         for target, by in ((boxes_top, part_y), (boxes_bot, bot_part_y)):
+            bx = cx - box_w / 2
+            # Soft elevated semantic actor card
             target.append(
-                f'<rect x="{cx - box_w / 2:.1f}" y="{by}" width="{box_w}" height="{box_h}" '
-                f'rx="8" fill="{fill}" stroke="{stroke}" stroke-width="1.5"/>'
+                f'<rect x="{bx:.1f}" y="{by}" width="{box_w}" height="{box_h}" '
+                f'rx="8" fill="{card_fill}" stroke="{card_stroke}" stroke-width="1.4" filter="url(#softShadow)"/>'
+            )
+            # Crisp 4.5px top semantic accent bar
+            target.append(
+                f'<path d="M{bx + 8:.1f},{by} H{bx + box_w - 8:.1f} '
+                f'Q{bx + box_w:.1f},{by} {bx + box_w:.1f},{by + 6} '
+                f'H{bx:.1f} Q{bx:.1f},{by} {bx + 8:.1f},{by} Z" fill="{accent}"/>'
             )
             target.append(
-                f'<text x="{cx:.1f}" y="{by + 24}" text-anchor="middle" '
+                f'<text x="{cx:.1f}" y="{by + 28}" text-anchor="middle" '
                 f'font-family="Plus Jakarta Sans, Segoe UI, sans-serif" '
-                f'font-size="13.5" font-weight="700" fill="#FFFFFF">{html.escape(line1)}</text>'
+                f'font-size="14.2" font-weight="700" fill="{title_ink}">{html.escape(line1)}</text>'
             )
             target.append(
-                f'<text x="{cx:.1f}" y="{by + 42}" text-anchor="middle" '
+                f'<text x="{cx:.1f}" y="{by + 47}" text-anchor="middle" '
                 f'font-family="JetBrains Mono, Consolas, monospace" '
-                f'font-size="10.2" fill="#E3F5EC">{html.escape(line2)}</text>'
+                f'font-size="10.6" font-weight="600" fill="{sub_ink}">{html.escape(line2)}</text>'
             )
 
+    # Authentic CashCompass Vector Mark (matches _doc_theme.py & A4 Dark Executive Covers)
     compass = (
-        '<g transform="translate(48, 36)">'
-        '<rect width="44" height="44" rx="10" fill="#009B4D"/>'
-        '<circle cx="22" cy="22" r="14.5" fill="none" stroke="#FFFFFF" stroke-width="1.6" opacity="0.68"/>'
-        '<polygon points="22,6.5 26.8,22 22,22 17.2,22" fill="#C8102E"/>'
-        '<polygon points="22,37.5 26.8,22 22,22 17.2,22" fill="#FFFFFF"/>'
-        '<circle cx="22" cy="22" r="2.2" fill="#063729"/>'
+        '<g transform="translate(38, 25)">'
+        '<rect width="50" height="50" rx="12" fill="rgba(255,255,255,0.06)" stroke="rgba(0,210,106,0.45)" stroke-width="1.4"/>'
+        '<g transform="translate(8, 8) scale(1.214)">'
+        '<circle cx="14" cy="14" r="12.2" stroke="#00D26A" stroke-width="1.8" fill="none"/>'
+        '<path d="M14 4.5 L16.2 11.8 L23.5 14 L16.2 16.2 L14 23.5 L11.8 16.2 L4.5 14 L11.8 11.8 Z" '
+        'stroke="#FFFFFF" stroke-width="1.4" fill="rgba(0,210,106,0.22)"/>'
+        '<circle cx="14" cy="14" r="2.3" fill="#E31837"/>'
+        "</g></g>"
+    )
+
+    # Subtle decorative compass watermark inside top-right header banner
+    hdr_watermark = (
+        f'<g transform="translate({width - 210}, -46)" opacity="0.09">'
+        '<circle cx="95" cy="95" r="88" stroke="#00D26A" stroke-width="2" fill="none"/>'
+        '<circle cx="95" cy="95" r="70" stroke="#00D26A" stroke-width="1.2" stroke-dasharray="4 6" fill="none"/>'
+        '<path d="M95 14 L106 84 L176 95 L106 106 L95 176 L84 106 L14 95 L84 84 Z" stroke="#00D26A" stroke-width="1.6" fill="none"/>'
         "</g>"
+    )
+
+    # Visual Legend Strip (preserving exact wording with clean graphic swatches)
+    legend_strip = (
+        f'<rect x="{margin_x}" y="{legend_y}" width="{width - 2 * margin_x}" height="{legend_h}" '
+        f'rx="8" fill="#F5F8F6" stroke="#DCE5E0" stroke-width="1.1"/>'
+        f'<text x="{margin_x + 16}" y="{legend_y + 23.5}" font-size="12" fill="#475569">'
+        f'<tspan font-weight="700" fill="#063729">Legend:</tspan>'
+        f'  Solid arrow = Action / Request  ·  Dashed arrow = Outcome / Response  ·  '
+        f'Gold dashed box = Mandatory Control Gate  ·  Crimson box = Decision Rule / Safeguard  ·  '
+        f'Phase 2 Roadmap: STANDARD RM self-release + QA sampling, BF-11c two-way advisory'
+        f'</text>'
     )
 
     svg = f"""<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="{width}" height="{total_h}" viewBox="0 0 {width} {total_h}" font-family="Plus Jakarta Sans, Segoe UI, Arial, sans-serif">
   <defs>
-    <linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0">
-      <stop offset="0%" stop-color="#063729"/>
+    <linearGradient id="hdrGrad" x1="0" y1="0" x2="1" y2="0.4">
+      <stop offset="0%" stop-color="#04241B"/>
+      <stop offset="58%" stop-color="#063729"/>
       <stop offset="100%" stop-color="#0B4F3A"/>
     </linearGradient>
+    <linearGradient id="topBrandBar" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#00B85C"/>
+      <stop offset="84%" stop-color="#009B4D"/>
+      <stop offset="84%" stop-color="#E31837"/>
+      <stop offset="100%" stop-color="#E31837"/>
+    </linearGradient>
+    <filter id="softShadow" x="-4%" y="-10%" width="108%" height="130%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.5" flood-color="#063729" flood-opacity="0.07"/>
+    </filter>
     <marker id="arrSync" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto">
-      <path d="M0,1 L9,5 L0,9 Z" fill="#063729"/>
+      <path d="M0,1.2 L9,5 L0,8.8 Z" fill="#063729"/>
     </marker>
     <marker id="arrRet" markerWidth="10" markerHeight="10" refX="8.5" refY="5" orient="auto">
-      <path d="M0,1 L9,5 L0,9" fill="none" stroke="#475569" stroke-width="1.7"/>
+      <path d="M0,1.2 L9,5 L0,8.8" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
     </marker>
+    <clipPath id="hdrClip">
+      <rect x="0" y="0" width="{width}" height="{header_h}"/>
+    </clipPath>
   </defs>
+
+  <!-- Pure White Canvas -->
   <rect x="0" y="0" width="{width}" height="{total_h}" fill="#FFFFFF"/>
-  <!-- Signature dual-tone top brand bar: 96% Emerald + 4% Crimson spark -->
-  <rect x="0" y="{brand_bar_y}" width="{int(width * 0.96)}" height="6" fill="#009B4D"/>
-  <rect x="{int(width * 0.96)}" y="{brand_bar_y}" width="{width - int(width * 0.96)}" height="6" fill="#C8102E"/>
-  <!-- Header Card -->
-  <rect x="30" y="{header_box_y}" width="{width - 60}" height="{header_box_h}" rx="10" fill="url(#hdrGrad)"/>
+
+  <!-- Full-Bleed Executive VPBank Header Banner (matches Business Flow & Theme Kit) -->
+  <g clip-path="url(#hdrClip)">
+    <rect x="0" y="0" width="{width}" height="{header_h}" fill="url(#hdrGrad)"/>
+    {hdr_watermark}
+  </g>
+  <!-- Signature dual-tone top brand bar: 84% Emerald + 16% Crimson spark -->
+  <rect x="0" y="0" width="{width}" height="6" fill="url(#topBrandBar)"/>
+
   {compass}
-  <text x="106" y="52" font-size="24" font-weight="800" fill="#FFFFFF">Cash<tspan fill="#10B981">Compass</tspan> — Business Sequence Diagram (Deliverable #6)</text>
-  <text x="106" y="75" font-size="12.5" fill="#DCECE4">TEAM VINFINITY · HACK4BIZ S1 × VPBANK · High-Level Executive Banking Flow · BRD v3.0 / BF v3.3 · 4 Canonical Cases (SME0009 · SME1091 · SME0007 · SME1338)</text>
-  <rect x="{width - 350}" y="39" width="302" height="38" rx="19" fill="#063729" stroke="#009B4D" stroke-width="1.3"/>
-  <text x="{width - 199}" y="62" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="11.2" font-weight="700" fill="#E3F5EC">2 Decoupled Tracks · AI-Assisted</text>
+  <text x="104" y="48" font-size="25" font-weight="800" fill="#FFFFFF" letter-spacing="-0.3">Cash<tspan fill="#00D46A">Compass</tspan> — Business Sequence Diagram (Deliverable #6)</text>
+  <text x="104" y="74" font-size="13" font-weight="500" fill="#C7E3D5">TEAM VINFINITY · HACK4BIZ S1 × VPBANK · High-Level Executive Banking Flow · BRD v3.0 / BF v3.3 · 4 Canonical Cases (SME0009 · SME1091 · SME0007 · SME1338)</text>
+
+  <!-- Right-aligned Executive Pill Badge -->
+  <rect x="{width - 348}" y="31" width="310" height="38" rx="19" fill="rgba(255,255,255,0.08)" stroke="rgba(0,210,106,0.5)" stroke-width="1.3"/>
+  <circle cx="{width - 324}" cy="50" r="4.5" fill="#E31837"/>
+  <text x="{width - 186}" y="54.5" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="11.6" font-weight="700" fill="#E3F5EC">2 Decoupled Tracks · AI-Assisted</text>
+
   {"".join(bg_elems)}
   {"".join(lane_rects)}
   {"".join(lifelines)}
   {"".join(fg_elems)}
   {"".join(boxes_top)}
   {"".join(boxes_bot)}
-  <!-- Legend -->
-  <text x="34" y="{legend_y}" font-size="11.4" fill="#475569">
-    <tspan font-weight="700" fill="#063729">Legend:</tspan> Solid arrow = Action / Request · Dashed arrow = Outcome / Response · Gold dashed box = Mandatory Control Gate · Crimson box = Decision Rule / Safeguard · Phase 2 Roadmap: STANDARD RM self-release + QA sampling, BF-11c two-way advisory
-  </text>
+
+  <!-- Legend Strip -->
+  {legend_strip}
+
   <!-- Mandatory Case §6.4 & Art. 102(4) Law 32/2024 Footer -->
-  <line x1="30" y1="{footer_bar_y}" x2="{width - 30}" y2="{footer_bar_y}" stroke="#DCE5E0" stroke-width="1.1"/>
-  <text x="34" y="{footer_bar_y + 26}" font-size="11.6" font-weight="600" fill="#64748B">Advisory Only · Synthetic Data · Not a Credit Decision</text>
-  <text x="{width - 34}" y="{footer_bar_y + 26}" text-anchor="end" font-size="11.6" font-weight="700" fill="#0B4F3A">Team VINfinity · Hack4Biz S1 × VPBank · Deliverable #6 · Page 1 / 1</text>
+  <line x1="{margin_x}" y1="{footer_bar_y}" x2="{width - margin_x}" y2="{footer_bar_y}" stroke="#DCE5E0" stroke-width="1.2"/>
+  <text x="{margin_x}" y="{footer_bar_y + 26}" font-size="12" font-weight="600" fill="#64748B">Advisory Only · Synthetic Data · Not a Credit Decision</text>
+  <text x="{width - margin_x}" y="{footer_bar_y + 26}" text-anchor="end" font-size="12" font-weight="700" fill="#0B4F3A">CashCompass · Team VINfinity · Hack4Biz S1 × VPBank · Deliverable #6 · Page 1 / 1</text>
 </svg>
 """
     return svg, width, total_h
 
 
 def build_mermaid() -> str:
-    return """sequenceDiagram
+    return """%%{init: {
+  "theme": "base",
+  "themeVariables": {
+    "fontFamily": "Plus Jakarta Sans, Segoe UI, sans-serif",
+    "primaryColor": "#E3F5EC",
+    "primaryTextColor": "#063729",
+    "primaryBorderColor": "#063729",
+    "secondaryColor": "#F3F0FF",
+    "secondaryBorderColor": "#5B3FD3",
+    "tertiaryColor": "#FDF8EC",
+    "tertiaryBorderColor": "#C99A2E",
+    "lineColor": "#0B4F3A",
+    "actorBkg": "#063729",
+    "actorTextColor": "#FFFFFF",
+    "actorBorder": "#009B4D"
+  }
+}}%%
+sequenceDiagram
     autonumber
     participant SME as SME / HKD Owner (Self-Service Portal)
     participant RM as Relationship Manager (Maker)
@@ -385,7 +497,7 @@ def main() -> None:
 
     wrapper = (
         "<!doctype html><html><head><meta charset='UTF-8'/>"
-        "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap'/>"
+        "<link rel='stylesheet' href='https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap'/>"
         f"<style>@page{{size:{width}px {height}px;margin:0;}}html,body{{margin:0;padding:0;background:#fff;overflow:hidden;width:{width}px;height:{height}px;}}svg{{display:block;width:{width}px;height:{height}px;}}</style>"
         f"</head><body>{svg}</body></html>"
     )
