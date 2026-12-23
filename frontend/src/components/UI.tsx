@@ -49,7 +49,6 @@ export function Header({
           onClick={() => expand(false)}
           aria-label={t("Điều hướng chính", "Main navigation")}
         >
-          <a href="#/rm">{t("Danh mục RM", "RM portfolio")}</a>
           {workspace ? (
             <>
               <a href="#/demo">{t("Bốn tình huống", "Case tour")}</a>

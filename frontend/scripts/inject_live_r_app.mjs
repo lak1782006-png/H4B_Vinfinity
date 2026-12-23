@@ -2972,6 +2972,11 @@ replaceExactHtml(
   'E?h("Tạm dừng","Pause"):h("Phát","Play")',
   'E?h("Tạm dừng","Pause"):S>=6?h("Phát lại","Replay"):h("Phát","Play")',
 );
+replaceExactHtml(
+  "R106 remove RM portfolio from top navbar",
+  'children:[t.jsx("a",{href:"#/rm",children:m("Danh mục RM","RM portfolio")}),o?t.jsxs(t.Fragment',
+  'children:[o?t.jsxs(t.Fragment',
+);
 
 // Strip any prior R99 tags before injecting (idempotent)
 html = html
@@ -3979,19 +3984,21 @@ html, body {
   :root #root header:not(.cpTop) .wrap.bar {
     width: min(1160px, 92%) !important;
     margin-inline: auto !important;
-    display: flex !important;
+    display: grid !important;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(max-content, 1fr) !important;
     align-items: center !important;
-    justify-content: space-between !important;
-    gap: clamp(12px, 1.6vw, 24px) !important;
-    flex-wrap: nowrap !important;
+    gap: clamp(16px, 2vw, 28px) !important;
+  }
+  :root #root header:not(.cpTop) .wrap.bar > :first-child {
+    justify-self: start !important;
   }
   :root #root header:not(.cpTop) nav#links {
     display: flex !important;
     align-items: center !important;
     justify-content: center !important;
-    gap: clamp(14px, 1.8vw, 28px) !important;
+    justify-self: center !important;
+    gap: clamp(20px, 2.6vw, 40px) !important;
     flex-wrap: nowrap !important;
-    flex: 1 1 auto !important;
     min-width: 0 !important;
   }
   :root #root header:not(.cpTop) nav#links > a,
@@ -4000,6 +4007,9 @@ html, body {
   :root #root header.cpTop .cpTools > a {
     white-space: nowrap !important;
     flex-shrink: 0 !important;
+  }
+  :root #root header:not(.cpTop) .actions {
+    justify-self: end !important;
   }
   :root #root header:not(.cpTop) .actions,
   :root #root header.cpTop .cpTools {
