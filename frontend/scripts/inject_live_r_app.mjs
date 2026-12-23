@@ -2972,11 +2972,6 @@ replaceExactHtml(
   'E?h("Tạm dừng","Pause"):h("Phát","Play")',
   'E?h("Tạm dừng","Pause"):S>=6?h("Phát lại","Replay"):h("Phát","Play")',
 );
-replaceExactHtml(
-  "R105 Next becomes Try another case on Step 6",
-  't.jsxs("button",{type:"button",className:"ct-fill",disabled:S>=6||S===4&&!o,onClick:()=>{R(),x(S+1)},children:[h("Tiếp","Next"),t.jsx(kn,{"aria-hidden":"true"})]})',
-  't.jsxs("button",{type:"button",className:"ct-fill",disabled:S===4&&!o,onClick:()=>{R();if(S>=6){window.location.hash="#/demo";return}x(S+1)},children:[S>=6?h("Thử tình huống khác","Try another case"):h("Tiếp","Next"),t.jsx(kn,{"aria-hidden":"true"})]})',
-);
 
 // Strip any prior R99 tags before injecting (idempotent)
 html = html
