@@ -2854,7 +2854,7 @@ replaceExactHtml(
      ctx.beginPath();
      for(const [x,y] of tiles)ctx.rect(x,y,47,47);
      ctx.globalAlpha=fillA;ctx.fill();
-     ctx.lineWidth=1.9;
+     ctx.lineWidth=1.33;
      ctx.globalAlpha=.6*Math.min(1,main+.45*tail);ctx.stroke();
    }`,
 );
@@ -3947,11 +3947,432 @@ html, body {
 }
 </style>`;
 
+const r103IntroLayer = `
+<style id="cashcompass-r103-intro">
+  :root[data-cc-intro="active"] #root header .brand {
+    opacity: 0 !important;
+    transition: none !important;
+  }
+  #cc-r103-intro {
+    position: fixed;
+    inset: 0;
+    z-index: 9999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    isolation: isolate;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    cursor: pointer;
+  }
+  #cc-r103-intro.cc-r103-docking {
+    pointer-events: none;
+  }
+  #cc-r103-intro .cc-r103-glass {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    background: radial-gradient(
+      circle at 50% 42%,
+      rgba(255,255,255,0.62),
+      rgba(232,247,237,0.52) 58%,
+      rgba(210,236,220,0.60)
+    );
+    backdrop-filter: blur(34px) saturate(1.55);
+    -webkit-backdrop-filter: blur(34px) saturate(1.55);
+    opacity: 1;
+    will-change: opacity, backdrop-filter;
+    pointer-events: none;
+  }
+  :root[data-theme="dark"] #cc-r103-intro .cc-r103-glass {
+    background: radial-gradient(
+      circle at 50% 42%,
+      rgba(16,44,29,0.74),
+      rgba(9,26,17,0.70) 70%
+    );
+    backdrop-filter: blur(34px) saturate(1.4);
+    -webkit-backdrop-filter: blur(34px) saturate(1.4);
+  }
+  #cc-r103-intro .cc-r103-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(
+        125deg,
+        rgba(255,255,255,0.22) 0%,
+        rgba(255,255,255,0.06) 24%,
+        rgba(255,255,255,0.15) 37%,
+        rgba(255,255,255,0) 56%
+      ),
+      radial-gradient(
+        ellipse at 50% 0%,
+        rgba(255,255,255,0.22),
+        transparent 68%
+      );
+    box-shadow:
+      inset 0 1px 0 rgba(255,255,255,0.45),
+      inset 0 0 80px rgba(255,255,255,0.12);
+    pointer-events: none;
+  }
+  :root[data-theme="dark"] #cc-r103-intro .cc-r103-glass::before {
+    opacity: 0.34;
+  }
+  #cc-r103-intro .cc-r103-lockup {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    gap: 10px;
+    color: #17603a;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.2;
+    letter-spacing: -1.1px;
+    white-space: nowrap;
+    transform-origin: center center;
+    will-change: transform;
+    visibility: hidden;
+    pointer-events: none;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  :root[data-theme="dark"] #cc-r103-intro .cc-r103-lockup {
+    color: #e5f7eb;
+  }
+  #cc-r103-intro .cc-r103-logo {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    margin: 0;
+    padding: 0;
+    transform-origin: center center;
+    will-change: transform;
+  }
+  #cc-r103-intro .cc-r103-logo > svg {
+    display: block;
+    flex: 0 0 auto;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: visible;
+    shape-rendering: geometricPrecision;
+  }
+  #cc-r103-intro .cc-r103-word {
+    display: inline-block;
+    flex: 0 0 auto;
+    margin: 0;
+    padding: 0;
+    white-space: nowrap;
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+    -webkit-clip-path: inset(0 100% 0 0);
+    transform: translateX(-12px);
+    will-change: transform, opacity, clip-path;
+  }
+  #cc-r103-intro.cc-r103-docking .cc-r103-lockup {
+    transition: transform 860ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  #cc-r103-intro.cc-r103-docking .cc-r103-glass {
+    transition:
+      opacity 820ms cubic-bezier(0.22, 1, 0.36, 1),
+      backdrop-filter 820ms ease,
+      -webkit-backdrop-filter 820ms ease;
+    opacity: 0;
+    backdrop-filter: blur(0px) saturate(1);
+    -webkit-backdrop-filter: blur(0px) saturate(1);
+  }
+  :root[data-theme="dark"] #cc-r103-intro.cc-r103-docking .cc-r103-glass {
+    backdrop-filter: blur(0px) saturate(1);
+    -webkit-backdrop-filter: blur(0px) saturate(1);
+  }
+</style>
+<script id="cashcompass-r103-intro-script">
+(function () {
+  "use strict";
+  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  if (window.__ccR103IntroStarted) return;
+  window.__ccR103IntroStarted = true;
+
+  const root = document.documentElement;
+  const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
+  const selector = "#root header .brand";
+  const overlay = document.createElement("div");
+  const glass = document.createElement("div");
+  const lockup = document.createElement("div");
+  const logo = document.createElement("span");
+  const word = document.createElement("span");
+
+  let docking = false;
+  let mounted = false;
+  let frameId = 0;
+  let dockTimer = 0;
+  let cleanupTimer = 0;
+  let shift = 0;
+  let animations = [];
+
+  overlay.id = "cc-r103-intro";
+  overlay.setAttribute("aria-hidden", "true");
+  glass.className = "cc-r103-glass";
+  lockup.className = "cc-r103-lockup";
+  logo.className = "cc-r103-logo";
+  word.className = "cc-r103-word";
+  word.textContent = "CashCompass";
+
+  lockup.append(logo, word);
+  overlay.append(glass, lockup);
+
+  root.dataset.ccIntro = "active";
+  (document.body || root).appendChild(overlay);
+
+  const waitStarted = performance.now();
+
+  function getBrand() {
+    const brand = document.querySelector(selector);
+    if (!brand) return null;
+    const svg = brand.querySelector("svg");
+    if (!svg) return null;
+    const brandRect = brand.getBoundingClientRect();
+    const svgRect = svg.getBoundingClientRect();
+    return brandRect.width > 0 && svgRect.width > 0 ? brand : null;
+  }
+
+  function fallbackCompass() {
+    const holder = document.createElement("div");
+    holder.innerHTML =
+      '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+        '<circle cx="12" cy="12" r="11.28" stroke-width="0.44"></circle>' +
+        '<circle cx="12" cy="12" r="9.96" stroke-width="0.96"></circle>' +
+        '<path d="M12 4.08 14.04 9.96 19.92 12 14.04 14.04 12 19.92 9.96 14.04 4.08 12 9.96 9.96Z" stroke-width="0.6" stroke-linejoin="miter"></path>' +
+        '<path d="M12 4.08V12L9.96 9.96ZM19.92 12H12L14.04 9.96ZM12 19.92V12L14.04 14.04ZM4.08 12H12L9.96 14.04Z" fill="currentColor" stroke="none"></path>' +
+      "</svg>";
+    return holder.firstElementChild;
+  }
+
+  function cloneCompass(source) {
+    const clone = source.cloneNode(true);
+    const originals = [source].concat(Array.from(source.querySelectorAll("*")));
+    const copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
+    const properties = [
+      "color", "fill", "fill-opacity", "fill-rule",
+      "stroke", "stroke-width", "stroke-opacity",
+      "stroke-linecap", "stroke-linejoin", "stroke-dasharray",
+      "stroke-dashoffset", "paint-order", "vector-effect",
+      "stop-color", "stop-opacity"
+    ];
+    originals.forEach(function (element, index) {
+      const computed = window.getComputedStyle(element);
+      const copy = copies[index];
+      properties.forEach(function (property) {
+        const value = computed.getPropertyValue(property);
+        if (value) copy.style.setProperty(property, value);
+      });
+    });
+    clone.setAttribute("aria-hidden", "true");
+    clone.setAttribute("focusable", "false");
+    clone.style.width = "100%";
+    clone.style.height = "100%";
+    clone.style.margin = "0";
+    return clone;
+  }
+
+  function applyBrand(brandEl) {
+    if (!brandEl) {
+      logo.replaceChildren(fallbackCompass());
+      return;
+    }
+    const source = brandEl.querySelector("svg");
+    const svgRect = source.getBoundingClientRect();
+    const style = window.getComputedStyle(brandEl);
+    const properties = [
+      "font-family", "font-size", "font-weight", "font-style",
+      "font-stretch", "font-kerning", "font-feature-settings",
+      "font-variation-settings", "letter-spacing", "line-height",
+      "text-transform", "color", "word-spacing"
+    ];
+    properties.forEach(function (property) {
+      lockup.style.setProperty(property, style.getPropertyValue(property));
+    });
+    lockup.style.gap = style.columnGap !== "normal" ? style.columnGap : "10px";
+    logo.style.width = (svgRect.width || 30) + "px";
+    logo.style.height = (svgRect.height || 30) + "px";
+    logo.replaceChildren(cloneCompass(source));
+  }
+
+  function mount(brandEl) {
+    if (mounted) return;
+    mounted = true;
+    applyBrand(brandEl);
+
+    const naturalRect = lockup.getBoundingClientRect();
+    const logoRect = logo.getBoundingClientRect();
+    const baseRect = brandEl ? brandEl.getBoundingClientRect() : naturalRect;
+    const baseW = baseRect.width > 40 ? baseRect.width : 191;
+    const targetHeroW = Math.min(window.innerWidth * 0.544, 784, window.innerWidth - 40);
+    const S = Math.max(1.2, targetHeroW / baseW);
+
+    shift = (naturalRect.width - logoRect.width) / 2;
+
+    lockup.style.transform = "translate3d(0,0,0) scale(" + S + ")";
+    logo.style.transform = "translateX(" + shift + "px) scale(0.86) rotate(-18deg)";
+    lockup.style.visibility = "visible";
+  }
+
+  function playIntro() {
+    const centered = "translateX(" + shift + "px) scale(1) rotate(0deg)";
+    const settled = "translateX(0px) scale(1) rotate(0deg)";
+
+    animations.push(
+      logo.animate(
+        [
+          { transform: "translateX(" + shift + "px) scale(0.86) rotate(-18deg)", offset: 0, easing: ease },
+          { transform: centered, offset: 520 / 1380, easing: ease },
+          { transform: settled, offset: 1 }
+        ],
+        { duration: 1380, fill: "both" }
+      )
+    );
+
+    const wordAnim = word.animate(
+        [
+          { opacity: 0, clipPath: "inset(-16% 100% -16% -8px)", transform: "translateX(-12px)" },
+          { opacity: 1, clipPath: "inset(-16% -16px -16% -8px)", transform: "translateX(0px)" }
+        ],
+        { delay: 520, duration: 860, easing: ease, fill: "both" }
+      );
+    wordAnim.onfinish = function () {
+      word.style.opacity = "1";
+      word.style.transform = "translateX(0px)";
+      word.style.clipPath = "none";
+      word.style.webkitClipPath = "none";
+    };
+    animations.push(wordAnim);
+
+    dockTimer = window.setTimeout(dock, 3000);
+  }
+
+  function settleChildren() {
+    const logoStyle = window.getComputedStyle(logo);
+    const wordStyle = window.getComputedStyle(word);
+    const logoTransform = logoStyle.transform;
+    const wordTransform = wordStyle.transform;
+    const wordOpacity = wordStyle.opacity;
+    const wordClip = wordStyle.clipPath;
+
+    animations.forEach(function (animation) {
+      animation.cancel();
+    });
+    animations = [];
+
+    logo.style.transform = logoTransform;
+    word.style.transform = wordTransform;
+    word.style.opacity = wordOpacity;
+    word.style.clipPath = wordClip;
+    word.style.webkitClipPath = wordClip;
+
+    void lockup.offsetWidth;
+
+    logo.style.transition = "transform 500ms " + ease;
+    word.style.transition =
+      "transform 500ms " + ease +
+      ", opacity 440ms " + ease +
+      ", clip-path 500ms " + ease +
+      ", -webkit-clip-path 500ms " + ease;
+
+    logo.style.transform = "translateX(0px) scale(1) rotate(0deg)";
+    word.style.transform = "translateX(0px)";
+    word.style.opacity = "1";
+    word.style.clipPath = "inset(-16% -16px -16% -8px)";
+    word.style.webkitClipPath = "inset(-16% -16px -16% -8px)";
+  }
+
+  function cleanup() {
+    window.cancelAnimationFrame(frameId);
+    window.clearTimeout(dockTimer);
+    window.clearTimeout(cleanupTimer);
+    document.removeEventListener("keydown", handleKey, true);
+    overlay.removeEventListener("click", dock);
+    delete root.dataset.ccIntro;
+    overlay.remove();
+  }
+
+  function dock() {
+    if (docking) return;
+    docking = true;
+    window.cancelAnimationFrame(frameId);
+    window.clearTimeout(dockTimer);
+
+    const brandEl = getBrand();
+    if (!mounted) mount(brandEl);
+    settleChildren();
+
+    const lockupRect = lockup.getBoundingClientRect();
+    const lockupCenterX = lockupRect.left + lockupRect.width / 2;
+    const lockupCenterY = lockupRect.top + lockupRect.height / 2;
+
+    let dx = 0;
+    let dy = 0;
+    if (brandEl) {
+      const brandRect = brandEl.getBoundingClientRect();
+      dx = (brandRect.left + brandRect.width / 2) - lockupCenterX;
+      dy = (brandRect.top + brandRect.height / 2) - lockupCenterY;
+    }
+
+    void lockup.offsetWidth;
+    overlay.classList.add("cc-r103-docking");
+
+    if (!brandEl) {
+      lockup.style.transition = "transform 860ms " + ease + ", opacity 820ms " + ease;
+      lockup.style.opacity = "0";
+    }
+    lockup.style.transform = "translate3d(" + dx + "px," + dy + "px,0) scale(1)";
+    cleanupTimer = window.setTimeout(cleanup, 880);
+  }
+
+  function handleKey(event) {
+    if (event.key === "Escape") dock();
+  }
+
+  function waitForBrand() {
+    if (docking) return;
+    const brandEl = getBrand();
+    if (!brandEl && performance.now() - waitStarted < 700) {
+      frameId = window.requestAnimationFrame(waitForBrand);
+      return;
+    }
+    mount(brandEl);
+    playIntro();
+  }
+
+  overlay.addEventListener("click", dock);
+  document.addEventListener("keydown", handleKey, true);
+  frameId = window.requestAnimationFrame(waitForBrand);
+})();
+</script>`;
+
+html = html
+  .replace(/<style id="cashcompass-r103-intro">[\s\S]*?<\/style>/g, "")
+  .replace(/<script id="cashcompass-r103-intro-script">[\s\S]*?<\/script>/g, "");
+
 const finalBodyCloseIdx = html.lastIndexOf("</body>");
 if (finalBodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
 }
-html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + r100PolishLayer + html.slice(finalBodyCloseIdx);
+html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + r100PolishLayer + r103IntroLayer + html.slice(finalBodyCloseIdx);
 
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");
