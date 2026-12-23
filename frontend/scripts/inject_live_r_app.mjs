@@ -6,6 +6,9 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const FRONTEND_DIR = path.resolve(__dirname, "..");
 const SRC_HTML = path.join(FRONTEND_DIR, "demo", "CashCompass_Latest_Demo.html");
 const OUT_HTML = path.join(FRONTEND_DIR, "dist", "index.html");
+const MOBILE_QR_DATA_URI =
+  "data:image/png;base64," +
+  fs.readFileSync(path.join(FRONTEND_DIR, "src", "assets", "mobile-qr.png")).toString("base64");
 
 function normalizeBaseUrl(raw) {
   return String(raw || "")
@@ -2932,16 +2935,21 @@ replaceExactHtml(
   'const renderPlaybookCard = (smeId, pb) => {\n    if (isEn()) { document.getElementById("cc-live-playbook-card")?.remove(); return; }',
 );
 
-// Continuous Guided Tour Play button (1 -> 2 -> 3 -> 4 -> 5 -> 6, Replay from 6) while keeping manual consent gate P0 safe
+// Continuous Guided Tour Play button (1 -> 2 -> 3 -> 4 auto-consent -> 5 -> 6, Replay from 6)
+replaceExactHtml(
+  "R99 keep playing on step 4 for auto-consent",
+  "S===4&&!o&&D(!1),S>=5&&!o&&D(!1)",
+  "S>=5&&!o&&D(!1)",
+);
 replaceExactHtml(
   "R99 continuous Play timer",
   "if(S===4||S===6||C.durationMs===null){D(!1);return}if(S===5&&!o){D(!1);return}const W=window.setTimeout(()=>{const ee=S+1;if(ee===4&&!o){D(!1),x(4);return}ee===6&&D(!1),x(ee)},C.durationMs)",
-  "if(S===6||(S>=4&&!o)){D(!1);return}const W=window.setTimeout(()=>{const ee=S+1;if(ee===4&&!o){D(!1),x(4);return}ee===6&&D(!1),x(ee)},C.durationMs??4500)",
+  'if(S===6||(S>=5&&!o)){D(!1);return}if(S===4&&!o){const W=window.setTimeout(()=>{const btn=[...document.querySelectorAll(".ct-device .owner button")].find(b=>/Đồng ý sử dụng dữ liệu|Grant consent/i.test(b.textContent||""));btn&&btn.click()},700);return()=>window.clearTimeout(W)}const W=window.setTimeout(()=>{const ee=S+1;ee===6&&D(!1),x(ee)},C.durationMs??4500)',
 );
 replaceExactHtml(
   "R99 continuous Play button Replay on Step 6",
   "disabled:S===4&&!o||S===6,onClick:()=>D(W=>!W)",
-  "disabled:S===4&&!o,onClick:()=>{if(S>=6){x(1),D(!0);return}D(W=>!W)}",
+  "disabled:!1,onClick:()=>{if(S>=6){x(1),D(!0);return}D(W=>!W)}",
 );
 replaceExactHtml(
   "R99 Replay label on Step 6",
@@ -3576,14 +3584,14 @@ const mustReplace = (label, target, replacement, { all = false } = {}) => {
   html = all ? html.split(target).join(replacement) : html.replace(target, replacement);
 };
 
-// 1) Walkthrough Play cadence (10s/12s -> 3.5s/4.0s) + active playing progress indicator
-mustReplace("durationMs 1e4", "durationMs:1e4", "durationMs:3500", { all: true });
-mustReplace("durationMs 12e3", "durationMs:12e3", "durationMs:4000", { all: true });
-mustReplace("Gp timeout cap", "C.durationMs??4500", "Math.min(C.durationMs??3500,3800)");
+// 1) Walkthrough Play cadence (-1.5s/step: 3.5s/4.0s -> 2.0s/2.5s) + active playing progress indicator
+mustReplace("durationMs 1e4", "durationMs:1e4", "durationMs:2000", { all: true });
+mustReplace("durationMs 12e3", "durationMs:12e3", "durationMs:2500", { all: true });
+mustReplace("Gp timeout cap", "C.durationMs??4500", "Math.min(C.durationMs??2000,2300)");
 mustReplace(
   "Gp progress bar playing attr",
   't.jsx("div",{className:"ct-progress","aria-hidden":"true",children:[1,2,3,4,5,6].map(W=>t.jsx("i",{"data-lit":W<=S},W))})',
-  't.jsx("div",{className:"ct-progress","aria-hidden":"true",children:[1,2,3,4,5,6].map(W=>t.jsx("i",{"data-lit":W<=S,"data-playing":E&&W===S?"true":void 0,style:{"--cc-step-ms":`${Math.min(C.durationMs??3500,3800)}ms`}},W))})',
+  't.jsx("div",{className:"ct-progress","aria-hidden":"true",children:[1,2,3,4,5,6].map(W=>t.jsx("i",{"data-lit":W<=S,"data-playing":E&&W===S?"true":void 0,style:{"--cc-step-ms":`${Math.min(C.durationMs??2000,2300)}ms`}},W))})',
 );
 
 // 2) EN dialog.assistant header subtitle + live lang payload + inline fallback text
@@ -3699,7 +3707,7 @@ const r100PolishLayer = `
   border-radius: inherit;
   background: linear-gradient(90deg, #17603a, #34c76a);
   transform-origin: left center;
-  animation: cc-r100-step-fill var(--cc-step-ms, 3500ms) linear forwards;
+  animation: cc-r100-step-fill var(--cc-step-ms, 2000ms) linear forwards;
 }
 @keyframes cc-r100-step-fill {
   from { transform: scaleX(0); }
@@ -4282,10 +4290,12 @@ const r103IntroLayer = `
       word.style.transform = "translateX(0px)";
       word.style.clipPath = "none";
       word.style.webkitClipPath = "none";
+      window.clearTimeout(dockTimer);
+      dockTimer = window.setTimeout(dock, 1800);
     };
     animations.push(wordAnim);
 
-    dockTimer = window.setTimeout(dock, 3000);
+    dockTimer = window.setTimeout(dock, 1380 + 1800);
   }
 
   function settleChildren() {
@@ -4511,8 +4521,8 @@ r101Replace(
 );
 r101Replace(
   "SME0009 Tour",
-  '{tab:"report",durationMs:4000,headline:c("Dữ liệu ghi 25/12, quy tắc cũ kiểm tra 18/12","Data says 25 Dec; rule checks 18 Dec"),body:c("Hai mốc thời hạn chưa thống nhất nên chưa thể phát hành tư vấn phương án kịp hạn.","The two need dates conflict, so timely funding advice cannot be released yet."),metricLabel:c("Cần đối chiếu ngày","Date conflict"),metricValue:"25/12/2026 ↔ 18/12/2026",metricTone:"loss"},{tab:"report",durationMs:null,headline:c("Đối chiếu lịch trả và nguồn hoàn trả","Verify schedule and repayment source"),body:c("Làm rõ ngày trả AP-SME0009-0037 và chứng từ nguồn trả cụ thể trước khi cân nhắc vay. Hiện không có hành động gửi vay.","Clarify AP-SME0009-0037 dates and repayment evidence before borrowing. No loan request is available."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Chưa phát hành · Đang khóa","Held · Locked")}',
-  '{tab:"report",durationMs:4000,headline:c("Phương án đề xuất cho mùa cao điểm","Recommended seasonal option"),body:c("Hạn thanh toán theo dữ liệu là thứ Sáu 25/12/2026. Phương án MB WC (10 ngày giải ngân, 10,36%/năm) đáp ứng 100% nhu cầu kịp hạn.","Supplier payment is due Friday 25 Dec 2026. MB WC (10-day disbursement, 10.36%/yr) covers 100% of the gap on time."),metricLabel:c("Hạn cần vốn","Need date"),metricValue:"25/12/2026 · P-MB-WC"},{tab:"report",durationMs:null,headline:c("Xem giải thích AI và quyết định","Read AI summary and decide"),body:c("Đọc phần giải thích ngắn gọn từ AI, sau đó chọn Gửi nhu cầu vay mô phỏng hoặc Để sau.","Read the plain-language AI explanation, then choose Request financing or Not now."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Sẵn sàng tham khảo · Không tự duyệt","Ready · Advisory only")}',
+  '{tab:"report",durationMs:2500,headline:c("Dữ liệu ghi 25/12, quy tắc cũ kiểm tra 18/12","Data says 25 Dec; rule checks 18 Dec"),body:c("Hai mốc thời hạn chưa thống nhất nên chưa thể phát hành tư vấn phương án kịp hạn.","The two need dates conflict, so timely funding advice cannot be released yet."),metricLabel:c("Cần đối chiếu ngày","Date conflict"),metricValue:"25/12/2026 ↔ 18/12/2026",metricTone:"loss"},{tab:"report",durationMs:null,headline:c("Đối chiếu lịch trả và nguồn hoàn trả","Verify schedule and repayment source"),body:c("Làm rõ ngày trả AP-SME0009-0037 và chứng từ nguồn trả cụ thể trước khi cân nhắc vay. Hiện không có hành động gửi vay.","Clarify AP-SME0009-0037 dates and repayment evidence before borrowing. No loan request is available."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Chưa phát hành · Đang khóa","Held · Locked")}',
+  '{tab:"report",durationMs:2500,headline:c("Phương án đề xuất cho mùa cao điểm","Recommended seasonal option"),body:c("Hạn thanh toán theo dữ liệu là thứ Sáu 25/12/2026. Phương án MB WC (10 ngày giải ngân, 10,36%/năm) đáp ứng 100% nhu cầu kịp hạn.","Supplier payment is due Friday 25 Dec 2026. MB WC (10-day disbursement, 10.36%/yr) covers 100% of the gap on time."),metricLabel:c("Hạn cần vốn","Need date"),metricValue:"25/12/2026 · P-MB-WC"},{tab:"report",durationMs:null,headline:c("Xem giải thích AI và quyết định","Read AI summary and decide"),body:c("Đọc phần giải thích ngắn gọn từ AI, sau đó chọn Gửi nhu cầu vay mô phỏng hoặc Để sau.","Read the plain-language AI explanation, then choose Request financing or Not now."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Sẵn sàng tham khảo · Không tự duyệt","Ready · Advisory only")}',
 );
 r101Replace(
   "SME0009 verifiedAdvice record",
@@ -4543,6 +4553,12 @@ r101Replace(
   "Verification guide title without (7 parts)",
   'h("Hướng dẫn & căn cứ xác minh (7 ý)","Verification guide & evidence (7 parts)")',
   'h("Hướng dẫn & căn cứ xác minh","Verification guide & evidence")',
+);
+// --- A5. Try page QR next to Open mobile view & remove sample-data note ---
+r101Replace(
+  "Try page QR & remove sample-data note",
+  't.jsxs("div",{className:"sim-actions",children:[t.jsxs("a",{className:"button",href:"#/owner/SME1091?tab=try&delay="+(u?(c?0:3)+u:0),children:[l("Mở trên điện thoại","Open mobile view"),t.jsx(Yt,{})]}),t.jsxs("button",{className:"clear",onClick:()=>{o(!1),m(0)},children:[t.jsx(Pt,{}),l("Đặt lại","Reset")]})]}),t.jsx("small",{children:l("Dữ liệu giả lập ngày 03/12/2026. Mở giao diện điện thoại để thử bổ sung vốn.","Sample data · 3 Dec 2026. Try adding owner funds in the mobile view.")})',
+  `t.jsxs("div",{className:"sim-actions",children:[t.jsxs("a",{className:"button",href:"#/owner/SME1091?tab=try&delay="+(u?(c?0:3)+u:0),children:[l("Mở trên điện thoại","Open mobile view"),t.jsx(Yt,{})]}),t.jsx("div",{className:"cc-try-qr",children:t.jsx("img",{src:${JSON.stringify(MOBILE_QR_DATA_URI)},alt:l("Mã QR mở bản di động","QR code for mobile view")})}),t.jsxs("button",{className:"clear",onClick:()=>{o(!1),m(0)},children:[t.jsx(Pt,{}),l("Đặt lại","Reset")]})]})`,
 );
 
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
@@ -4614,6 +4630,41 @@ a[href*="#/linked/"] {
   font-weight: 800 !important;
   letter-spacing: -0.025em !important;
   line-height: 1.3 !important;
+}
+/* Try page balanced vertical alignment & mobile QR next to Open mobile view */
+:root #root .try h1 {
+  margin: 10px 0 20px !important;
+}
+:root #root .try .sim-layout {
+  align-items: start !important;
+}
+:root #root .try .sim-controls {
+  padding-top: 2px !important;
+}
+:root #root .try .sim-actions {
+  align-items: center !important;
+  gap: 14px !important;
+}
+.cc-try-qr {
+  width: 88px;
+  height: 88px;
+  padding: 5px;
+  background: #ffffff;
+  border-radius: 12px;
+  border: 1px solid rgba(23, 96, 58, .22);
+  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .38);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  box-sizing: border-box;
+}
+.cc-try-qr img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 6px;
 }
 /* Polished bottom "Back to review ↑" / "Back to verification ↑" button spacing & pill style */
 :root #root main.rm-case a.back[data-cc-bottom-back="1"] {

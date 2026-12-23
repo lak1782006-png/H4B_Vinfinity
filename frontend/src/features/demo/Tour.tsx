@@ -38,7 +38,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
       steps: [
         {
           tab: "cash",
-          durationMs: 10000,
+          durationMs: 2000,
           headline: t("Số dư âm từ tuần 4", "Cash turns negative in week 4"),
           body: t(
             "Ngày 25/12/2026, bạn cần tiền để nhập hàng. Xem tuần 4 trên biểu đồ để biết lúc thiếu nhiều nhất.",
@@ -50,7 +50,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "cash",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Thanh toán tiền hàng trước khi thu tiền bán", "Supplier due before sales arrive"),
           body: t(
             "Tiền mua hàng phải trả ngày 25/12, trong khi tiền bán hàng về sau. Số dư dự kiến âm đến hết tuần 20.",
@@ -61,7 +61,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "try",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Nếu có thêm vốn tự có thì sao?", "What if you add owner funds?"),
           body: t(
             "Kéo thanh vốn bổ sung rồi đối chiếu nhu cầu mới với nhu cầu gốc.",
@@ -83,7 +83,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "report",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Phương án đề xuất cho mùa cao điểm", "Recommended seasonal option"),
           body: t(
             "Hạn thanh toán theo dữ liệu là 25/12/2026 (thứ Sáu). Phương án MB WC (10 ngày giải ngân, 10,36%/năm) đáp ứng 100% nhu cầu kịp hạn.",
@@ -110,7 +110,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
       steps: [
         {
           tab: "cash",
-          durationMs: 10000,
+          durationMs: 2000,
           headline: t("Số dư âm từ tuần 3", "Cash falls below zero in week 3"),
           body: t(
             "Tuần 4 thiếu nhiều nhất. Khi cộng thêm dự phòng và làm tròn lên, nhu cầu vốn là 4,035 tỷ đồng.",
@@ -122,7 +122,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "cash",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Khoản thu lớn nằm sau lúc bạn cần tiền", "Large receipt arrives after the trough"),
           body: t(
             "Khoản thu dự kiến về vào tuần 11, sau tuần 4 khi bạn thiếu tiền nhất.",
@@ -133,7 +133,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "try",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Một hóa đơn trễ khác gì tất cả cùng trễ?", "One late invoice vs all receipts late"),
           body: t(
             "Chọn từng phạm vi trễ 14 ngày. So sánh tuần đầu âm tiền và nhu cầu vốn khi chưa thêm vốn tự có.",
@@ -155,7 +155,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "report",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Bao thanh toán bù đủ khoảng trống gốc", "Factoring covers the baseline gap"),
           body: t(
             "Với bao thanh toán, bạn có thể nhận tiền trước khi khách trả hóa đơn. Mức đáp ứng tính trên dự báo gốc.",
@@ -182,7 +182,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
       steps: [
         {
           tab: "cash",
-          durationMs: 10000,
+          durationMs: 2000,
           headline: t("Âm từ tuần 4, chạm đáy ở tuần 26", "Negative week 4, trough at week 26"),
           body: t(
             "Số dư xuống dưới mức dự phòng từ tuần 2. So sánh 13 và 26 tuần để xem thiếu hụt kéo dài bao lâu.",
@@ -194,7 +194,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "cash",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Lãi gộp 15,24% thấp hơn chi phí 25,14%", "15.24% margin trails 25.14% costs"),
           body: t(
             "Cứ 100 đồng doanh thu, lãi gộp chỉ đủ bù một phần chi phí vận hành.",
@@ -206,7 +206,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "try",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Khoản vay có giúp tự trang trải?", "Would a loan make operations sustainable?"),
           body: t(
             "So sánh hai số dư tuần 26 trên điện thoại. Sau khi trả cả gốc lẫn chi phí vay, bạn còn bao nhiêu?",
@@ -229,7 +229,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "report",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Ưu tiên thu nợ và rà chi phí trước khi vay", "Collect overdue debt and cut costs first"),
           body: t(
             "Ưu tiên thu các khoản nợ quá hạn để giảm áp lực tiền mặt.",
@@ -256,7 +256,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
       steps: [
         {
           tab: "cash",
-          durationMs: 10000,
+          durationMs: 2000,
           headline: t("Có thể thiếu tiền ngay tuần đầu", "Cash may run short in week 1"),
           body: t(
             "Hóa đơn đến hạn thứ Bảy 05/12/2026. Xem tuần đầu để biết bạn còn thiếu bao nhiêu.",
@@ -268,7 +268,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "cash",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Ngày 03/12, còn 2 ngày để trả 383,94 triệu", "On 3 Dec, 2 days left for 383.94m"),
           body: t(
             "Hóa đơn đến hạn ngày 05/12, còn khoản thu dự kiến đến ngày 28/12 mới về.",
@@ -279,7 +279,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "try",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Nếu nhà cung cấp lùi hạn 15 ngày thì sao?", "What if supplier extends 15 days?"),
           body: t(
             "Chọn ngày 20/12 trong Kịch bản. Đây là giả định, cần nhà cung cấp đồng ý.",
@@ -301,7 +301,7 @@ function useCaseSteps(id: SmeCaseId): { title: string; steps: StepSpec[] } {
         },
         {
           tab: "report",
-          durationMs: 12000,
+          durationMs: 2500,
           headline: t("Thu đủ 51,99 triệu vẫn thiếu 320,74 triệu", "Even with 51.99m, still short 320.74m"),
           body: t(
             "Đây là phần còn thiếu để trả nợ dù thu đủ tiền ngày 28/12, khác với mức thiếu tiền ở tuần 1.",
@@ -376,38 +376,37 @@ export function Tour({
 
   const pause = () => setPlaying(false);
 
-  // Stop autoplay whenever consent is revoked while on steps 5-6 or missing at step 4
+  // Stop autoplay only if consent is missing on steps 5-6 (step 4 auto-grants during playback)
   useEffect(() => {
-    if (clampedStep === 4 && !permitted) {
+    if (clampedStep >= 5 && !permitted) {
       setPlaying(false);
     }
-    
   }, [clampedStep, permitted]);
 
-  // Autoplay timer strictly uses safe step duration, never auto-grants or auto-submits, stops at step 6
+  // Autoplay timer: faster cadence (-1.5s/step), auto-clicks Grant consent on step 4, stops at step 6
   useEffect(() => {
     if (!playing) return;
-    if (clampedStep === 4 && permitted) return;
-    if (clampedStep === 6 || spec.durationMs === null) {
+    if (clampedStep === 6 || (clampedStep >= 5 && !permitted)) {
       setPlaying(false);
       return;
     }
-    if (clampedStep === 5 && !permitted) {
-      setPlaying(false);
-      return;
+    if (clampedStep === 4 && !permitted) {
+      const consentTimer = window.setTimeout(() => {
+        const btn = Array.from(
+          document.querySelectorAll<HTMLButtonElement>(".ct-device .owner button"),
+        ).find((b) => /Đồng ý sử dụng dữ liệu|Grant consent/i.test(b.textContent || ""));
+        btn?.click();
+      }, 700);
+      return () => window.clearTimeout(consentTimer);
     }
+    const waitMs = Math.min(spec.durationMs ?? 2000, 2300);
     const timer = window.setTimeout(() => {
       const next = clampedStep + 1;
-      if (next === 4) {
-        setPlaying(false);
-        goStep(4);
-        return;
-      }
       if (next === 6) {
         setPlaying(false);
       }
       goStep(next);
-    }, spec.durationMs);
+    }, waitMs);
     const stopOnHide = () => {
       if (document.hidden) setPlaying(false);
     };
@@ -557,14 +556,17 @@ export function Tour({
               </button>
               <button
                 type="button"
-                disabled={clampedStep === 4 && !permitted || clampedStep === 6}
                 onClick={() => {
-                  if (clampedStep === 4 && permitted) goStep(5);
+                  if (clampedStep >= 6) {
+                    goStep(1);
+                    setPlaying(true);
+                    return;
+                  }
                   setPlaying((p) => !p);
                 }}
               >
                 {playing ? <Pause aria-hidden="true" /> : <Play aria-hidden="true" />}
-                {playing ? t("Tạm dừng", "Pause") : t("Phát", "Play")}
+                {playing ? t("Tạm dừng", "Pause") : clampedStep >= 6 ? t("Phát lại", "Replay") : t("Phát", "Play")}
               </button>
               <button
                 type="button"

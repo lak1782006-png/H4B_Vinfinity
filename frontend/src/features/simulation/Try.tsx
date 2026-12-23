@@ -3,6 +3,7 @@ import { ArrowUpRight, RotateCcw } from "lucide-react";
 import { useCopy } from "../../lib/language";
 import { snapshots } from "./publicData";
 import { Comparison } from "./Comparison";
+import mobileQr from "../../assets/mobile-qr.png";
 
 export function Try() {
   const t = useCopy();
@@ -76,6 +77,9 @@ export function Try() {
               {t("Mở trên điện thoại", "Open mobile view")}
               <ArrowUpRight />
             </a>
+            <div className="cc-try-qr">
+              <img src={mobileQr} alt={t("Mã QR mở bản di động", "QR code for mobile view")} />
+            </div>
             <button
               className="clear"
               onClick={() => {
@@ -87,12 +91,6 @@ export function Try() {
               {t("Đặt lại", "Reset")}
             </button>
           </div>
-          <small>
-            {t(
-              "Dữ liệu giả lập ngày 03/12/2026. Mở giao diện điện thoại để thử bổ sung vốn.",
-              "Sample data · 3 Dec 2026. Try adding owner funds in the mobile view.",
-            )}
-          </small>
         </div>
         <Comparison
           base={snapshots[0].balances}
