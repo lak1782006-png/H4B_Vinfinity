@@ -3962,6 +3962,11 @@ r101Replace(
   'SME0009:{taskVi:"Xác nhận hạn chi 25/12/2026 (AP-SME0009-0037) và đối chiếu chứng từ nguồn trả.",taskEn:"Confirm the 25 Dec 2026 due date (AP-SME0009-0037) and verify repayment evidence.",whyVi:"Hồ sơ thị trường cần vốn mùa vụ 5,306 tỷ đồng; giải ngân MB WC 10 ngày hoặc VPBank REV 8 ngày đều kịp hạn 25/12/2026.",whyEn:"Seasonal market case needs VND 5.306bn; both MB WC (10d) and VPBank REV (8d) meet the 25 Dec 2026 deadline.",evidenceVi:"AP-SME0009-0037, lịch thanh toán nhà cung cấp và chứng từ nguồn trả cụ thể.",evidenceEn:"AP-SME0009-0037, supplier schedule and specific repayment evidence.",actionVi:"So sánh MB WC (10 ngày) và VPBank REV (8 ngày), hoàn tất kiểm tra hồ sơ rồi trình Kiểm soát viên duyệt.",actionEn:"Compare MB WC (10d) vs VPBank REV (8d), verify documents, then submit for Reviewer approval.",validChoicesVi:"MB WC (P-MB-WC, 100%) hoặc VPBank REV (P-VPB-REV, 100%). Đổi phương án cần ghi rõ lý do.",validChoicesEn:"MB WC (P-MB-WC, 100%) or VPBank REV (P-VPB-REV, 100%). Changing plan requires a written reason.",outcomeVi:"Sau khi Checker quyết định (Duyệt / Yêu cầu sửa / Từ chối), hồ sơ hoàn tất quy trình 4 mắt.",outcomeEn:"After Checker decision (Approve / Request changes / Reject), the 4-eyes review completes.",missingHintVi:"Cần tích đủ mục kiểm tra chứng từ và xác nhận nguồn trả trước khi gửi Checker.",missingHintEn:"Complete document checks and confirm repayment evidence before submitting to Checker."}',
 );
 r101Replace(
+  "SME0009 samples repaymentBlocked",
+  'SME0009:{scope:"market",repaymentBlocked:!0,',
+  'SME0009:{scope:"market",repaymentBlocked:!1,',
+);
+r101Replace(
   "SME0009 Tour",
   '{tab:"report",durationMs:4000,headline:c("Dữ liệu ghi 25/12, quy tắc cũ kiểm tra 18/12","Data says 25 Dec; rule checks 18 Dec"),body:c("Hai mốc thời hạn chưa thống nhất nên chưa thể phát hành tư vấn phương án kịp hạn.","The two need dates conflict, so timely funding advice cannot be released yet."),metricLabel:c("Cần đối chiếu ngày","Date conflict"),metricValue:"25/12/2026 ↔ 18/12/2026",metricTone:"loss"},{tab:"report",durationMs:null,headline:c("Đối chiếu lịch trả và nguồn hoàn trả","Verify schedule and repayment source"),body:c("Làm rõ ngày trả AP-SME0009-0037 và chứng từ nguồn trả cụ thể trước khi cân nhắc vay. Hiện không có hành động gửi vay.","Clarify AP-SME0009-0037 dates and repayment evidence before borrowing. No loan request is available."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Chưa phát hành · Đang khóa","Held · Locked")}',
   '{tab:"report",durationMs:4000,headline:c("Phương án đề xuất cho mùa cao điểm","Recommended seasonal option"),body:c("Hạn thanh toán theo dữ liệu là thứ Sáu 25/12/2026. Phương án MB WC (10 ngày giải ngân, 10,36%/năm) đáp ứng 100% nhu cầu kịp hạn.","Supplier payment is due Friday 25 Dec 2026. MB WC (10-day disbursement, 10.36%/yr) covers 100% of the gap on time."),metricLabel:c("Hạn cần vốn","Need date"),metricValue:"25/12/2026 · P-MB-WC"},{tab:"report",durationMs:null,headline:c("Xem giải thích AI và quyết định","Read AI summary and decide"),body:c("Đọc phần giải thích ngắn gọn từ AI, sau đó chọn Gửi nhu cầu vay mô phỏng hoặc Để sau.","Read the plain-language AI explanation, then choose Request financing or Not now."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Sẵn sàng tham khảo · Không tự duyệt","Ready · Advisory only")}',
@@ -4061,9 +4066,10 @@ a[href*="#/linked/"] {
 /* Mandatory governance footer always visible on ALL views (incl. #/owner & #/demo) */
 #cc-r101-footer {
   position: relative;
-  margin: 14px auto 8px;
+  box-sizing: border-box;
+  margin: 14px auto 12px;
   max-width: 1120px;
-  padding: 7px 14px;
+  padding: 8px 16px;
   border-top: 1px solid #DCE5E0;
   display: flex;
   justify-content: space-between;
@@ -4073,6 +4079,10 @@ a[href*="#/linked/"] {
   font-size: 11.5px;
   color: #64748B;
   background: transparent;
+}
+@media (min-width: 768px) {
+  #cc-r101-footer { padding-right: 150px !important; }
+  #root main { padding-bottom: 64px !important; }
 }
 #cc-r101-footer b { color: #0B4F3A; font-weight: 700; }
 :root[data-theme=dark] #cc-r101-footer { border-color: rgba(120,209,142,.22); color: #a7cbb7; }
@@ -4217,10 +4227,9 @@ a[href*="#/linked/"] {
     return m ? m[1].toUpperCase() : "SME1091";
   };
 
-  // 1) Strict 2-track decoupling: redirect any #/linked/* URL cleanly to #/demo
+  // 1) Strict 2-track decoupling: redirect any #/linked/* URL cleanly to #/demo (MUST fire hashchange!)
   const enforceDecoupledRoute = () => {
     if (/^#\\/linked\\//i.test(location.hash || "")) {
-      history.replaceState(null, "", "#/demo");
       location.hash = "#/demo";
     }
   };
@@ -4385,10 +4394,12 @@ a[href*="#/linked/"] {
     const smeId = caseIdFromHash();
     const reportCard = phone.querySelector(".card.owner-report");
     if (!reportCard) return;
-    const txt = reportCard.textContent || "";
-    const isLocked = /No released advice|Chưa có tư vấn|Review consent|Xem lại quyền/i.test(txt) && !/Trace|Mã tham chiếu|Reference|SME\\d{4}\\//i.test(txt);
+    const isUnlocked = Boolean(
+      reportCard.querySelector(".cc-advice-tags, .cc-advice-grid, .cc-ai-summary, .cc-next-action"),
+    );
+    const isLocked = !isUnlocked;
     const prevUnlocked = lastSmeAdviceState.get(smeId);
-    lastSmeAdviceState.set(smeId, !isLocked);
+    lastSmeAdviceState.set(smeId, isUnlocked);
 
     if (isLocked) {
       document.getElementById("cc-r101-sme-ai")?.remove();
@@ -4399,13 +4410,14 @@ a[href*="#/linked/"] {
 
     // Mount Inline CashCompass AI Explanation Card inside unlocked Advice tab
     let aiCard = document.getElementById("cc-r101-sme-ai");
-    if (!aiCard) {
+    if (!aiCard || !reportCard.contains(aiCard)) {
+      aiCard?.remove();
       aiCard = document.createElement("section");
       aiCard.id = "cc-r101-sme-ai";
       aiCard.setAttribute("aria-label", tr("Giải thích AI", "AI Explanation"));
-      const anchor = reportCard.querySelector(".owner-doc") || null;
-      if (anchor) reportCard.insertBefore(aiCard, anchor);
-      else reportCard.appendChild(aiCard);
+      const anchor = reportCard.querySelector(".owner-doc");
+      if (anchor) anchor.insertAdjacentElement("beforebegin", aiCard);
+      else reportCard.insertAdjacentElement("beforeend", aiCard);
     }
     const langTag = isEn() ? "en" : "vi";
     if (aiCard.dataset.ccCase !== smeId || aiCard.dataset.ccLang !== langTag) {
@@ -4455,7 +4467,16 @@ a[href*="#/linked/"] {
     }
 
     // Add symmetric Not now button (credit cases) or Mark plan reviewed (SME0007)
-    const oldAlt = document.getElementById("cc-r101-alt-wrap");
+    let oldAlt = document.getElementById("cc-r101-alt-wrap");
+    if (oldAlt && !reportCard.contains(oldAlt)) {
+      oldAlt.remove();
+      oldAlt = null;
+    }
+    const langNow = isEn() ? "en" : "vi";
+    if (oldAlt && oldAlt.dataset.ccLang !== langNow) {
+      oldAlt.remove();
+      oldAlt = null;
+    }
     if (!oldAlt) {
       const reqBtn = [...reportCard.querySelectorAll("button")].find((b) =>
         /Request financing|Gửi nhu cầu vay/i.test(b.textContent || ""),
@@ -4464,6 +4485,7 @@ a[href*="#/linked/"] {
         const wrap = document.createElement("div");
         wrap.id = "cc-r101-alt-wrap";
         wrap.className = "cc-r101-alt-actions";
+        wrap.dataset.ccLang = langNow;
         const notNow = document.createElement("button");
         notNow.type = "button";
         notNow.className = "cc-r101-not-now-btn";
@@ -4492,6 +4514,7 @@ a[href*="#/linked/"] {
         const wrap = document.createElement("div");
         wrap.id = "cc-r101-alt-wrap";
         wrap.className = "cc-r101-alt-actions";
+        wrap.dataset.ccLang = langNow;
         const markBtn = document.createElement("button");
         markBtn.type = "button";
         markBtn.className = "cc-r101-review-btn";
@@ -4556,37 +4579,50 @@ a[href*="#/linked/"] {
       }
     });
     if (/^#\\/review\\//i.test(h)) {
+      const revId = caseIdFromHash();
       document.querySelectorAll("#root main a.back").forEach((a) => {
-        if (/Go to verification|Quay lại xác minh|Back to verification/i.test(a.textContent || "")) {
-          a.textContent = tr("Quay lại kiểm duyệt ↑", "Back to review ↑");
+        if (
+          a.dataset.ccReviewAnchor === "1" ||
+          /Go to verification|Quay lại xác minh|Back to verification|Đến mục xác minh|Quay lại kiểm duyệt|Back to review/i.test(a.textContent || "")
+        ) {
+          a.dataset.ccReviewAnchor = "1";
+          const desiredText = tr("Quay lại kiểm duyệt ↑", "Back to review ↑");
+          if (a.textContent !== desiredText) a.textContent = desiredText;
+          const desiredHref = "#/review/" + revId;
+          if (a.getAttribute("href") !== desiredHref) a.setAttribute("href", desiredHref);
         }
       });
-      if (!document.getElementById("cc-r101-c2-note")) {
+      const c2Desired = tr(
+        "Cổng C2: Ủy quyền CIC e-KYC thực tế (chưa kích hoạt ở sandbox; bắt buộc ở Bước 6).",
+        "Gate C2: Live CIC e-KYC authorization (not triggered in sandbox; required at Stage 6).",
+      );
+      let note = document.getElementById("cc-r101-c2-note");
+      if (!note) {
         const panel = document.querySelector("#root main .wf-review, #root main .wf");
         if (panel) {
-          const note = document.createElement("div");
+          note = document.createElement("div");
           note.id = "cc-r101-c2-note";
-          note.textContent = tr(
-            "Cổng C2: Ủy quyền CIC e-KYC thực tế (chưa kích hoạt ở sandbox; bắt buộc ở Bước 6).",
-            "Gate C2: Live CIC e-KYC authorization (not triggered in sandbox; required at Stage 6).",
-          );
           panel.appendChild(note);
         }
       }
+      if (note && note.textContent !== c2Desired) note.textContent = c2Desired;
     }
   };
 
   let t = 0;
+  const safeRun = (name, fn) => {
+    try { fn(); } catch (err) { console.warn("[R101]", name, err); }
+  };
   const runAll = () => {
     clearTimeout(t);
     t = setTimeout(() => {
-      enforceDecoupledRoute();
-      ensureFooter();
-      ensureStepGuide();
-      ensureR19Banner();
-      ensureOwnerEnhancements();
-      ensureOneStepWhatIf();
-      polishReviewAndAudit();
+      safeRun("route", enforceDecoupledRoute);
+      safeRun("footer", ensureFooter);
+      safeRun("guide", ensureStepGuide);
+      safeRun("r19", ensureR19Banner);
+      safeRun("owner", ensureOwnerEnhancements);
+      safeRun("whatif", ensureOneStepWhatIf);
+      safeRun("review", polishReviewAndAudit);
     }, 60);
   };
   window.addEventListener("hashchange", runAll);
