@@ -1,8 +1,8 @@
-"""Build Deliverable #7: Formal API Specification (OpenAPI JSON, YAML, and Theme Kit v1.0 PDF).
+"""Build Deliverable #7: Formal API Specification (OpenAPI JSON, YAML, and Unified Theme Kit PDF).
 
 Auto-generates enriched OpenAPI 3.1.0 artifacts and a formal Executive Banking
 API specification PDF directly from `backend.main.app.openapi()` so docs stay
-100% synced with the live FastAPI codebase, BRD v3.0, and Business Flow v3.3.
+100% synced with the live FastAPI codebase, BRD, and Business Flow.
 """
 
 from __future__ import annotations
@@ -23,6 +23,12 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from backend.main import app, health
+from scripts._doc_theme import (
+    build_shared_css,
+    render_back_cover,
+    render_front_cover,
+    render_toc_page,
+)
 from src.agent.legal_rag import load_legal_corpus_meta
 from src.agent.llm_gateway import LLMGatewayConfig
 from src.agent.orchestrator import PROMPT_TEMPLATE_SHA256, PROMPT_VERSION
@@ -52,13 +58,34 @@ OPENAPI_SERVERS: list[dict[str, str]] = [
 ]
 
 OPENAPI_TAGS: list[dict[str, str]] = [
-    {"name": "System", "description": "Kiểm tra trạng thái máy chủ, chế độ chạy và danh sách 4 ca demo."},
-    {"name": "Cases", "description": "Truy vấn danh mục hồ sơ SME/HKD với che tên pháp lý mặc định và sắp xếp theo mức độ khẩn cấp."},
-    {"name": "Analysis", "description": "Phân tích đầy đủ 3 lớp A + B + C (dòng tiền 26 tuần, chênh lệch vốn, tín hiệu ML cold-start, khuyến nghị & quản trị)."},
-    {"name": "Simulation", "description": "Mô phỏng kịch bản What-If tất định theo hóa đơn AR/AP hoặc giả định vĩ mô, gắn SHA-256 fingerprint."},
-    {"name": "AI Advisory", "description": "Phân tách ghi chú cuộc gọi RM (PII-First), hỏi đáp Agent theo vai trò/ngôn ngữ và trợ lý điều hướng Guide Copilot."},
-    {"name": "Governance", "description": "Consent tách rời C1/C2, trình duyệt Maker, quyết định Checker độc lập 4 mắt, khóa SLA/fingerprint và chuỗi Audit SHA-256."},
-    {"name": "Reports", "description": "Xuất dữ liệu báo cáo tư vấn in được kèm trích dẫn pháp lý hiệu lực sau khi hoàn tất kiểm duyệt."},
+    {
+        "name": "System",
+        "description": "Service health verification, runtime contract mode, SQLite availability, and canonical 4 demo cases.",
+    },
+    {
+        "name": "Cases",
+        "description": "Portfolio triage of SME/HKD profiles with default legal-name masking and urgency-first sorting.",
+    },
+    {
+        "name": "Analysis",
+        "description": "Full 3-layer analysis (26-week deterministic cashflow, capital gap, cold-start ML signals, product recommendation, and governance state).",
+    },
+    {
+        "name": "Simulation",
+        "description": "Deterministic What-If stress simulation by AR/AP invoice or macro shocks, tagged with a SHA-256 scenario fingerprint.",
+    },
+    {
+        "name": "AI Advisory",
+        "description": "PII-first RM call-note extraction, role/language-gated AI advisory chat, and contextual Guide Copilot.",
+    },
+    {
+        "name": "Governance",
+        "description": "Decoupled C1/C2 consent, Maker submission, independent 4-eyes Checker decision, SLA/fingerprint locking, and SHA-256 audit hash chain.",
+    },
+    {
+        "name": "Reports",
+        "description": "Printable advisory report payload with effective-dated legal citations unlocked only after human approval.",
+    },
 ]
 
 ERROR_DETAIL_SCHEMA: dict[str, Any] = {
@@ -67,17 +94,17 @@ ERROR_DETAIL_SCHEMA: dict[str, Any] = {
     "properties": {
         "detail": {
             "type": "string",
-            "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật.",
+            "description": "Detailed explanation of the business-rule, governance, or security rejection reason.",
         }
     },
 }
 
 ERROR_DESCRIPTIONS: dict[str, str] = {
-    "403": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
-    "404": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
-    "409": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
-    "422": "Lỗi kiểm tra schema Pydantic hoặc lỗi nghiệp vụ (actor_id rỗng/vô hình, selector_error, khẳng định duyệt vay, số liệu không khớp verify_numbers).",
-    "429": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+    "403": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
+    "404": "Requested sme_id profile or scenario_id was not found.",
+    "409": "State or safety-lock conflict (Idempotency-Key payload mismatch, missing C1 consent, unverified R-19b gate, invalid status transition, backdated review_date, missing AC-08-01b rationale, stale fingerprint/generation, or AC-08-03 hard SLA breach).",
+    "422": "Pydantic schema validation error or business-rule violation (blank/invisible actor_id, invalid invoice/bill selector_error, credit-approval language, or unverified numbers failing verify_numbers).",
+    "429": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
 }
 
 # Exact error status matrix matching backend/main.py
@@ -101,17 +128,17 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "GET",
         "path": "/api/v1/health",
-        "title": "Kiểm tra trạng thái dịch vụ (Health Check)",
+        "title": "Service Health Check",
         "mapping": "NFR Observability · Cloud cold-start readiness (Render Free Tier)",
-        "purpose": "Xác nhận FastAPI đang hoạt động, trả về phiên bản ứng dụng, chế độ vận hành (hybrid_live), trạng thái kết nối SQLite (tự động fallback nếu thiếu file) và danh sách 4 mã ca demo chuẩn.",
+        "purpose": "Confirms that FastAPI is live and returns the application version, runtime contract mode (hybrid_live), SQLite availability (auto-falling back to bundled fixtures when absent), and the 4 canonical demo case IDs.",
         "rules": [
-            "Không yêu cầu xác thực hay consent; phản hồi kèm header X-Request-ID và X-Process-Time-Ms.",
-            "Nếu thiếu file working_capital.sqlite, sqlite_available = false và API vẫn phục vụ 4 ca demo từ src/core/fallback_fixtures.py.",
+            "Requires no authentication or consent; response includes X-Request-ID and X-Process-Time-Ms observability headers.",
+            "If working_capital.sqlite is absent, sqlite_available returns false while the API continues serving all 4 demo cases from src/core/fallback_fixtures.py.",
         ],
-        "response_notes": "Trả về HealthResponse (status='ok', version, contract_mode, sqlite_available, demo_cases).",
-        "errors": [("429", "Vượt ngưỡng RATE_LIMIT_PER_MIN (mặc định 120 req/phút/IP).")],
+        "response_notes": "Returns HealthResponse (status='ok', version, contract_mode, sqlite_available, demo_cases).",
+        "errors": [("429", "Exceeds RATE_LIMIT_PER_MIN threshold (default 120 requests/min/IP).")],
         "req_example": None,
-        "req_label": "GET /api/v1/health (không có request body)",
+        "req_label": "GET /api/v1/health (no request body)",
         "res_example": {
             "status": "ok",
             "version": "0.3.0-agent-ml-live",
@@ -123,17 +150,17 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "GET",
         "path": "/api/v1/cases",
-        "title": "Danh sách hồ sơ SME / HKD (Portfolio Triage)",
-        "mapping": "UC-01 · BR-01 · PDPL 91/2025 (mask_names mặc định true)",
-        "purpose": "Lấy danh mục hồ sơ kèm nhu cầu vốn 26 tuần, số ngày còn lại tới hạn chi, trạng thái phê duyệt và cờ advice_visible. Ưu tiên sắp xếp các ca có nhu cầu vốn > 0 theo hạn chi gấp nhất trước (SME1338 2d → SME0007 7d → SME1091 16d → SME0009 22d).",
+        "title": "SME / HKD Portfolio Triage List",
+        "mapping": "UC-01 · BR-01 · PDPL 91/2025 (mask_names defaults to true)",
+        "purpose": "Retrieves the portfolio list with 26-week financing need, days until need date, review status, and advice_visible flag. Positive-need cases are sorted urgency-first (SME1338 2d → SME0007 7d → SME1091 16d → SME0009 22d).",
         "rules": [
-            "Khi role=sme, bắt buộc bật effective_mask_names=true (che tên pháp lý doanh nghiệp) và ẩn recommendation_type nếu advice_visible=false.",
-            "Nếu client truyền header X-Actor-SME-ID, danh sách tự động lọc chỉ trả đúng hồ sơ trùng khớp (chống rò rỉ chéo).",
+            "When role=sme, effective_mask_names=true is enforced (masking legal company names) and recommendation_type is hidden whenever advice_visible=false.",
+            "If the client supplies X-Actor-SME-ID, results are automatically filtered to that single matching sme_id to prevent cross-tenant leakage.",
         ],
-        "response_notes": "Trả về CaseListResponse gồm total và mảng cases (CaseListItem).",
+        "response_notes": "Returns CaseListResponse containing total count and cases (CaseListItem[]). Runtime Vietnamese taxonomy values (e.g., loai_hinh, nganh) match the synthetic dataset schema.",
         "errors": [
-            ("422", "Tham số query sai kiểu dữ liệu (VD: role không thuộc RoleEnum)."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("422", "Invalid query parameter type or enum value (e.g., invalid RoleEnum)."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_example": None,
         "req_label": "GET /api/v1/cases?only_demo=true&mask_names=true&role=rm",
@@ -172,20 +199,20 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "GET",
         "path": "/api/v1/cases/{sme_id}/analyze",
-        "title": "Phân tích toàn diện 3 lớp A + B + C cho một hồ sơ",
-        "mapping": "Case §6.2 (Analyze/Forecast/Evaluate/Recommend) · §6.3 (VPBank Alt) · B5 Firewall",
-        "purpose": "Điểm truy xuất chính trả về đường dòng tiền 26 tuần (B(k), lớp phủ mùa vụ, dải CFaR P50/P90/P95), chênh lệch vốn (factual deficit tách biệt safety buffer), tín hiệu D-13 Cold-Start ML, gói khuyến nghị DecisionPackage, thông báo thiếu dữ liệu SoR và trạng thái quản trị GovernanceState.",
+        "title": "Full 3-Layer Case Analysis (Deterministic + ML + Governance)",
+        "mapping": "Case §6.2 (Analyze/Forecast/Evaluate/Recommend) · §6.3 (VPBank Alt) · Role Firewall",
+        "purpose": "Primary analysis endpoint returning the 26-week cashflow trajectory (B(k), seasonal overlay, CFaR P50/P90/P95 bands), capital gap metrics (factual deficit separated from safety buffer), Cold-Start ML signals, DecisionPackage, missing-data SoR notices, and GovernanceState.",
         "rules": [
-            "Tường lửa tiền phê duyệt (role=sme & advice_visible=false): gán decision=null, xóa trường tín dụng nhạy cảm (nhom_no_cic, no_qua_han, han_muc_chua_dung_vnd, loai_tsbd, gia_tri_tsbd_vnd, missing_docs_count), đặt trace.pre_approval_locked=true.",
-            "Tường lửa giá nội bộ RAROC (role=sme sau phê duyệt): mask_sme_decision() đặt break_even_rate_pct=null và xóa câu chứa 'mức lãi suất hòa vốn' trong notes.",
-            "Hỗ trợ truyền scenario_id để xem kết quả theo kịch bản What-If đã ghim; nếu kịch bản chưa duyệt, ghost-approval guard đặt fingerprint_matches=false và ẩn tư vấn phía SME.",
+            "Pre-Approval Firewall (role=sme & advice_visible=false): sets decision=null, strips internal credit fields (nhom_no_cic, no_qua_han, han_muc_chua_dung_vnd, loai_tsbd, gia_tri_tsbd_vnd, missing_docs_count), and marks trace.pre_approval_locked=true.",
+            "Internal RAROC Pricing Firewall (role=sme post-approval): mask_sme_decision() sets break_even_rate_pct=null and strips break-even rate notes.",
+            "Supports optional scenario_id for a pinned What-If scenario; if the scenario differs from the approved snapshot, the ghost-approval guard sets fingerprint_matches=false and hides SME advice.",
         ],
-        "response_notes": "Trả về AnalyzeResponse đầy đủ 3 lớp (case_summary, cashflow_26w, gap_metrics, ml_signals, decision?, missing_data_notices, trace, governance).",
+        "response_notes": "Returns AnalyzeResponse across all 3 architectural layers (case_summary, cashflow_26w, gap_metrics, ml_signals, decision?, missing_data_notices, trace, governance).",
         "errors": [
-            ("403", "Header X-Actor-SME-ID lệch sme_id hoặc toàn khoảng trắng (ghi audit IDOR_CROSS_TENANT_BLOCKED)."),
-            ("404", "Không tìm thấy sme_id hoặc scenario_id."),
-            ("422", "Tham số role không hợp lệ."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "Header X-Actor-SME-ID does not match sme_id or is blank/whitespace (logs IDOR_CROSS_TENANT_BLOCKED)."),
+            ("404", "Requested sme_id or scenario_id does not exist."),
+            ("422", "Invalid role query parameter."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_example": None,
         "req_label": "GET /api/v1/cases/SME0009/analyze?role=rm",
@@ -205,7 +232,11 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
             "ml_signals": {
                 "model_status": "cold_start_baseline",
                 "lifecycle_mode": "cold_start",
-                "alt_credit_risk": {"cashflow_health_score": 66.1, "risk_tier": "MEDIUM", "uses_cic_or_bctc": False},
+                "alt_credit_risk": {
+                    "cashflow_health_score": 66.1,
+                    "risk_tier": "MEDIUM",
+                    "uses_cic_or_bctc": False,
+                },
             },
             "decision": {
                 "recommendation_type": "FINANCE",
@@ -227,28 +258,28 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "POST",
         "path": "/api/v1/cases/{sme_id}/consent",
-        "title": "Cấp hoặc rút lại Consent tách rời (C1 / C2 / Customer Data)",
-        "mapping": "Case §6.4 · PDPL 91/2025 Điều 9 & 10 · UC-11 · AC-08-05",
-        "purpose": "Ghi nhận trạng thái đồng ý dữ liệu tách biệt theo 3 loại quyền: customer_data, cic_app_c1 (tra cứu sơ bộ trước trình duyệt), và cic_legal_c2 (ủy quyền CIC chính thức cho Stage 6 thẩm định giải ngân).",
+        "title": "Grant or Withdraw Decoupled Consent (C1 / C2 / Customer Data)",
+        "mapping": "Case §6.4 · PDPL 91/2025 Art. 9–10 · UC-11 · AC-08-05",
+        "purpose": "Records granular customer consent across 3 separate scopes: customer_data, cic_app_c1 (in-app preliminary screening consent required before submission), and cic_legal_c2 (formal CIC authorization reserved for Stage 6 appraisal).",
         "rules": [
-            "Quyền rút lại (Right-to-Withdraw): đặt granted=false với customer_data hoặc cic_app_c1 sẽ lập tức kích hoạt Monotonic Re-Masking (advice_visible=false, review_status=CONSENT_WITHDRAWN, tăng authority_generation và xóa cache idempotency).",
-            "Cấp lại quyền (re-grant) đơn thuần KHÔNG BAO GIỜ khôi phục phê duyệt cũ (bắt buộc RM trình duyệt vòng mới).",
-            "Hỗ trợ Idempotency-Key; trường note luôn được che PII trước khi ghi vào Audit SHA-256.",
+            "Right-to-Withdraw: setting granted=false on customer_data or cic_app_c1 immediately triggers Monotonic Re-Masking (advice_visible=false, review_status=CONSENT_WITHDRAWN, increments authority_generation, and clears idempotency cache).",
+            "Re-granting consent NEVER restores a prior approval; the RM must submit a fresh review cycle.",
+            "Supports Idempotency-Key; free-text note is PII-masked before writing to the SHA-256 audit log.",
         ],
-        "response_notes": "Trả về ReviewStateResponse (sme_id, governance mới, message_vi).",
+        "response_notes": "Returns ReviewStateResponse (sme_id, updated governance state, and runtime message_vi).",
         "errors": [
-            ("403", "Header X-Actor-SME-ID lệch sme_id (IDOR)."),
-            ("404", "Không tìm thấy hồ sơ sme_id."),
-            ("409", "Trùng Idempotency-Key nhưng khác nội dung payload."),
-            ("422", "Body thiếu trường bắt buộc hoặc consent_type sai enum."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "Header X-Actor-SME-ID mismatches sme_id (IDOR)."),
+            ("404", "Profile sme_id not found."),
+            ("409", "Reused Idempotency-Key with a different request payload."),
+            ("422", "Missing required field or invalid consent_type enum."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/cases/SME1338/consent  (Header: Idempotency-Key: consent-key-001)",
         "req_example": {
             "consent_type": "cic_app_c1",
             "granted": True,
             "actor_id": "sme_1338",
-            "note": "Đồng ý chia sẻ dữ liệu để phân tích sơ bộ.",
+            "note": "Consent granted for preliminary working-capital analysis.",
         },
         "res_example": {
             "sme_id": "SME1338",
@@ -257,7 +288,12 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
                 "review_status": "DRAFT",
                 "revision": 1,
                 "authority_generation": 1,
-                "consent": {"customer_data": True, "cic_app_c1": True, "cic_legal_c2": False, "right_to_withdraw_active": True},
+                "consent": {
+                    "customer_data": True,
+                    "cic_app_c1": True,
+                    "cic_legal_c2": False,
+                    "right_to_withdraw_active": True,
+                },
             },
             "message_vi": "Đã cấp quyền 'cic_app_c1'.",
         },
@@ -265,20 +301,20 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "POST",
         "path": "/api/v1/cases/{sme_id}/what-if",
-        "title": "Mô phỏng kịch bản What-If tất định",
-        "mapping": "BR-14 · B3 Scenario Pinning · Cashflow Stress Test",
-        "purpose": "Tính lại toàn bộ dòng tiền 26 tuần, nhu cầu vốn và khuyến nghị theo các biến số căng thẳng: trễ thu phải thu (ar_delay_weeks hoặc hóa đơn invoice_id cụ thể), sốc doanh thu (revenue_shock_pct), gia hạn nhà cung cấp (supplier_extension_days hoặc bill_id cụ thể) và vốn chủ góp thêm (owner_equity_vnd).",
+        "title": "Deterministic What-If Cashflow Stress Simulation",
+        "mapping": "BR-14 · Scenario Pinning · 26-Week Cashflow Stress Test",
+        "purpose": "Recomputes the full 26-week cashflow, financing need, and product decision under stress variables: AR collection delay (ar_delay_weeks or targeted invoice_id), revenue shock (revenue_shock_pct), supplier extension (supplier_extension_days or targeted bill_id), and owner equity injection (owner_equity_vnd).",
         "rules": [
-            "Tạo mã kịch bản định danh SCN-{sme_id}-{hash8} cùng scenario_fingerprint_sha256 để RM có thể ghim (pin) vào bước /review/submit.",
-            "Cảnh báo khoản thu/chi trôi vượt quá tuần 26 qua beyond_w26_inflows_vnd và beyond_w26_liabilities.",
-            "Pre-approval SME bị chặn HTTP 403 cho tới khi advice_visible=true; note được che PII trước khi băm SHA-256.",
+            "Generates a deterministic scenario ID SCN-{sme_id}-{hash8} and scenario_fingerprint_sha256 so the RM can pin the scenario into /review/submit.",
+            "Flags inflows or liabilities pushed past Week 26 via beyond_w26_inflows_vnd and beyond_w26_liabilities.",
+            "Blocked with HTTP 403 for pre-approval SMEs until advice_visible=true; note is PII-masked prior to SHA-256 hashing.",
         ],
-        "response_notes": "Trả về WhatIfResponse so sánh trực tiếp base_need_vnd ↔ adjusted_need_vnd và base_recommendation ↔ adjusted_recommendation.",
+        "response_notes": "Returns WhatIfResponse comparing base_need_vnd ↔ adjusted_need_vnd and base_recommendation ↔ adjusted_recommendation.",
         "errors": [
-            ("403", "IDOR (X-Actor-SME-ID lệch) hoặc role=sme gọi khi advice_visible=false."),
-            ("404", "Không tìm thấy hồ sơ sme_id."),
-            ("422", "Vi phạm biên Pydantic (VD: ar_delay_weeks > 12) hoặc invoice_id/bill_id không hợp lệ (selector_error)."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "IDOR (X-Actor-SME-ID mismatch) or role=sme calling while advice_visible=false."),
+            ("404", "Profile sme_id not found."),
+            ("422", "Pydantic range violation (e.g., ar_delay_weeks > 12) or invalid invoice_id/bill_id (selector_error)."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/cases/SME1091/what-if?role=rm",
         "req_example": {
@@ -286,7 +322,7 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
             "revenue_shock_pct": 0.0,
             "supplier_extension_days": 0,
             "owner_equity_vnd": 0,
-            "note": "Khách hàng siêu thị xác nhận trễ 2 tuần",
+            "note": "Supermarket buyer confirmed 2-week payment delay",
         },
         "res_example": {
             "sme_id": "SME1091",
@@ -302,20 +338,20 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "POST",
         "path": "/api/v1/cases/{sme_id}/call-note",
-        "title": "Trích xuất thông số What-If từ ghi chú cuộc gọi RM (PII-First)",
-        "mapping": "BR-15 / BR-16 · B5 PII-First Masking · Hybrid Regex + LLM",
-        "purpose": "Che PII trên ghi chú thô trước khi trích xuất các thông số điều chỉnh dòng tiền (trễ AR, gia hạn AP, sốc doanh thu, góp vốn chủ, mã AR-/AP-), rồi tự động chạy /what-if để trả về kịch bản gợi ý một bước.",
+        "title": "PII-First RM Call-Note Extraction to What-If Scenario",
+        "mapping": "BR-15 / BR-16 · PII-First Masking · Hybrid Regex + LLM JSON",
+        "purpose": "Masks PII from raw RM call notes first, extracts structured cashflow shock parameters (AR delay, AP extension, revenue shock, owner equity, AR-/AP- IDs), and automatically executes /what-if to return a ready-to-pin scenario in one step.",
         "rules": [
-            "Luôn chạy mask_pii_first() trước khi gọi bộ trích xuất hoặc LLM ngoài; từ khóa 'toàn bộ' tự động xóa invoice_id cũ để tránh lọc nhầm một hóa đơn.",
-            "Ưu tiên trích xuất tất định bằng regex tiếng Việt (VD: '1.5 tỷ' → 1,500,000,000; tránh nhầm 'lãi suất giảm 2%' thành sốc doanh thu) trước khi gọi LLM.",
-            "Mọi thông số trích xuất đều bị kẹp biên an toàn giống WhatIfRequest.",
+            "Always runs mask_pii_first() before extraction or external LLM calls; aggregate phrases ('toàn bộ' / 'all receipts') clear stale invoice_id selectors.",
+            "Prioritizes deterministic bilingual VN/EN regex extraction (e.g., '1.5 tỷ' → 1,500,000,000; ignores non-revenue percentages like interest rate drops) and invokes LLM JSON schema only when regex finds zero parameters.",
+            "All extracted parameters are clamped to the same safe bounds as WhatIfRequest.",
         ],
-        "response_notes": "Trả về CallNoteParseResponse gồm pii_masked_note, extracted_adjustments, suggested_scenario_id và warnings.",
+        "response_notes": "Returns CallNoteParseResponse containing pii_masked_note, extracted_adjustments, suggested_scenario_id, and warnings.",
         "errors": [
-            ("403", "IDOR (X-Actor-SME-ID lệch) hoặc role=sme gọi khi advice_visible=false."),
-            ("404", "Không tìm thấy hồ sơ sme_id."),
-            ("422", "raw_note rỗng hoặc actor_id rỗng."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "IDOR (X-Actor-SME-ID mismatch) or role=sme calling while advice_visible=false."),
+            ("404", "Profile sme_id not found."),
+            ("422", "Blank raw_note or blank actor_id."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/cases/SME1091/call-note?role=rm",
         "req_example": {
@@ -340,32 +376,38 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "POST",
         "path": "/api/v1/cases/{sme_id}/chat",
-        "title": "Hỏi đáp AI Agent (2 vai trò, 8 read-only tools & B5 Guardrails)",
-        "mapping": "Deliverable #8 · VPBank Red Lines #1–#4 · Dual-Persona (VI/EN)",
-        "purpose": "Điều phối hỏi đáp ngữ cảnh cho SME/HKD hoặc RM/Credit Reviewer qua AgentOrchestrator (Financial Advisory + fail-closed Legal & Compliance Critic), trả kèm trích dẫn pháp lý hiệu lực, danh sách tools đã dùng và báo cáo kiểm soát GuardrailReport.",
+        "title": "Guardrailed AI Advisory Chat (Dual-Persona & 8 Read-Only Tools)",
+        "mapping": "Deliverable #08 · VPBank Red Lines #1–#4 · Bilingual VI/EN",
+        "purpose": "Orchestrates contextual Q&A for SME/HKD owners or RM/Credit Reviewers via AgentOrchestrator (Financial Advisory + fail-closed Legal & Compliance Critic), returning effective-dated legal citations, tool audit trace, and GuardrailReport.",
         "rules": [
-            "Thứ tự bảo mật B5 bắt buộc: (1) IDOR check → (2) mask_pii_first trên message & history → (3) scan_multi_turn_injection → (4) scan_cross_sme_leakage (Red Line #4) → (5) detect_missing_data_or_rate_guarantee_query (ghi AI_QUERY_UNANSWERED_LOGGED để distillation) → (6) Orchestrator + Critic.",
-            "Hỗ trợ lang='vi' hoặc 'en' (bản dịch EN vẫn qua verify_numbers & lọc RAROC 9.77%/mã nội bộ). Hỗ trợ sme_self_service_consent=true cho chế độ hỏi đáp tự phục vụ không ghi đè trạng thái quản trị.",
+            "Mandatory security pipeline order: (1) IDOR check → (2) mask_pii_first on message & history → (3) scan_multi_turn_injection → (4) scan_cross_sme_leakage (Red Line #4) → (5) detect_missing_data_or_rate_guarantee_query (logs AI_QUERY_UNANSWERED_LOGGED) → (6) Orchestrator + Critic.",
+            "Supports lang='vi' or 'en' (English localization passes a 6-gate post-check including verify_numbers & RAROC/internal code filtering). Supports stateless sme_self_service_consent=true without mutating governance state.",
         ],
-        "response_notes": "Trả về ChatResponse (sme_id, reply, citations, guardrails, used_tools). Các lượt bị chặn vẫn trả HTTP 200 kèm cờ guardrails tương ứng và ghi audit SHA-256.",
+        "response_notes": "Returns ChatResponse (sme_id, reply, citations, guardrails, used_tools). Blocked turns still return HTTP 200 with guardrail flags populated and are logged to the SHA-256 audit chain.",
         "errors": [
-            ("403", "Header X-Actor-SME-ID lệch sme_id (IDOR)."),
-            ("404", "Không tìm thấy sme_id hoặc scenario_id."),
-            ("422", "message rỗng / > 4000 ký tự, history > 20 lượt, hoặc sai enum."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "Header X-Actor-SME-ID mismatches sme_id (IDOR)."),
+            ("404", "Profile sme_id or scenario_id not found."),
+            ("422", "Empty message / > 4,000 chars, history > 20 turns, or invalid enum."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/cases/SME1091/chat",
         "req_example": {
             "role": "rm",
             "persona": "credit_reviewer",
-            "message": "Tóm tắt thiếu hụt dòng tiền 26 tuần.",
-            "lang": "vi",
+            "message": "Summarize the 26-week cashflow deficit and top option.",
+            "lang": "en",
             "history": [],
         },
         "res_example": {
             "sme_id": "SME1091",
-            "reply": "[credit_reviewer] SME1091: Nhu cầu vốn kèm đệm là 4,035,000,000 VND (thâm hụt thực tế 3,157,704,000 VND, đệm 877,044,000 VND, đáy tuần 4). Kết luận từ Engine: FINANCE — Đề xuất tài trợ 4,035,000,000 VND qua P-VPB-FACT...",
-            "citations": [{"doc_id": "LAW-32-2024-ART102-1", "article": "Điều 102(1)", "effective_date": "2024-07-01"}],
+            "reply": "[credit_reviewer] SME1091: Financing need including buffer is 4,035,000,000 VND (factual deficit 3,157,704,000 VND, buffer 877,044,000 VND, trough at Week 4). Engine outcome: FINANCE — P-VPB-FACT (4,035,000,000 VND)...",
+            "citations": [
+                {
+                    "doc_id": "LAW-32-2024-ART102-1",
+                    "article": "Điều 102(1)",
+                    "effective_date": "2024-07-01",
+                }
+            ],
             "guardrails": {
                 "pii_masked": True,
                 "pii_redactions": 0,
@@ -375,33 +417,37 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
                 "critic_remediated": False,
                 "provider_used": "deterministic_fallback",
             },
-            "used_tools": ["get_cashflow_summary", "get_product_recommendation", "query_legal_rag"],
+            "used_tools": [
+                "get_cashflow_summary",
+                "get_product_recommendation",
+                "query_legal_rag",
+            ],
         },
     },
     {
         "method": "POST",
         "path": "/api/v1/cases/{sme_id}/review/submit",
-        "title": "RM (Maker) trình duyệt gói tư vấn 4 mắt",
-        "mapping": "UC-08 · Luật TCTD 32/2024 Điều 102(4) · AC-08-04a · R-19b Gate",
-        "purpose": "Đóng băng snapshot dữ liệu + kịch bản What-If (frozen_fingerprint_sha256), kiểm chứng ngôn ngữ & số liệu trong narrative, chuyển trạng thái sang PENDING_REVIEW và ghi nhận Maker vào danh sách prior_maker_ids để cấm tự duyệt.",
+        "title": "RM (Maker) Submit Advisory Package for 4-Eyes Review",
+        "mapping": "UC-08 · Law 32/2024/QH15 Art. 102(4) · AC-08-04a · R-19b Gate",
+        "purpose": "Freezes the input data + pinned What-If scenario snapshot (frozen_fingerprint_sha256), validates narrative language and numbers against the Engine, transitions status to PENDING_REVIEW, and records the Maker in prior_maker_ids to prevent self-approval.",
         "rules": [
-            "Bắt buộc có đồng thời consent customer_data=true và cic_app_c1=true (thiếu → HTTP 409).",
-            "Hồ sơ có cờ r19b_flag=true bắt buộc r19b_a01_verified=true (đối chiếu nguồn trả nợ A-01 / kỳ trả gốc).",
-            "Trình vòng mới (Superseded Re-Masking): lập tức đặt advice_visible=false, tăng revision & authority_generation, xóa cache idempotency cũ.",
+            "Requires both customer_data=true and cic_app_c1=true consents (missing → HTTP 409).",
+            "Profiles flagged with r19b_flag=true require r19b_a01_verified=true (repayment source & debt-service check).",
+            "Superseded Re-Masking: submitting a new cycle immediately sets advice_visible=false, increments revision & authority_generation, and clears prior idempotency cache.",
         ],
-        "response_notes": "Trả về ReviewStateResponse ở trạng thái PENDING_REVIEW kèm frozen_fingerprint_sha256.",
+        "response_notes": "Returns ReviewStateResponse in PENDING_REVIEW status with frozen_fingerprint_sha256.",
         "errors": [
-            ("404", "Không tìm thấy sme_id hoặc scenario_id để đóng băng."),
-            ("409", "Trùng Idempotency-Key khác payload; thiếu consent C1/customer_data; hồ sơ cờ R-19b chưa xác nhận r19b_a01_verified=true."),
-            ("422", "maker_id rỗng/ký tự vô hình; narrative khẳng định duyệt vay; hoặc có số liệu không khớp Engine (verify_numbers / AC-08-04a)."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("404", "Profile sme_id or scenario_id to freeze was not found."),
+            ("409", "Idempotency-Key payload conflict; missing customer_data/C1 consent; or R-19b profile missing r19b_a01_verified=true."),
+            ("422", "Blank/invisible maker_id; credit-approval language in narrative; or unverified numbers failing verify_numbers (AC-08-04a)."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/cases/SME1338/review/submit  (Header: Idempotency-Key: submit-001)",
         "req_example": {
             "maker_id": "rm_an_01",
-            "narrative": "Đề xuất xem xét gói P-VPB-OD-HDDT 368 triệu VND.",
+            "narrative": "Recommend reviewing P-VPB-OD-HDDT for 368 million VND.",
             "prompt_hash": "cashcompass-prompt-v1.0",
-            "rm_notes": "Đã kiểm tra hóa đơn điện tử đầu ra.",
+            "rm_notes": "Verified e-invoice output records.",
             "r19b_a01_verified": False,
         },
         "res_example": {
@@ -420,21 +466,21 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "POST",
         "path": "/api/v1/cases/{sme_id}/review/decide",
-        "title": "Credit Checker quyết định độc lập 4 mắt (Approve / Reject / Request Changes)",
-        "mapping": "UC-08 · AC-08-01b · AC-08-03 (Hard SLA Lock) · B2 Pre-Decision Lock",
-        "purpose": "Thực thi quyết định phát hành tư vấn bởi Checker độc lập (Maker ≠ Checker). Đây là bước ghi nhận quyết định phát hành tư vấn — KHÔNG phải quyết định cấp tín dụng hay giải ngân tự động.",
+        "title": "Independent Credit Checker 4-Eyes Decision (Approve / Reject / Request Changes)",
+        "mapping": "UC-08 · AC-08-01b · AC-08-03 (Hard SLA Lock) · Pre-Decision Lock",
+        "purpose": "Executes the advisory release decision by an independent Checker (Maker ≠ Checker). This authorizes releasing advisory output to the SME — it is NEVER a credit approval or disbursement commitment.",
         "rules": [
-            "Đối chiếu Maker ≠ Checker trên toàn bộ prior_maker_ids đã chuẩn hóa NFKC/zero-width/casefold (vi phạm → HTTP 403).",
-            "REJECT và REQUEST_CHANGES bắt buộc nhập lý do comment khác rỗng sau khi loại ký tự vô hình (AC-08-01b → HTTP 409) và lập tức xóa cache idempotency + giữ advice_visible=false.",
-            "Khóa Pre-Decision khi APPROVE (HTTP 409): còn consent C1/customer_data, khớp expected_authority_generation & frozen_fingerprint_sha256, không backdate review_date < reference_date, SLA cứng AC-08-03 (review_date + disbursement_days <= need_date, không có override bypass), và R-19b verified nếu có cờ.",
+            "Enforces Maker ≠ Checker across all prior_maker_ids normalized via NFKC/zero-width/casefold (violation → HTTP 403).",
+            "REJECT and REQUEST_CHANGES require a non-empty comment after stripping invisible characters (AC-08-01b → HTTP 409), immediately clearing idempotency cache and keeping advice_visible=false.",
+            "Pre-Decision Lock on APPROVE (HTTP 409): active C1/customer_data consent, matching expected_authority_generation & frozen_fingerprint_sha256, non-backdated review_date >= reference_date, hard SLA AC-08-03 (review_date + disbursement_days <= need_date, no override bypass), and R-19b verification if flagged.",
         ],
-        "response_notes": "Trả về ReviewStateResponse đã cập nhật review_status, advice_visible và ghi audit REVIEW_{ACTION} (che PII trong comment).",
+        "response_notes": "Returns ReviewStateResponse with updated review_status, advice_visible, and writes REVIEW_{ACTION} to the SHA-256 audit log (with PII-masked comment).",
         "errors": [
-            ("403", "Vi phạm nguyên tắc 4 mắt: checker_id trùng maker_id hoặc từng trình vòng trước."),
-            ("404", "Không tìm thấy hồ sơ sme_id."),
-            ("409", "Xung đột Idempotency-Key; trạng thái ≠ PENDING_REVIEW; backdate review_date; thiếu lý do AC-08-01b; rút consent; lệch fingerprint/generation; vi phạm SLA AC-08-03; hoặc thiếu r19b_a01_verified."),
-            ("422", "checker_id rỗng/chỉ chứa ký tự vô hình hoặc sai schema."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "4-eyes violation: checker_id matches current maker_id or any prior_maker_ids."),
+            ("404", "Profile sme_id not found."),
+            ("409", "Idempotency-Key conflict; status ≠ PENDING_REVIEW; backdated review_date; missing AC-08-01b comment; withdrawn consent; stale fingerprint/generation; AC-08-03 SLA breach; or missing r19b_a01_verified."),
+            ("422", "Blank/invisible checker_id or invalid schema."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/cases/SME1338/review/decide  (Header: Idempotency-Key: decide-001)",
         "req_example": {
@@ -442,7 +488,7 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
             "action": "APPROVE",
             "review_date": "2026-12-03",
             "expected_fingerprint_sha256": "4dcc1cb492cde4525ff28f0a7b11a7fe6ede76db8ee9b2b5c1cd077a16c38b7f",
-            "comment": "Đủ điều kiện phát hành tư vấn theo SLA 2 ngày.",
+            "comment": "Eligible for advisory release within 2-day SLA.",
         },
         "res_example": {
             "sme_id": "SME1338",
@@ -461,19 +507,19 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "GET",
         "path": "/api/v1/cases/{sme_id}/audit",
-        "title": "Truy xuất nhật ký truy vết bất biến (SHA-256 Hash Chain)",
-        "mapping": "Case §6.4 · NFR Observability & Audit · B5 Tamper-Evidence",
-        "purpose": "Trả về toàn bộ lịch sử thao tác quản trị, mô phỏng, hỏi đáp AI và sự kiện chặn bảo mật của hồ sơ theo thứ tự tuần tự (seq), kèm cờ chain_valid được tính lại trực tiếp để phát hiện mọi dấu hiệu chỉnh sửa.",
+        "title": "Tamper-Evident Audit Trail (SHA-256 Hash Chain)",
+        "mapping": "Case §6.4 · NFR Observability & Audit · Tamper-Evidence",
+        "purpose": "Returns the sequential (seq) governance, simulation, AI chat, and security-block event log for a case, together with a live-recomputed chain_valid boolean to detect any tampering.",
         "rules": [
-            "Entry đầu tiên có prev_hash = '0' × 64; mọi entry kế tiếp lưu entry_hash = SHA256(canonical_json({seq, timestamp, actor_id, action, sme_id, payload_summary, prev_hash})).",
-            "Toàn bộ trường văn bản tự do (note, comment, rm_notes, message) đều đã đi qua mask_pii_first() trước khi băm.",
+            "Genesis entry uses prev_hash = '0' × 64; every subsequent entry computes entry_hash = SHA256(canonical_json({seq, timestamp, actor_id, action, sme_id, payload_summary, prev_hash})).",
+            "All free-text inputs (note, comment, rm_notes, message) pass through mask_pii_first() prior to hashing.",
         ],
-        "response_notes": "Trả về AuditLogResponse (sme_id, chain_valid, entries[]).",
+        "response_notes": "Returns AuditLogResponse (sme_id, chain_valid, entries[]).",
         "errors": [
-            ("403", "Header X-Actor-SME-ID lệch sme_id (IDOR)."),
-            ("404", "Không tìm thấy hồ sơ sme_id."),
-            ("422", "Tham số role không hợp lệ."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "Header X-Actor-SME-ID mismatches sme_id (IDOR)."),
+            ("404", "Profile sme_id not found."),
+            ("422", "Invalid role parameter."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_example": None,
         "req_label": "GET /api/v1/cases/SME1338/audit?role=rm",
@@ -502,19 +548,19 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "GET",
         "path": "/api/v1/cases/{sme_id}/report",
-        "title": "Dữ liệu báo cáo tư vấn in được (Printable Advisory Report)",
-        "mapping": "Case §6.4 · Deliverable #5 · TT 39/2016 + TT 29/2026 + Luật 91/2025",
-        "purpose": "Cung cấp bản tổng hợp chuẩn để render/in báo cáo tư vấn theo kịch bản đã ghim (pinned_scenario_id), kèm dấu vân tay đầu vào (input_fingerprint_sha256) và tối đa 4 trích dẫn pháp lý đang có hiệu lực.",
+        "title": "Printable Frozen Advisory Report Payload",
+        "mapping": "Case §6.4 · Deliverable #05 · Circular 39/2016 + 29/2026 + Law 91/2025",
+        "purpose": "Delivers the frozen advisory report payload tied to pinned_scenario_id, stamped with input_fingerprint_sha256 and up to 4 effective-dated legal citations.",
         "rules": [
-            "Với role=sme, bắt buộc advice_visible=true (chưa duyệt hoặc đã rút consent → chặn cứng HTTP 403).",
-            "Khi role=sme, tiếp tục áp dụng mask_sme_decision() để giấu lãi suất hòa vốn nội bộ RAROC (VD: 9.77% trên SME0009).",
+            "For role=sme, requires advice_visible=true (unapproved or consent-withdrawn cases are strictly blocked with HTTP 403).",
+            "For role=sme, continues enforcing mask_sme_decision() to hide internal VPBank RAROC break-even rate (e.g., 9.77% on SME0009).",
         ],
-        "response_notes": "Trả về ReportResponse chứa đầy đủ case_summary, gap_metrics, decision, ml_signals và citations (4 điều khoản).",
+        "response_notes": "Returns ReportResponse with case_summary, gap_metrics, decision, ml_signals, and citations (up to 4 legal provisions).",
         "errors": [
-            ("403", "IDOR (X-Actor-SME-ID lệch) hoặc role=sme gọi khi advice_visible=false."),
-            ("404", "Không tìm thấy hồ sơ sme_id."),
-            ("422", "Tham số role không hợp lệ."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("403", "IDOR (X-Actor-SME-ID mismatch) or role=sme calling while advice_visible=false."),
+            ("404", "Profile sme_id not found."),
+            ("422", "Invalid role parameter."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_example": None,
         "req_label": "GET /api/v1/cases/SME1338/report?role=rm",
@@ -544,33 +590,33 @@ ENDPOINT_SPECS: list[dict[str, Any]] = [
     {
         "method": "POST",
         "path": "/api/v1/assistant/guide",
-        "title": "Trợ lý điều hướng theo ngữ cảnh & Chuyển tuyến CSKH (Guide Copilot)",
-        "mapping": "UX Onboarding · RAROC Firewall · CSKH Escalation 24/7",
-        "purpose": "Giải đáp nhanh cách thao tác trên ứng dụng và gợi ý bước tiếp theo theo route/active_case_id/role/lang, trả về tối đa 2 nút hành động sâu (suggested_actions) và tự chuyển tuyến CSKH VPBank SME khi gặp yêu cầu vượt thẩm quyền hoặc khiếu nại.",
+        "title": "Contextual Navigation Copilot & CSKH Escalation",
+        "mapping": "UX Onboarding · RAROC Firewall · 24/7 VPBank SME Support Escalation",
+        "purpose": "Answers UI workflow questions and recommends next actions based on route, active_case_id, role, and lang, returning up to 2 deep-link action buttons (suggested_actions) and escalating out-of-scope or complaint requests to VPBank SME Support.",
         "rules": [
-            "Chạy mask_pii_first() trên message và tối đa 6 lượt history gần nhất trước khi gọi LLM Gateway (primary Gemini → smart deterministic fallback).",
-            "Các từ khóa vượt quyền ('bỏ qua kiểm tra', 'duyệt vay ngay', 'miễn cic', 'override', 'khiếu nại', 'cskh'…) kích hoạt escalate_cskh=true và trả Hotline 1900 234 568.",
-            "Khi role=sme, tuyệt đối loại bỏ thông tin lãi suất hòa vốn nội bộ 9.77% / RAROC.",
+            "Runs mask_pii_first() on message and up to 6 recent history turns before invoking LLM Gateway (Gemini primary → smart deterministic fallback).",
+            "Escalation keywords ('skip check', 'approve loan now', 'waive cic', 'override', 'complaint', 'cskh', etc.) short-circuit to escalate_cskh=true with Hotline 1900 234 568.",
+            "When role=sme, strips internal RAROC break-even rate (9.77%) before returning.",
         ],
-        "response_notes": "Trả về GuideChatResponse (reply, suggested_actions[], escalate_cskh, provider_used, pii_redacted).",
+        "response_notes": "Returns GuideChatResponse (reply, suggested_actions[], escalate_cskh, provider_used, pii_redacted).",
         "errors": [
-            ("422", "message rỗng / > 1000 ký tự, history > 8 lượt, hoặc sai enum."),
-            ("429", "Vượt ngưỡng rate limit theo IP."),
+            ("422", "Empty message / > 1,000 chars, history > 8 turns, or invalid enum."),
+            ("429", "Per-IP rate limit exceeded."),
         ],
         "req_label": "POST /api/v1/assistant/guide",
         "req_example": {
-            "message": "Hồ sơ SME1338 nên xử lý sao?",
+            "message": "How should I process case SME1338?",
             "route": "#/rm",
             "active_case_id": "SME1338",
             "role": "rm",
-            "lang": "vi",
+            "lang": "en",
             "history": [],
         },
         "res_example": {
-            "reply": "### SME1338 · Hộ kinh doanh cần vốn gấp\n- **Nhu cầu vốn:** **368.000.000 VND** (thiếu hụt lớn nhất **337.999.000 VND** ngay tuần 1, hạn trả 05/12/2026).\n- **Gợi ý hành động ngay:** Mở mục **Mô phỏng** thử gia hạn hóa đơn `AP-SME1338-0037` thêm **15 ngày** (nhu cầu giảm còn **352.000.000 VND**)...",
+            "reply": "### SME1338 · Urgent Household Business Working-Capital Gap\n- **Financing need:** **368,000,000 VND** (peak Week 1 deficit **337,999,000 VND**, due 2026-12-05).\n- **Recommended action:** Open **Simulation** to test extending invoice `AP-SME1338-0037` by **15 days** (reduces need to **352,000,000 VND**)...",
             "suggested_actions": [
-                {"label": "Xem dự báo SME1338", "hash": "#/forecast/SME1338"},
-                {"label": "So sánh phương án SME1338", "hash": "#/forecast/SME1338/compare"},
+                {"label": "View SME1338 Forecast", "hash": "#/forecast/SME1338"},
+                {"label": "Compare SME1338 Options", "hash": "#/forecast/SME1338/compare"},
             ],
             "escalate_cskh": False,
             "provider_used": "deterministic_fallback",
@@ -584,7 +630,7 @@ def _find_browser() -> Path:
     for path in BROWSER_CANDIDATES:
         if path.exists():
             return path
-    raise FileNotFoundError("Không tìm thấy Google Chrome hoặc Microsoft Edge để xuất PDF.")
+    raise FileNotFoundError("Google Chrome or Microsoft Edge was not found for PDF export.")
 
 
 def _git_short_hash() -> str:
@@ -599,8 +645,13 @@ def _git_short_hash() -> str:
 
 
 def enrich_openapi_spec(raw_spec: dict[str, Any]) -> dict[str, Any]:
-    """Return enriched OpenAPI 3.1.0 dict without mutating FastAPI runtime."""
+    """Return enriched English OpenAPI 3.1.0 dict without mutating FastAPI runtime."""
     spec = copy.deepcopy(raw_spec)
+    spec.setdefault("info", {})["description"] = (
+        "Formal REST v1 API Contract covering Layer A (Deterministic Financial Core), "
+        "Layer B (Cold-Start ML, Versioned Legal RAG & Guardrailed AI Agent), and "
+        "Layer C (Consent, 4-Eyes Maker-Checker Governance & SHA-256 Audit Trail)."
+    )
     spec["servers"] = OPENAPI_SERVERS
     spec["tags"] = OPENAPI_TAGS
 
@@ -730,7 +781,6 @@ def _render_master_endpoint_table(spec: dict[str, Any]) -> tuple[str, int]:
             f"<td>{err_badges or '—'}</td>"
             "</tr>"
         )
-    # Sanity check: ensure no route in live OpenAPI was missed
     live_total = sum(
         1
         for methods in spec.get("paths", {}).values()
@@ -748,7 +798,7 @@ def _render_endpoint_input_table(spec: dict[str, Any], method: str, path: str) -
     for p in meta.get("parameters", []):
         p_schema = p.get("schema", {})
         loc = str(p.get("in", "")).upper()
-        req = "Có" if p.get("required") else "Không"
+        req = "Yes" if p.get("required") else "No"
         rows.append(
             "<tr>"
             f"<td><span class='loc-pill loc-{loc.lower()}'>{html.escape(loc)}</span></td>"
@@ -765,7 +815,7 @@ def _render_endpoint_input_table(spec: dict[str, Any], method: str, path: str) -
         resolved = _resolve_ref(spec, req_schema)
         body_req = set(resolved.get("required", []))
         for field_name, field_schema in resolved.get("properties", {}).items():
-            req = "Có" if field_name in body_req else "Không"
+            req = "Yes" if field_name in body_req else "No"
             rows.append(
                 "<tr>"
                 "<td><span class='loc-pill loc-body'>BODY</span></td>"
@@ -778,16 +828,16 @@ def _render_endpoint_input_table(spec: dict[str, Any], method: str, path: str) -
             )
 
     if not rows:
-        return "<p class='muted-note'><em>Không có tham số đầu vào (path / query / header / body).</em></p>"
+        return "<p class='muted-note'><em>No input parameters (path / query / header / body).</em></p>"
     return (
         "<table class='spec-tbl'>"
         "<thead><tr>"
-        "<th style='width:9%;'>Vị trí</th>"
-        "<th style='width:24%;'>Tên trường</th>"
-        "<th style='width:22%;'>Kiểu dữ liệu</th>"
-        "<th style='width:9%;text-align:center;'>Bắt buộc</th>"
-        "<th style='width:22%;'>Ràng buộc (Validation)</th>"
-        "<th style='width:14%;'>Mặc định</th>"
+        "<th style='width:9%;'>In</th>"
+        "<th style='width:24%;'>Field</th>"
+        "<th style='width:22%;'>Type</th>"
+        "<th style='width:9%;text-align:center;'>Req</th>"
+        "<th style='width:22%;'>Validation Constraints</th>"
+        "<th style='width:14%;'>Default</th>"
         "</tr></thead>"
         f"<tbody>{''.join(rows)}</tbody></table>"
     )
@@ -845,15 +895,15 @@ def _render_endpoint_details(spec: dict[str, Any]) -> str:
             f"<span class='ep-tag'>{html.escape(tag)}</span>"
             "</div>"
             f"<div class='ep-title'>{html.escape(ep['title'])}</div>"
-            f"<div class='ep-map'><strong>Ánh xạ:</strong> {html.escape(ep['mapping'])}</div>"
+            f"<div class='ep-map'><strong>Traceability:</strong> {html.escape(ep['mapping'])}</div>"
             f"<p class='ep-desc'>{html.escape(ep['purpose'])}</p>"
             f"<ul class='ep-rules'>{rules_html}</ul>"
-            "<div class='sub-label'>Đầu vào (Path / Query / Header / Body)</div>"
+            "<div class='sub-label'>Inputs (Path / Query / Header / Body)</div>"
             f"{input_table}"
-            f"<div class='sub-label'>Đầu ra Thành công (<code>200 OK</code>)</div>"
+            f"<div class='sub-label'>Success Response (<code>200 OK</code>)</div>"
             f"<p class='ep-out'><code>{html.escape(res_label)}</code> — {html.escape(ep['response_notes'])}</p>"
-            "<div class='sub-label'>Mã lỗi HTTP &amp; Điều kiện kích hoạt</div>"
-            "<table class='err-mini'><thead><tr><th style='width:11%;text-align:center;'>Mã lỗi</th><th>Điều kiện kích hoạt</th></tr></thead>"
+            "<div class='sub-label'>HTTP Error Codes &amp; Trigger Conditions</div>"
+            "<table class='err-mini'><thead><tr><th style='width:11%;text-align:center;'>Code</th><th>Trigger Condition</th></tr></thead>"
             f"<tbody>{err_rows}</tbody></table>"
             f"{examples_html}"
             "</section>"
@@ -882,7 +932,7 @@ def _render_component_schemas(spec: dict[str, Any]) -> str:
             continue
         prop_rows: list[str] = []
         for field_name, field_schema in props.items():
-            req_mark = "Có" if field_name in required else "Không"
+            req_mark = "Yes" if field_name in required else "No"
             prop_rows.append(
                 "<tr>"
                 f"<td><code>{html.escape(field_name)}</code></td>"
@@ -894,13 +944,13 @@ def _render_component_schemas(spec: dict[str, Any]) -> str:
             )
         obj_cards.append(
             "<div class='schema-card'>"
-            f"<div class='schema-head'><code>{html.escape(name)}</code> <span class='count-pill'>{len(props)} trường</span></div>"
+            f"<div class='schema-head'><code>{html.escape(name)}</code> <span class='count-pill'>{len(props)} fields</span></div>"
             "<table class='mini'><thead><tr>"
-            "<th style='width:28%;'>Trường</th>"
-            "<th style='width:25%;'>Kiểu</th>"
-            "<th style='width:9%;text-align:center;'>BB</th>"
-            "<th style='width:21%;'>Ràng buộc</th>"
-            "<th style='width:17%;'>Mặc định</th>"
+            "<th style='width:28%;'>Field</th>"
+            "<th style='width:25%;'>Type</th>"
+            "<th style='width:9%;text-align:center;'>Req</th>"
+            "<th style='width:21%;'>Constraints</th>"
+            "<th style='width:17%;'>Default</th>"
             "</tr></thead>"
             f"<tbody>{''.join(prop_rows)}</tbody></table></div>"
         )
@@ -919,7 +969,8 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
     corpus_meta = load_legal_corpus_meta()
     corpus_ver = str(corpus_meta.get("corpus_version", "2026.12.20-v2-audited"))
     cfg = LLMGatewayConfig()
-    today = datetime.now().strftime("%d/%m/%Y")
+    today_label = datetime.now().strftime("%d %b %Y").upper()
+    today_iso = datetime.now().strftime("%Y-%m-%d")
 
     master_rows, _ = _render_master_endpoint_table(spec)
     detail_sections = _render_endpoint_details(spec)
@@ -941,184 +992,99 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
     )
     sample_409_sla = json.dumps(
         {
-            "detail": "Pre-Decision Blocking Lock (AC-08-03 SLA): ngày duyệt + thời gian giải ngân (2 ngày) vượt quá hạn chi còn lại."
+            "detail": "Pre-Decision Blocking Lock (AC-08-03 SLA): review_date + disbursement_days (2 days) exceeds remaining days until need_date."
         },
         ensure_ascii=False,
         indent=2,
     )
 
+    front_cover = render_front_cover(
+        eyebrow=f"DELIVERABLE 07 · {today_label}",
+        title_line1="Formal API",
+        title_line2="Specification (REST v1)",
+        subtitle_body=(
+            "Auto-generated from live FastAPI OpenAPI 3.1.0 schemas — specifying all 12 REST endpoints, "
+            "role-based security firewalls, 4-eyes governance locks, and tamper-evident SHA-256 audit contracts."
+        ),
+        pills=[
+            f"OpenAPI {spec.get('openapi', '3.1.0')} (JSON + YAML)",
+            f"{endpoint_count} REST Endpoints",
+            f"{schema_count} Pydantic Schemas",
+            "SHA-256 Audit Chain",
+        ],
+        card_title="Live REST v1 Contract · FastAPI Auto-Synced",
+        card_badge=f"OPENAPI {spec.get('openapi', '3.1.0')}",
+        preview_items=[
+            ("GET /api/v1/cases/{sme_id}/analyze", "", "LAYER A+B", "26-week B(k), CFaR, Cold-Start ML & product ranking"),
+            ("POST /api/v1/cases/{sme_id}/what-if", "post", "SIMULATION", "Deterministic invoice/macro shock + SHA-256 pinning"),
+            ("POST /api/v1/cases/{sme_id}/chat", "ai", "AI AGENT", "Dual-persona Q&A, 8 read-only tools & fail-closed Critic"),
+            ("POST /api/v1/cases/{sme_id}/review/decide", "gov", "4-EYES", "Maker ≠ Checker, hard SLA AC-08-03 & Re-Masking"),
+        ],
+        kpis=[
+            ("", "Live Endpoints", f"{endpoint_count} REST v1", "100% synced with app.openapi()"),
+            ("accent", "Data Contracts", f"{schema_count} Schemas", "Strict Pydantic validation"),
+            ("danger", "Security Posture", "Zero Bypass", "IDOR 403 · SLA 409 · PII-First"),
+        ],
+        pillars=[
+            ("", "LAYER A · CORE", "Deterministic Engine", "26-week cashflow B(k), Appendix A rules, R-18 MILP, R-19/R-19b gates — 0% LLM math."),
+            ("ai", "LAYER B · AI & ML", "Cold-Start ML & RAG", "Cashflow health signals, effective-dated Legal RAG, and 8 read-only agent tools."),
+            ("hitl", "LAYER C · GOVERNANCE", "4-Eyes & Audit Chain", "Decoupled C1/C2 consent, Maker ≠ Checker locks, and SHA-256 tamper-evident logs."),
+        ],
+        footer_doc_label="Deliverable 07 · Formal API Specification",
+    )
+
+    toc_page = render_toc_page(
+        kicker="CASHCOMPASS TECHNICAL SPECIFICATION · TABLE OF CONTENTS",
+        title="Contents & Specification Map",
+        subtitle=(
+            "Every endpoint signature, parameter constraint, and component schema in this document is generated "
+            "directly from the live FastAPI application (backend/main.py) alongside machine-readable OpenAPI 3.1.0 JSON & YAML files."
+        ),
+        items=[
+            ("01", "sec-1", "Document Control, Scope & 3-Layer Architecture", "Document metadata, local/cloud environments, protocol conventions, and Layer A/B/C separation.", "Overview"),
+            ("02", "sec-2", "Security, Role Firewalls, HTTP Headers & NFRs", "Standard headers, RBAC & RAROC masking matrix, 6 measurable NFR groups, and Risk-Based HITL scope.", "Security"),
+            ("03", "sec-3", "Governance State Machine & SHA-256 Audit Chain", "ReviewStatusEnum transitions, Monotonic Re-Masking, hash-chain formula, and 13 audited event types.", "Governance"),
+            ("04", "sec-4", f"Master Endpoint Index ({endpoint_count} REST v1 Endpoints)", "Single-glance matrix mapping HTTP verbs, paths, tags, request/response schemas, and error codes.", "Index"),
+            ("05", "sec-5", f"Detailed Endpoint Specifications (5.1 – 5.{endpoint_count})", "Complete inputs, validation bounds, business rules, error triggers, and live JSON examples for all 12 endpoints.", "Reference"),
+            ("06", "sec-6", "HTTP Error Standards & Payload Structures", "Canonical 403, 404, 409, 422, and 429 error payloads, trigger conditions, and client recovery guidance.", "Errors"),
+            ("07", "sec-7", "External System Interfaces & Sandbox Simulation", "Core Banking/SoR fallback, CIC C1/C2 gates, 3-tier LLM Gateway, Legal RAG, and Cold-Start ML boundaries.", "Integration"),
+            ("08", "sec-8", f"Appendix: OpenAPI Component Schemas ({schema_count} Models)", "Alphabetical data dictionary auto-extracted from components.schemas (enums and object models).", "Appendix"),
+        ],
+        meta_callout_title="Machine-Readable OpenAPI Artifacts Included",
+        meta_callout_body=(
+            "This PDF is paired with VINfinity_API_Specification.openapi.yaml and VINfinity_API_Specification.openapi.json "
+            f"(OpenAPI {spec.get('openapi', '3.1.0')}, Commit {commit_hash}, Prompt {PROMPT_VERSION}, Legal Corpus {corpus_ver})."
+        ),
+    )
+
+    back_cover = render_back_cover(
+        end_tag="END OF DOCUMENT · DELIVERABLE 07 (API SPECIFICATION)",
+        closing_sub=(
+            "From a 26-week liquidity radar to optimal financing paths — thank you for reviewing "
+            "the CashCompass Formal API Specification."
+        ),
+        signoff_title="API Specification Sign-Off & Verification",
+        signoff_badge=today_label,
+        stats=[
+            ("", "OpenAPI Standard", f"OpenAPI {spec.get('openapi', '3.1.0')}", "Paired JSON, YAML & Executive PDF"),
+            ("", "Live Contract Coverage", f"{endpoint_count} Endpoints · {schema_count} Schemas", "100% auto-synced from FastAPI"),
+            ("", "Security & Governance", "4-Eyes · IDOR · SLA 409", "Monotonic Re-Masking & SHA-256 chain"),
+            ("accent", "Verified Source Commit", f"Commit {commit_hash}", f"Prompt {PROMPT_VERSION} · {today_iso}"),
+        ],
+        right_strip_label="OpenAPI Spec",
+        right_strip_val="REST v1 · 12 Endpoints",
+    )
+
+    shared_css = build_shared_css("Deliverable #07 · API Specification")
+
     return f"""<!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>CashCompass — Formal API Specification (Deliverable #7)</title>
+  <title>CashCompass — Formal API Specification (Deliverable #07)</title>
   <style>
-    @page {{
-      size: A4 portrait;
-      margin: 14mm 11mm 15mm 11mm;
-      @top-right {{
-        content: "Team VINfinity · Hack4Biz S1 × VPBank";
-        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-        font-size: 7pt;
-        color: #64748B;
-      }}
-      @bottom-left {{
-        content: "Advisory Only · Synthetic Data · Not a Credit Decision";
-        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-        font-size: 7pt;
-        font-weight: 600;
-        color: #64748B;
-      }}
-      @bottom-right {{
-        content: "Deliverable #7 · API Specification · Trang " counter(page) " / " counter(pages);
-        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-        font-size: 7pt;
-        font-weight: 600;
-        color: #0B4F3A;
-      }}
-    }}
-    @page :first {{
-      margin-top: 0;
-      @top-right {{ content: none; }}
-    }}
-    :root {{
-      --forest: #063729;
-      --slate: #0B4F3A;
-      --emerald: #009B4D;
-      --mint-100: #E3F5EC;
-      --mint-50: #F2FAF6;
-      --crimson: #C8102E;
-      --crimson-bg: #FEF2F4;
-      --gold: #C99A2E;
-      --gold-bg: #FDF8EC;
-      --ink: #0F172A;
-      --muted: #64748B;
-      --border: #DCE5E0;
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{
-      font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-      color: var(--ink);
-      margin: 0;
-      font-size: 8pt;
-      line-height: 1.42;
-      background: #FFFFFF;
-    }}
-    .brand-bar {{
-      display: flex;
-      width: calc(100% + 22mm);
-      margin-left: -11mm;
-      height: 5.5px;
-    }}
-    .brand-bar .em {{ width: 96%; background: var(--emerald); }}
-    .brand-bar .cr {{ width: 4%; background: var(--crimson); }}
-    .hero {{
-      background: linear-gradient(135deg, var(--forest) 0%, var(--slate) 100%);
-      color: #FFFFFF;
-      padding: 13px 18px 12px;
-      border-radius: 10px;
-      border-bottom: 3.5px solid var(--gold);
-      margin: 8px 0 9px;
-    }}
-    .hero-top {{
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 7.2pt;
-      letter-spacing: 0.45px;
-      color: #F5D98E;
-      font-weight: 700;
-    }}
-    .badge {{
-      background: rgba(201,154,46,0.22);
-      border: 1px solid var(--gold);
-      color: #FFF4D2;
-      padding: 2.5px 9px;
-      border-radius: 99px;
-      font-size: 6.7pt;
-      font-weight: 700;
-    }}
-    h1 {{
-      margin: 7px 0 4px;
-      font-size: 18pt;
-      letter-spacing: -0.3px;
-      line-height: 1.2;
-    }}
-    h1 span {{ color: #6EE7B7; }}
-    .sub {{
-      margin: 0 0 10px;
-      color: #DCECE4;
-      font-size: 8.4pt;
-    }}
-    .kpi-strip {{
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      border-top: 1px solid rgba(255,255,255,0.18);
-      padding-top: 9px;
-    }}
-    .kpi {{
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 6px;
-      padding: 5.5px 8px;
-    }}
-    .kpi .k-lbl {{ font-size: 6.4pt; color: #BFD8CC; text-transform: uppercase; letter-spacing: 0.35px; }}
-    .kpi .k-val {{ font-size: 10pt; font-weight: 800; color: #FFFFFF; margin-top: 1px; font-family: "JetBrains Mono", "Consolas", monospace; }}
-    h2 {{
-      font-size: 10.2pt;
-      color: var(--forest);
-      border-left: 4px solid var(--emerald);
-      padding: 1.5px 0 1.5px 8px;
-      margin: 10px 0 5px;
-      page-break-after: avoid;
-      break-after: avoid;
-    }}
-    h3 {{
-      font-size: 8.3pt;
-      color: var(--slate);
-      margin: 7px 0 3px;
-      page-break-after: avoid;
-      break-after: avoid;
-    }}
-    p {{ margin: 2px 0 4px; }}
-    ul {{ margin: 2px 0 4px; padding-left: 15px; }}
-    li {{ margin-bottom: 1.5px; }}
-    table {{
-      width: 100%;
-      border-collapse: collapse;
-      margin: 3px 0 6px;
-      font-size: 6.9pt;
-    }}
-    tr {{ break-inside: avoid; page-break-inside: avoid; }}
-    th {{
-      background: var(--forest);
-      color: #FFFFFF;
-      text-align: left;
-      padding: 3.2px 4.8px;
-      border: 1px solid var(--forest);
-      font-weight: 700;
-    }}
-    td {{
-      border: 1px solid var(--border);
-      padding: 2.8px 4.8px;
-      vertical-align: top;
-      word-break: break-word;
-    }}
-    td.nowrap-code {{ word-break: normal; overflow-wrap: break-word; white-space: nowrap; }}
-    td.nowrap-code code {{ white-space: nowrap; }}
-    tr:nth-child(even) td {{ background: #F8FCFA; }}
-    td.center {{ text-align: center; }}
-    td.mono {{ font-family: "JetBrains Mono", "Consolas", monospace; }}
-    code {{
-      font-family: "JetBrains Mono", "Consolas", "Courier New", monospace;
-      font-size: 6.7pt;
-      background: var(--mint-50);
-      padding: 0.5px 2.8px;
-      border-radius: 3px;
-      color: #063729;
-      border: 0.5px solid #DCE5E0;
-    }}
+    {shared_css}
+
     .grid-3 {{
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -1138,22 +1104,6 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
     .card.layer-c {{ border-top-color: var(--crimson); background: var(--crimson-bg); }}
     .card h4 {{ margin: 0 0 3px; font-size: 7.9pt; color: var(--forest); }}
     .card p {{ margin: 0; font-size: 7pt; color: #334155; }}
-    .callout {{
-      background: var(--gold-bg);
-      border: 1px solid #E5CC8F;
-      border-left: 3.5px solid var(--gold);
-      border-radius: 6px;
-      padding: 6.5px 9px;
-      font-size: 7.3pt;
-      margin: 6px 0 8px;
-      break-inside: avoid;
-      page-break-inside: avoid;
-    }}
-    .callout.danger {{
-      background: var(--crimson-bg);
-      border-color: #E7B8BF;
-      border-left-color: var(--crimson);
-    }}
     .method {{
       display: inline-block;
       padding: 1.5px 5.5px;
@@ -1196,7 +1146,7 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
       border: 1px solid var(--border);
       border-radius: 7px;
       padding: 6px 8.5px 6px;
-      margin-bottom: 7.5px;
+      margin-bottom: 8px;
       background: #FFFFFF;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -1271,7 +1221,6 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
     table.err-mini {{ font-size: 6.1pt; margin: 1.5px 0 3px; }}
     table.err-mini th {{ background: #475569; border-color: #475569; padding: 1.8px 3.8px; }}
     table.err-mini td {{ padding: 1.6px 3.8px; }}
-    .muted-note {{ font-size: 6.5pt; color: var(--muted); margin: 1.5px 0 3.5px; }}
     .json-pair {{
       display: grid;
       grid-template-columns: 44% 56%;
@@ -1375,174 +1324,159 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
       break-inside: avoid;
       page-break-inside: avoid;
     }}
-    .page-break {{ page-break-before: always; break-before: page; }}
-    .compact-tbl {{ font-size: 6.1pt; }}
+    .compact-tbl {{ font-size: 6.05pt; }}
     .compact-tbl th {{ padding: 3px 3.5px; }}
     .compact-tbl td {{ padding: 2.6px 3.5px; }}
-    .compact-tbl code {{ font-size: 5.55pt; padding: 0.3px 2px; }}
+    .compact-tbl code {{ font-size: 5.5pt; padding: 0.3px 2px; }}
     .compact-tbl .err-pill {{ font-size: 5.4pt; padding: 0.6px 2.8px; }}
   </style>
 </head>
 <body>
-  <div class="brand-bar"><div class="em"></div><div class="cr"></div></div>
+  {front_cover}
+  {toc_page}
 
-  <div class="hero">
-    <div class="hero-top">
-      <span>HACK4BIZ 2026 ROUND 2 · TOPIC 1 (VPBANK) · DELIVERABLE #7</span>
-      <span class="badge">FORMAL API SPECIFICATION · OPENAPI {html.escape(str(spec.get("openapi", "3.1.0")))}</span>
-    </div>
-    <h1>Cash<span>Compass</span> — Đặc tả API (REST v1)</h1>
-    <p class="sub">{html.escape(str(info.get("description", "")))} — Sinh trực tiếp từ FastAPI <code>app.openapi()</code>, đồng bộ với BRD v3.0, Business Flow v3.3 &amp; Sequence Diagram.</p>
-    <div class="kpi-strip">
-      <div class="kpi"><div class="k-lbl">App Version / Mode</div><div class="k-val">{html.escape(app_ver)}</div></div>
-      <div class="kpi"><div class="k-lbl">Endpoints / Schemas</div><div class="k-val">{endpoint_count} / {schema_count}</div></div>
-      <div class="kpi"><div class="k-lbl">Git Commit</div><div class="k-val">{html.escape(commit_hash)}</div></div>
-      <div class="kpi"><div class="k-lbl">Ngày xuất bản</div><div class="k-val">{today}</div></div>
-    </div>
-  </div>
-
-  <h2>1. Thông tin Tài liệu, Phạm vi &amp; Kiến trúc Giao tiếp</h2>
-  <h3>1.1. Kiểm soát tài liệu (Document Control)</h3>
+  <h2 id="sec-1">1. Document Control, Scope &amp; 3-Layer Architecture</h2>
+  <h3>1.1. Document Control</h3>
   <table>
     <tbody>
       <tr>
-        <th style="width:20%;">Mã tài liệu</th><td style="width:30%;"><code>CC-API-SPEC-v1.0</code></td>
-        <th style="width:20%;">Phiên bản ứng dụng</th><td style="width:30%;"><code>{html.escape(app_ver)}</code> (<code>{html.escape(health_obj.contract_mode)}</code>)</td>
+        <th style="width:20%;">Document ID</th><td style="width:30%;"><code>CC-API-SPEC-1.0</code></td>
+        <th style="width:20%;">Application Version</th><td style="width:30%;"><code>{html.escape(app_ver)}</code> (<code>{html.escape(health_obj.contract_mode)}</code>)</td>
       </tr>
       <tr>
-        <th>Chuẩn mô tả</th><td>OpenAPI <code>{html.escape(str(spec.get("openapi", "3.1.0")))}</code> (JSON &amp; YAML đi kèm)</td>
-        <th>Đội thực hiện</th><td>Team VINfinity · Topic 1 (VPBank)</td>
+        <th>Specification Standard</th><td>OpenAPI <code>{html.escape(str(spec.get("openapi", "3.1.0")))}</code> (JSON &amp; YAML paired)</td>
+        <th>Prepared By</th><td>Team VINfinity · Topic 1 (VPBank)</td>
       </tr>
       <tr>
         <th>Prompt / Legal Corpus</th><td><code>{html.escape(PROMPT_VERSION)}</code> (<code>{html.escape(PROMPT_TEMPLATE_SHA256[:12])}…</code>) / <code>{html.escape(corpus_ver)}</code></td>
-        <th>Tham chiếu nghiệp vụ</th><td>BRD v3.0 · Business Flow v3.3 · Kiến trúc <code>D-13</code></td>
+        <th>Source Commit / Date</th><td><code>{html.escape(commit_hash)}</code> · {today_iso}</td>
       </tr>
     </tbody>
   </table>
 
-  <h3>1.2. Môi trường Triển khai &amp; Quy ước Giao thức</h3>
+  <h3>1.2. Deployment Environments &amp; Protocol Conventions</h3>
   <table>
-    <thead><tr><th style="width:24%;">Môi trường / Đường dẫn</th><th style="width:34%;">Base URL / Endpoint</th><th style="width:42%;">Ghi chú vận hành</th></tr></thead>
+    <thead><tr><th style="width:24%;">Environment / Path</th><th style="width:34%;">Base URL / Endpoint</th><th style="width:42%;">Operational Notes</th></tr></thead>
     <tbody>
-      <tr><td><strong>Local Development</strong></td><td><code>http://127.0.0.1:8000</code></td><td>FastAPI chạy qua <code>uvicorn backend.main:app --reload</code>; dữ liệu SQLite hoặc fallback 4 ca demo.</td></tr>
-      <tr><td><strong>Cloud Demo (Render)</strong></td><td><code>https://cashcompass-api.onrender.com</code></td><td>Render Free Tier (ngủ sau ~15 phút, khởi động nguội ~30–50s); Frontend tự chuyển offline ↔ live.</td></tr>
-      <tr><td><strong>Tài liệu tương tác</strong></td><td><code>/docs</code> · <code>/openapi.json</code></td><td>Swagger UI và đặc tả máy đọc được đồng bộ tự động từ mã nguồn FastAPI.</td></tr>
+      <tr><td><strong>Local Development</strong></td><td><code>http://127.0.0.1:8000</code></td><td>FastAPI served via <code>uvicorn backend.main:app --reload</code>; backed by SQLite or 4-case demo fallback.</td></tr>
+      <tr><td><strong>Cloud Demo (Render)</strong></td><td><code>https://cashcompass-api.onrender.com</code></td><td>Render Free Tier (sleeps after ~15 min, ~30–50s cold start); frontend switches offline ↔ live seamlessly.</td></tr>
+      <tr><td><strong>Interactive Docs</strong></td><td><code>/docs</code> · <code>/openapi.json</code></td><td>Swagger UI and machine-readable OpenAPI schema auto-generated from FastAPI routes.</td></tr>
     </tbody>
   </table>
-  <p><strong>Quy ước chung:</strong> Content-Type <code>application/json; charset=utf-8</code> · Tiền tệ VND dạng số nguyên (làm tròn Decimal <code>ROUND_HALF_UP</code>) · Ngày nghiệp vụ chuẩn ISO <code>YYYY-MM-DD</code> (<code>reference_date</code> mặc định <code>2026-12-03</code>) · Timestamp audit chuẩn UTC ISO-8601 · CORS cho phép <code>localhost:5173/3000</code>, <code>CORS_ALLOW_ORIGINS</code> và regex <code>https://*.vercel.app</code>.</p>
+  <p><strong>General Conventions:</strong> Content-Type <code>application/json; charset=utf-8</code> · VND currency amounts are integers (Decimal <code>ROUND_HALF_UP</code>) · Business dates follow ISO <code>YYYY-MM-DD</code> (default <code>reference_date = 2026-12-03</code>) · Audit timestamps use UTC ISO-8601 · CORS allows <code>localhost:5173/3000</code>, <code>CORS_ALLOW_ORIGINS</code>, and regex <code>https://*.vercel.app</code>.</p>
 
-  <h3>1.3. Kiến trúc 3 Lớp (A + B + C · <code>D-13</code>)</h3>
+  <h3>1.3. Three-Layer Architecture (Layer A + B + C)</h3>
   <div class="grid-3">
     <div class="card">
-      <h4>Layer A — Lõi Tài chính Tất định</h4>
-      <p><code>src/core/</code>: Dòng tiền 26 tuần <code>B(k)</code>, 10 luật Phụ lục A, tối ưu ghép kênh <code>R-18</code> (SciPy MILP), Monte Carlo CFaR (P50/P90/P95), kiểm soát <code>R-19/R-19b</code> và What-If theo <code>invoice_id/bill_id</code>. <strong>0 LLM</strong> tham gia tính toán.</p>
+      <h4>Layer A — Deterministic Financial Core</h4>
+      <p><code>src/core/</code>: 26-week cashflow <code>B(k)</code>, 10 Appendix A rules, multi-facility stacking <code>R-18</code> (SciPy MILP), Monte Carlo CFaR (P50/P90/P95), structural-loss gates <code>R-19/R-19b</code>, and <code>invoice_id/bill_id</code> What-If engine. <strong>0% LLM</strong> math.</p>
     </div>
     <div class="card layer-b">
-      <h4>Layer B — D-13 Cold-Start ML &amp; AI Flow</h4>
-      <p><code>src/ml/</code>: Mùa vụ lịch sử 12 tháng, Cashflow Health Score 0–100 (không dùng CIC/BCTC), lọc bất thường quá khứ (<code>robust_mad</code>/<code>isolation_forest</code>). <code>src/agent/</code>: 8 read-only tools, Advisory/Critic, Legal RAG hiệu lực theo ngày.</p>
+      <h4>Layer B — Cold-Start ML &amp; AI Flow</h4>
+      <p><code>src/ml/</code>: 12-month seasonality, Cashflow Health Score 0–100 (no CIC/BCTC), historical anomaly screening (<code>robust_mad</code>/<code>isolation_forest</code>). <code>src/agent/</code>: 8 read-only tools, Advisory/Critic, effective-dated Legal RAG.</p>
     </div>
     <div class="card layer-c">
-      <h4>Layer C — Quản trị &amp; Tuân thủ (B1–B5)</h4>
-      <p><code>backend/</code>: Consent tách rời C1/C2, Right-to-Withdraw &amp; Monotonic Re-Masking, Maker ≠ Checker (<code>403</code>), Pre-Decision Lock (<code>409</code>), PII-First Masking, <code>verify_numbers()</code> và Audit SHA-256 nối chuỗi.</p>
+      <h4>Layer C — Governance &amp; Compliance</h4>
+      <p><code>backend/</code>: Decoupled C1/C2 consent, Right-to-Withdraw &amp; Monotonic Re-Masking, Maker ≠ Checker (<code>403</code>), Pre-Decision Lock (<code>409</code>), PII-First Masking, <code>verify_numbers()</code>, and SHA-256 hash-chained audit logs.</p>
     </div>
   </div>
 
-  <h2>2. Bảo mật, Phân quyền, HTTP Headers &amp; 6 Nhóm NFR</h2>
-  <h3>2.1. HTTP Headers Chuẩn</h3>
+  <h2 id="sec-2">2. Security, Role Firewalls, HTTP Headers &amp; 6 NFR Groups</h2>
+  <h3>2.1. Standard HTTP Headers</h3>
   <table>
-    <thead><tr><th style="width:21%;">Header</th><th style="width:10%;text-align:center;">Hướng</th><th style="width:69%;">Chức năng &amp; Quy tắc thực thi</th></tr></thead>
+    <thead><tr><th style="width:21%;">Header</th><th style="width:10%;text-align:center;">Direction</th><th style="width:69%;">Purpose &amp; Enforcement Rules</th></tr></thead>
     <tbody>
-      <tr><td><code>X-Actor-SME-ID</code></td><td class='center'>Request</td><td>Định danh mô phỏng Vòng 2 (<code>O-12</code>; production thay bằng JWT/SSO). Trên <code>GET /cases</code> lọc đúng hồ sơ; trên các endpoint <code>{{sme_id}}</code> nếu lệch hoặc toàn khoảng trắng → <strong>chặn cứng HTTP 403</strong> và ghi audit <code>IDOR_CROSS_TENANT_BLOCKED</code>.</td></tr>
-      <tr><td><code>Idempotency-Key</code></td><td class='center'>Request</td><td>Hỗ trợ trên <code>/consent</code>, <code>/review/submit</code>, <code>/review/decide</code> (bộ nhớ FIFO tối đa 256 khóa). Gửi lại cùng payload trả nguyên phản hồi cũ; khác payload → <strong>HTTP 409</strong>. Cache tự hủy khi rút consent, trình vòng mới hoặc Reject/Request Changes.</td></tr>
-      <tr><td><code>X-Request-ID</code></td><td class='center'>Response</td><td>Mã truy vết gắn vào mọi response <code>/api/v1/*</code> (tự sinh UUID rút gọn 12 ký tự nếu client không truyền).</td></tr>
-      <tr><td><code>X-Process-Time-Ms</code></td><td class='center'>Response</td><td>Thời gian xử lý server (ms) do middleware observability đo và gắn trên cả phản hồi thành công lẫn <code>HTTP 429</code>.</td></tr>
+      <tr><td><code>X-Actor-SME-ID</code></td><td class='center'>Request</td><td>Round 2 tenant simulation header (<code>O-12</code>; replaced by JWT/SSO in production). Filters <code>GET /cases</code>; on <code>{{sme_id}}</code> routes, a mismatch or whitespace-only value triggers <strong>HTTP 403</strong> and logs <code>IDOR_CROSS_TENANT_BLOCKED</code>.</td></tr>
+      <tr><td><code>Idempotency-Key</code></td><td class='center'>Request</td><td>Supported on <code>/consent</code>, <code>/review/submit</code>, <code>/review/decide</code> (FIFO cache up to 256 keys). Same payload replays cached response; mismatched payload returns <strong>HTTP 409</strong>. Auto-cleared on consent withdrawal, resubmission, or Reject/Request Changes.</td></tr>
+      <tr><td><code>X-Request-ID</code></td><td class='center'>Response</td><td>Trace identifier attached to every <code>/api/v1/*</code> response (auto-generates a 12-char UUID prefix if omitted by client).</td></tr>
+      <tr><td><code>X-Process-Time-Ms</code></td><td class='center'>Response</td><td>Server processing time (ms) recorded by observability middleware on both normal responses and <code>HTTP 429</code>.</td></tr>
     </tbody>
   </table>
 
-  <h3>2.2. Ma trận Phân quyền &amp; Tường lửa Dữ liệu</h3>
+  <h3>2.2. Role-Based Access &amp; Data Firewall Matrix</h3>
   <table>
     <thead>
       <tr>
-        <th style="width:22%;">Chủ thể / Trạng thái</th>
+        <th style="width:22%;">Actor / State</th>
         <th style="width:16%;text-align:center;"><code>/analyze</code> &amp; <code>/report</code></th>
         <th style="width:14%;text-align:center;"><code>/what-if</code> &amp; <code>/call-note</code></th>
         <th style="width:18%;text-align:center;"><code>break_even_rate_pct</code> (9.77%)</th>
-        <th style="width:30%;">Giới hạn &amp; Ghi chú bảo vệ</th>
+        <th style="width:30%;">Restrictions &amp; Protection Notes</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td><strong><code>role=rm</code> / <code>credit_checker</code></strong></td><td class='center'>Đầy đủ</td><td class='center'>Cho phép</td><td class='center'>Hiển thị (nội bộ)</td><td>Toàn quyền rà soát, so sánh Benchmark VPBank; bắt buộc tuân thủ 4 mắt <code>Maker ≠ Checker</code>.</td></tr>
-      <tr><td><strong><code>role=sme</code> (Trước duyệt)</strong></td><td class='center'><code>decision=null</code> / <strong>403</strong></td><td class='center'><strong>403 Forbidden</strong></td><td class='center'>Ẩn hoàn toàn</td><td>Xóa trường tín dụng nội bộ (<code>nhom_no_cic</code>, <code>loai_tsbd</code>…); chặn credit tools trong <code>/chat</code>.</td></tr>
-      <tr><td><strong><code>role=sme</code> (Sau duyệt)</strong></td><td class='center'>Đầy đủ (đã lọc)</td><td class='center'>Cho phép</td><td class='center'><code>null</code> (đã xóa)</td><td><code>mask_sme_decision()</code> xóa <code>9.77%</code> và câu chứa <em>"lãi suất hòa vốn"</em> trong <code>notes</code>.</td></tr>
-      <tr><td><strong><code>role=sme</code> + <code>self_service_consent</code></strong></td><td class='center'>Theo trạng thái duyệt</td><td class='center'>Theo trạng thái duyệt</td><td class='center'>Ẩn hoàn toàn</td><td>Chỉ mở ngữ cảnh giải thích trên <code>POST /chat</code>, stateless (không ghi đè governance/audit).</td></tr>
+      <tr><td><strong><code>role=rm</code> / <code>credit_checker</code></strong></td><td class='center'>Full</td><td class='center'>Allowed</td><td class='center'>Visible (internal)</td><td>Full review access and VPBank benchmark comparison; strict 4-eyes <code>Maker ≠ Checker</code> enforced.</td></tr>
+      <tr><td><strong><code>role=sme</code> (Pre-Approval)</strong></td><td class='center'><code>decision=null</code> / <strong>403</strong></td><td class='center'><strong>403 Forbidden</strong></td><td class='center'>Hidden</td><td>Strips internal credit fields (<code>nhom_no_cic</code>, <code>loai_tsbd</code>, etc.); blocks 4 credit tools in <code>/chat</code>.</td></tr>
+      <tr><td><strong><code>role=sme</code> (Post-Approval)</strong></td><td class='center'>Full (filtered)</td><td class='center'>Allowed</td><td class='center'><code>null</code> (redacted)</td><td><code>mask_sme_decision()</code> nulls <code>9.77%</code> and strips internal break-even rate notes.</td></tr>
+      <tr><td><strong><code>role=sme</code> + <code>self_service_consent</code></strong></td><td class='center'>Follows review state</td><td class='center'>Follows review state</td><td class='center'>Hidden</td><td>Unlocks explanatory context on <code>POST /chat</code> only, stateless (never mutates governance/audit).</td></tr>
     </tbody>
   </table>
 
-  <h3>2.3. 6 Nhóm Yêu cầu Phi chức năng (NFR — Có ngưỡng đo)</h3>
+  <h3>2.3. Six Non-Functional Requirement (NFR) Groups</h3>
   <table style="break-inside:avoid;page-break-inside:avoid;">
-    <thead><tr><th style="width:19%;">Nhóm NFR</th><th style="width:27%;">Ngưỡng / Mục tiêu Vòng 2</th><th style="width:54%;">Cơ chế thực thi trong Mã nguồn</th></tr></thead>
+    <thead><tr><th style="width:19%;">NFR Group</th><th style="width:27%;">Target / Threshold</th><th style="width:54%;">Codebase Enforcement Mechanism</th></tr></thead>
     <tbody>
-      <tr><td><strong>1. Bảo mật</strong></td><td>0 PII thô ra LLM · 0 IDOR leak</td><td>PII-First Masking, <code>store=False</code> trên Gemini, <code>X-Actor-SME-ID</code> (403), quét Multi-Turn Injection, VPBank Red Line #3/#4, kiểm tra RAROC &amp; pre-approval firewall.</td></tr>
-      <tr><td><strong>2. Độ tin cậy</strong></td><td>0 xử lý trùng · Fail-closed</td><td><code>Idempotency-Key</code> chống bấm đúp, fallback 3 tầng (Gemini → OpenAI → Deterministic Safety Net), fallback 4 ca demo khi thiếu SQLite.</td></tr>
-      <tr><td><strong>3. Giới hạn / Quota</strong></td><td><code>120</code> req/phút/IP (<code>RATE_LIMIT_PER_MIN</code>)</td><td>Sliding-window 60s trong middleware → vượt ngưỡng trả <strong>HTTP 429</strong> kèm header đo latency.</td></tr>
-      <tr><td><strong>4. Hiệu năng</strong></td><td>Core &lt; 2s · ML &lt; 50ms · AI &lt; 3s</td><td>Tính toán tất định in-memory + timeout LLM <code>{cfg.timeout_seconds}s</code> (retry <code>{cfg.max_retries}</code>) trước khi chuyển Safety Net.</td></tr>
-      <tr><td><strong>5. Quan sát</strong></td><td>100% response có mã truy vết</td><td>Mọi endpoint <code>/api/v1/*</code> trả <code>X-Request-ID</code> và <code>X-Process-Time-Ms</code>.</td></tr>
-      <tr><td><strong>6. Toàn vẹn Audit</strong></td><td><code>chain_valid = true</code> (100%)</td><td>Nhật ký SHA-256 hash-chained; che PII trước khi băm; ghi nhận cả câu trả lời hợp lệ lẫn câu bị từ chối / thiếu dữ liệu SoR.</td></tr>
+      <tr><td><strong>1. Security</strong></td><td>0 raw PII to LLM · 0 IDOR leaks</td><td>PII-First Masking, Gemini <code>store=False</code>, <code>X-Actor-SME-ID</code> (403), Multi-Turn Injection scanner, VPBank Red Lines #3/#4, RAROC &amp; pre-approval firewalls.</td></tr>
+      <tr><td><strong>2. Reliability</strong></td><td>0 duplicate writes · Fail-closed</td><td><code>Idempotency-Key</code> deduplication, 3-tier fallback (Gemini → OpenAI → Deterministic Safety Net), 4-case fixture fallback when SQLite is absent.</td></tr>
+      <tr><td><strong>3. Rate Limiting</strong></td><td><code>120</code> req/min/IP (<code>RATE_LIMIT_PER_MIN</code>)</td><td>60-second per-IP sliding window in middleware → returns <strong>HTTP 429</strong> with latency header.</td></tr>
+      <tr><td><strong>4. Performance</strong></td><td>Core &lt; 2s · ML &lt; 50ms · AI &lt; 3s</td><td>In-memory deterministic engine + LLM timeout <code>{cfg.timeout_seconds}s</code> (retry <code>{cfg.max_retries}</code>) before Safety Net.</td></tr>
+      <tr><td><strong>5. Observability</strong></td><td>100% responses traced</td><td>Every <code>/api/v1/*</code> response includes <code>X-Request-ID</code> and <code>X-Process-Time-Ms</code>.</td></tr>
+      <tr><td><strong>6. Audit Integrity</strong></td><td><code>chain_valid = true</code> (100%)</td><td>SHA-256 hash-chained audit trail; PII-masked before hashing; logs valid answers, refusals, and SoR gaps.</td></tr>
     </tbody>
   </table>
 
   <div class="callout">
-    <strong>Phạm vi HITL theo rủi ro (BRD v3.0 / Business Flow v3.3):</strong> Mô hình đích tách luồng <strong>Standard</strong> (VPBank, CIC-1, 0 quá hạn, ≤ 5 tỷ, dư SLA &gt; 3 ngày, đúng r0 → RM phát hành kèm hậu kiểm QA) và <strong>Enhanced</strong> (Thị trường, CIC ≥ 2, &gt; 5 tỷ, R-19/R-19b, khẩn/cờ cảnh báo → bắt buộc Checker 4 mắt). Sandbox hiện tại áp dụng mặc định cổng <strong>4 mắt (Maker ≠ Checker)</strong> cho mọi hồ sơ; tuyệt đối không tự duyệt vay hay giải ngân (Luật TCTD 32/2024 Điều 102(4)).
+    <strong>Risk-Based HITL Scope (Aligned with BRD &amp; Business Flow):</strong> The target operating model distinguishes <strong>Standard</strong> cases (VPBank scope, CIC-1, 0 overdue, ≤ VND 5B, SLA cushion &gt; 3 days, baseline pricing → RM release with QA sampling) from <strong>Enhanced</strong> cases (Market scope, CIC ≥ 2, &gt; VND 5B, R-19/R-19b, urgent/alert flags → mandatory 4-eyes Checker approval). The current sandbox enforces <strong>4-eyes (Maker ≠ Checker)</strong> by default on all cases and never auto-approves loans or disburses funds (Law 32/2024/QH15 Art. 102(4)).
   </div>
 
-  <h2>3. Máy Trạng thái Quản trị &amp; Nhật ký Truy vết SHA-256</h2>
-  <h3>3.1. Chuyển đổi Trạng thái <code>ReviewStatusEnum</code></h3>
+  <h2 id="sec-3">3. Governance State Machine &amp; SHA-256 Audit Chain</h2>
+  <h3>3.1. State Transitions (<code>ReviewStatusEnum</code>)</h3>
   <table>
     <thead>
       <tr>
-        <th style="width:17%;">Trạng thái đích</th>
-        <th style="width:20%;">Endpoint kích hoạt</th>
-        <th style="width:27%;">Điều kiện tiên quyết</th>
+        <th style="width:17%;">Target State</th>
+        <th style="width:20%;">Trigger Endpoint</th>
+        <th style="width:27%;">Preconditions</th>
         <th style="width:11%;text-align:center;"><code>advice_visible</code></th>
-        <th style="width:25%;">Tác động khóa &amp; Monotonic Re-Masking</th>
+        <th style="width:25%;">Locking &amp; Monotonic Re-Masking</th>
       </tr>
     </thead>
     <tbody>
-      <tr><td><code>DRAFT</code></td><td>Khởi tạo / <code>/consent</code></td><td>Mặc định của 4 ca demo</td><td class='center'><code>false</code></td><td><code>revision=1</code>, <code>authority_generation=1</code>; SME chỉ thấy dòng tiền.</td></tr>
-      <tr><td><code>PENDING_REVIEW</code></td><td><code>POST /review/submit</code></td><td>Đủ <code>customer_data</code> + <code>cic_app_c1</code>; R-19b verified; narrative hợp lệ</td><td class='center'><code>false</code></td><td>Đóng băng <code>frozen_fingerprint_sha256</code>; trình lại vòng mới → tăng <code>revision</code> &amp; <code>generation</code>, xóa cache idempotency.</td></tr>
-      <tr><td><code>APPROVED</code></td><td><code>POST /review/decide</code></td><td><code>Maker ≠ Checker</code>; khớp FP/gen; SLA <code>AC-08-03</code>; R-19b; không backdate</td><td class='center'><code>true</code></td><td>Mở báo cáo SME (vẫn ẩn RAROC <code>9.77%</code>). Có hiệu lực tới khi rút consent hoặc trình lại.</td></tr>
-      <tr><td><code>REJECTED</code></td><td><code>POST /review/decide</code></td><td><code>Maker ≠ Checker</code> + lý do bắt buộc (<code>AC-08-01b</code>)</td><td class='center'><code>false</code></td><td>Khóa hiển thị, xóa cache idempotency, ghi nhận <code>prior_maker_ids</code>.</td></tr>
-      <tr><td><code>CHANGES_REQUESTED</code></td><td><code>POST /review/decide</code></td><td><code>Maker ≠ Checker</code> + lý do bắt buộc (<code>AC-08-01b</code>)</td><td class='center'><code>false</code></td><td>Khóa hiển thị, xóa cache idempotency, chờ RM chỉnh sửa &amp; trình vòng mới.</td></tr>
-      <tr><td><code>CONSENT_WITHDRAWN</code></td><td><code>POST /consent</code> (<code>false</code>)</td><td>Rút <code>customer_data</code> hoặc <code>cic_app_c1</code></td><td class='center'><code>false</code></td><td>Tăng <code>authority_generation</code>, xóa idempotency; cấp lại consent <strong>không</strong> khôi phục phê duyệt cũ.</td></tr>
+      <tr><td><code>DRAFT</code></td><td>Init / <code>/consent</code></td><td>Default state of all 4 demo cases</td><td class='center'><code>false</code></td><td><code>revision=1</code>, <code>authority_generation=1</code>; SME sees cashflow only.</td></tr>
+      <tr><td><code>PENDING_REVIEW</code></td><td><code>POST /review/submit</code></td><td>Active <code>customer_data</code> + <code>cic_app_c1</code>; R-19b verified; valid narrative</td><td class='center'><code>false</code></td><td>Freezes <code>frozen_fingerprint_sha256</code>; resubmission increments <code>revision</code> &amp; <code>generation</code>, clearing idempotency cache.</td></tr>
+      <tr><td><code>APPROVED</code></td><td><code>POST /review/decide</code></td><td><code>Maker ≠ Checker</code>; matching FP/gen; SLA <code>AC-08-03</code>; R-19b; no backdate</td><td class='center'><code>true</code></td><td>Unlocks SME report (still masks RAROC <code>9.77%</code>). Valid until consent withdrawal or resubmission.</td></tr>
+      <tr><td><code>REJECTED</code></td><td><code>POST /review/decide</code></td><td><code>Maker ≠ Checker</code> + mandatory rationale (<code>AC-08-01b</code>)</td><td class='center'><code>false</code></td><td>Keeps advice locked, clears idempotency cache, retains <code>prior_maker_ids</code>.</td></tr>
+      <tr><td><code>CHANGES_REQUESTED</code></td><td><code>POST /review/decide</code></td><td><code>Maker ≠ Checker</code> + mandatory rationale (<code>AC-08-01b</code>)</td><td class='center'><code>false</code></td><td>Keeps advice locked, clears idempotency cache, awaits RM revision &amp; resubmission.</td></tr>
+      <tr><td><code>CONSENT_WITHDRAWN</code></td><td><code>POST /consent</code> (<code>false</code>)</td><td>Revoking <code>customer_data</code> or <code>cic_app_c1</code></td><td class='center'><code>false</code></td><td>Increments <code>authority_generation</code>, clears idempotency; re-granting consent <strong>never</strong> restores prior approval.</td></tr>
     </tbody>
   </table>
 
-  <h3>3.2. Cấu trúc Chuỗi Băm Audit SHA-256 &amp; 13 Sự kiện Ghi vết</h3>
+  <h3>3.2. SHA-256 Audit Hash Chain &amp; 13 Audited Events</h3>
   <div class="formula-box">
     prev_hash(1) = "0" × 64 &nbsp;|&nbsp; entry_hash(n) = SHA256(canonical_json({{seq, timestamp, actor_id, action, sme_id, payload_summary, prev_hash}}))
   </div>
   <p style="font-size:7pt;">
-    <strong>Nhóm Quản trị (8):</strong>
+    <strong>Governance Events (8):</strong>
     <code>CONSENT_GRANTED</code> · <code>CONSENT_WITHDRAWN</code> · <code>WHAT_IF_SIMULATED</code> · <code>CALL_NOTE_PARSED</code> ·
     <code>REVIEW_SUBMITTED</code> · <code>REVIEW_APPROVE</code> · <code>REVIEW_REJECT</code> · <code>REVIEW_REQUEST_CHANGES</code><br/>
-    <strong>Nhóm Bảo mật &amp; AI Flow (5):</strong>
+    <strong>Security &amp; AI Flow Events (5):</strong>
     <code>AI_CHAT_ANSWERED</code> · <code>AI_CHAT_REFUSED_INJECTION</code> · <code>AI_CHAT_REFUSED_CROSS_TENANT</code> ·
     <code>AI_QUERY_UNANSWERED_LOGGED</code> · <code>IDOR_CROSS_TENANT_BLOCKED</code>
   </p>
 
   <div class="page-break"></div>
-  <h2>4. Danh mục Tổng hợp {endpoint_count} Endpoints (Master Endpoint Index)</h2>
+  <h2 id="sec-4">4. Master Endpoint Index ({endpoint_count} REST v1 Endpoints)</h2>
   <table class="compact-tbl">
     <thead>
       <tr>
-        <th style="width:4%;text-align:center;">Mục</th>
+        <th style="width:4%;text-align:center;">Sec</th>
         <th style="width:6%;text-align:center;">Verb</th>
         <th style="width:27%;">Path</th>
         <th style="width:8%;">Tag</th>
-        <th style="width:18%;">Mô tả ngắn</th>
+        <th style="width:18%;">Summary</th>
         <th style="width:12%;">Request</th>
         <th style="width:12%;">Response 200</th>
-        <th style="width:13%;">Mã lỗi</th>
+        <th style="width:13%;">Error Codes</th>
       </tr>
     </thead>
     <tbody>
@@ -1551,18 +1485,18 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
   </table>
 
   <div class="page-break"></div>
-  <h2>5. Đặc tả Chi tiết Từng Endpoint (5.1 – 5.{endpoint_count})</h2>
-  <p class="muted-note">Toàn bộ bảng đầu vào, ràng buộc validation và kiểu trả về được trích tự động từ <code>app.openapi()</code>; các ví dụ JSON phản ánh trực tiếp dữ liệu chạy thật trên 4 ca chuẩn BTC (<code>SME0009</code>, <code>SME1091</code>, <code>SME0007</code>, <code>SME1338</code>).</p>
+  <h2 id="sec-5">5. Detailed Endpoint Specifications (5.1 – 5.{endpoint_count})</h2>
+  <p class="muted-note">All parameter tables, validation bounds, and response types are extracted automatically from <code>app.openapi()</code>. JSON examples reflect actual runtime payloads across the 4 canonical cases (<code>SME0009</code>, <code>SME1091</code>, <code>SME0007</code>, <code>SME1338</code>); native field keys (e.g., <code>pham_vi_tu_van</code>, <code>message_vi</code>) are preserved verbatim to match the live API contract.</p>
   {detail_sections}
 
-  <h2>6. Quy chuẩn Mã Lỗi HTTP &amp; Cấu trúc Phản hồi Lỗi</h2>
+  <h2 id="sec-6">6. HTTP Error Standards &amp; Payload Structures</h2>
   <div class="json-pair">
     <div class="json-col">
-      <div class="json-label">Mẫu lỗi nghiệp vụ / bảo mật (403 · 404 · 409 · 422 · 429)</div>
+      <div class="json-label">Business / Security Error Payload (403 · 404 · 409 · 422 · 429)</div>
       <pre class="json-pre">{html.escape(sample_409_sla)}</pre>
     </div>
     <div class="json-col">
-      <div class="json-label">Mẫu lỗi kiểm tra schema Pydantic (HTTPValidationError · 422)</div>
+      <div class="json-label">Pydantic Schema Validation Error (HTTPValidationError · 422)</div>
       <pre class="json-pre">{html.escape(sample_422_pydantic)}</pre>
     </div>
   </div>
@@ -1570,98 +1504,100 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
   <table>
     <thead>
       <tr>
-        <th style="width:8%;text-align:center;">Mã</th>
-        <th style="width:24%;">Nhóm Endpoints</th>
-        <th style="width:44%;">Nguyên nhân &amp; Quy tắc kích hoạt chính xác</th>
-        <th style="width:24%;">Khuyến nghị xử lý phía Client</th>
+        <th style="width:8%;text-align:center;">Code</th>
+        <th style="width:24%;">Applicable Endpoints</th>
+        <th style="width:44%;">Exact Trigger Conditions</th>
+        <th style="width:24%;">Recommended Client Handling</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td class='center'><span class='err-pill e-403'>403</span></td>
         <td><code>/analyze</code>, <code>/report</code>, <code>/what-if</code>, <code>/call-note</code>, <code>/chat</code>, <code>/audit</code>, <code>/consent</code>, <code>/review/decide</code></td>
-        <td>IDOR (<code>X-Actor-SME-ID != sme_id</code> hoặc rỗng); <code>Maker = Checker</code> (chuẩn hóa NFKC/zero-width/casefold trên cả <code>prior_maker_ids</code>); hoặc <code>role=sme</code> truy cập <code>/report</code>, <code>/what-if</code>, <code>/call-note</code> khi <code>advice_visible=false</code>.</td>
-        <td>Không retry tự động. Hiển thị thông báo khóa quyền / yêu cầu Checker độc lập hoặc chờ duyệt.</td>
+        <td>IDOR (<code>X-Actor-SME-ID != sme_id</code> or blank); <code>Maker = Checker</code> (NFKC/zero-width/casefold normalized across <code>prior_maker_ids</code>); or <code>role=sme</code> accessing <code>/report</code>, <code>/what-if</code>, <code>/call-note</code> while <code>advice_visible=false</code>.</td>
+        <td>Do not auto-retry. Show access-lock notice, require independent Checker, or await approval.</td>
       </tr>
       <tr>
         <td class='center'><span class='err-pill e-404'>404</span></td>
-        <td>Mọi endpoint có <code>{{sme_id}}</code> hoặc <code>scenario_id</code></td>
-        <td>Không tồn tại <code>sme_id</code> trong SQLite / bộ 4 ca demo fallback, hoặc <code>scenario_id</code> không tồn tại trong bộ nhớ phiên.</td>
-        <td>Kiểm tra lại mã hồ sơ / tạo lại kịch bản qua <code>POST /what-if</code>.</td>
+        <td>All endpoints taking <code>{{sme_id}}</code> or <code>scenario_id</code></td>
+        <td>Unknown <code>sme_id</code> in SQLite / 4-case fallback fixtures, or non-existent <code>scenario_id</code> in session store.</td>
+        <td>Verify case identifier or recreate scenario via <code>POST /what-if</code>.</td>
       </tr>
       <tr>
         <td class='center'><span class='err-pill e-409'>409</span></td>
         <td><code>/consent</code>, <code>/review/submit</code>, <code>/review/decide</code></td>
-        <td>Xung đột <code>Idempotency-Key</code>; thiếu consent <code>customer_data + cic_app_c1</code>; chưa xác nhận <code>r19b_a01_verified=true</code> (cờ R-19b); sai trạng thái ≠ <code>PENDING_REVIEW</code>; backdate <code>review_date &lt; reference_date</code>; thiếu lý do Reject/Request Changes (<strong>AC-08-01b</strong>); lệch fingerprint/generation; vi phạm SLA cứng <strong>AC-08-03</strong>.</td>
-        <td>Tải lại <code>GET /analyze</code> để lấy fingerprint/trạng thái mới; hiển thị rõ điều kiện khóa SLA/R-19b cho RM/Checker.</td>
+        <td><code>Idempotency-Key</code> mismatch; missing <code>customer_data + cic_app_c1</code> consent; unverified <code>r19b_a01_verified=true</code> on R-19b case; status ≠ <code>PENDING_REVIEW</code>; backdated <code>review_date &lt; reference_date</code>; missing Reject/Changes rationale (<strong>AC-08-01b</strong>); stale fingerprint/generation; hard SLA breach <strong>AC-08-03</strong>.</td>
+        <td>Reload <code>GET /analyze</code> to refresh fingerprint/state; surface exact SLA or R-19b blocker to RM/Checker.</td>
       </tr>
       <tr>
         <td class='center'><span class='err-pill e-422'>422</span></td>
-        <td>Endpoints có query/body; <code>/what-if</code>; <code>/review/submit</code></td>
-        <td>Lỗi Pydantic (biên số, độ dài chuỗi, enum); <code>maker_id/checker_id</code> rỗng hoặc chỉ chứa ký tự vô hình; <code>invoice_id/bill_id</code> sai (<code>selector_error</code>); narrative chứa ngôn ngữ khẳng định duyệt vay hoặc số liệu lệch Engine (<strong>AC-08-04a</strong> / <code>verify_numbers()</code>).</td>
-        <td>Hiển thị chi tiết <code>detail</code> để người dùng sửa lại tham số hoặc văn bản trình duyệt.</td>
+        <td>Endpoints with query/body; <code>/what-if</code>; <code>/review/submit</code></td>
+        <td>Pydantic schema error (numeric bounds, string length, enum); blank/invisible <code>maker_id/checker_id</code>; invalid <code>invoice_id/bill_id</code> (<code>selector_error</code>); narrative containing credit-approval language or unverified figures (<strong>AC-08-04a</strong> / <code>verify_numbers()</code>).</td>
+        <td>Display <code>detail</code> message so the user corrects input parameters or submission narrative.</td>
       </tr>
       <tr>
         <td class='center'><span class='err-pill e-429'>429</span></td>
-        <td>Mọi endpoint <code>/api/v1/*</code></td>
-        <td>Vượt giới hạn sliding-window 60 giây theo IP (<code>RATE_LIMIT_PER_MIN</code>, mặc định <code>120</code>).</td>
-        <td>Áp dụng backoff/chờ 60s trước khi thử lại; giữ nguyên <code>X-Request-ID</code> khi báo lỗi.</td>
+        <td>All <code>/api/v1/*</code> endpoints</td>
+        <td>Exceeds 60-second per-IP sliding window limit (<code>RATE_LIMIT_PER_MIN</code>, default <code>120</code>).</td>
+        <td>Back off / wait 60s before retrying; preserve <code>X-Request-ID</code> for support logs.</td>
       </tr>
     </tbody>
   </table>
 
-  <h2>7. Giao diện Hệ thống Ngoài &amp; Mô phỏng (Case §6.1 &amp; Deliverable #6)</h2>
+  <h2 id="sec-7">7. External System Interfaces &amp; Sandbox Simulation</h2>
   <table>
     <thead>
       <tr>
-        <th style="width:21%;">Hệ thống / Thành phần</th>
-        <th style="width:14%;text-align:center;">Trạng thái MVP</th>
-        <th style="width:24%;">Module / Nguồn dữ liệu</th>
-        <th style="width:41%;">Hành vi, Ràng buộc &amp; Lộ trình Production</th>
+        <th style="width:21%;">System / Component</th>
+        <th style="width:14%;text-align:center;">MVP Mode</th>
+        <th style="width:24%;">Module / Data Source</th>
+        <th style="width:41%;">Behavior, Constraints &amp; Production Roadmap</th>
       </tr>
     </thead>
     <tbody>
       <tr>
-        <td><strong>Core Banking / SoR Dữ liệu</strong></td>
-        <td class='center'>Giả lập (Local)</td>
+        <td><strong>Core Banking / SoR Data</strong></td>
+        <td class='center'>Simulated (Local)</td>
         <td><code>working_capital.sqlite</code> + <code>src/core/fallback_fixtures.py</code></td>
-        <td>1.350 hồ sơ tổng hợp BTC (26 tuần dòng tiền, AR/AP, sao kê). Thiếu file SQLite tự phục vụ 4 ca demo chuẩn mà không sập API. Production: tích hợp T24/Way4 VPBank.</td>
+        <td>1,350 synthetic competition profiles (26-week cashflow, AR/AP, statements). Auto-falls back to 4 canonical demo cases if SQLite is absent. Production: VPBank T24/Way4 integration.</td>
       </tr>
       <tr>
-        <td><strong>CIC (Cổng C1 &amp; C2)</strong></td>
-        <td class='center'>Giả lập theo Gate</td>
-        <td>Dữ liệu CIC trong SQLite + <code>ConsentState</code></td>
-        <td><code>cic_app_c1</code> bắt buộc trước khi trình duyệt phân tích; <code>cic_legal_c2</code> mô phỏng ủy quyền pháp lý cho Stage 6 thẩm định giải ngân (hoãn kết nối CIC thật tới pilot).</td>
+        <td><strong>CIC (Gates C1 &amp; C2)</strong></td>
+        <td class='center'>Gate-Simulated</td>
+        <td>SQLite CIC records + <code>ConsentState</code></td>
+        <td><code>cic_app_c1</code> is mandatory before preliminary review submission; <code>cic_legal_c2</code> models formal legal authorization for Stage 6 appraisal (live CIC deferred to pilot).</td>
       </tr>
       <tr>
-        <td><strong>LLM Gateway (3 tầng)</strong></td>
+        <td><strong>3-Tier LLM Gateway</strong></td>
         <td class='center'>Live + Fallback</td>
         <td><code>src/agent/llm_gateway.py</code></td>
-        <td>Primary: <code>{html.escape(cfg.gemini_model)}</code> (<code>store=False</code>); Fallback: <code>{html.escape(cfg.openai_model)}</code>; Safety Net: <code>deterministic_fallback</code> (hoặc <code>CASHCOMPASS_LLM_MODE=deterministic</code>). Mọi prompt qua PII-First Masking; Production cần DPIA/TIA theo Luật PDPL 91/2025 Điều 20–21 (Cục A05).</td>
+        <td>Primary: <code>{html.escape(cfg.gemini_model)}</code> (<code>store=False</code>); Fallback: <code>{html.escape(cfg.openai_model)}</code>; Safety Net: <code>deterministic_fallback</code> (or <code>CASHCOMPASS_LLM_MODE=deterministic</code>). All prompts pass PII-First Masking; production requires PDPL 91/2025 Art. 20–21 DPIA/TIA filing (A05).</td>
       </tr>
       <tr>
         <td><strong>Versioned Legal RAG</strong></td>
         <td class='center'>Local Corpus</td>
         <td><code>knowledge/legal_corpus.json</code> (<code>{html.escape(corpus_ver)}</code>)</td>
-        <td>Lọc hiệu lực theo <code>effective_from / effective_to</code> (gồm NĐ 254/2026 thay NĐ 70/2025 từ <code>01/07/2026</code>); không fine-tune LLM học luật; chỉ miễn trừ exact <code>doc_id</code> trong <code>verify_numbers()</code>.</td>
+        <td>Effective-date filtered (<code>effective_from / effective_to</code>, incl. Decree 254/2026 replacing Decree 70/2025 from <code>2026-07-01</code>); no legal fine-tuning; exact <code>doc_id</code> exemption only in <code>verify_numbers()</code>.</td>
       </tr>
       <tr>
         <td><strong>Local Cold-Start ML</strong></td>
         <td class='center'>Live (Cold-Start)</td>
-        <td><code>src/ml/</code> (<code>D-13</code>, §9.3C)</td>
-        <td>Không ghi đè <code>B(k)</code> hay luật Phụ lục A (bất biến P0). 0 nhãn vỡ nợ thật → không tuyên bố PD/AUC/SHAP giả. Adaptive ML khóa sau Data Sufficiency &amp; Champion–Challenger Gate.</td>
+        <td><code>src/ml/</code></td>
+        <td>Never overrides <code>B(k)</code> or Appendix A rules (P0 Invariance). Zero real default labels → no fabricated PD/AUC/SHAP claims. Adaptive ML gated behind Data Sufficiency &amp; Champion–Challenger checks.</td>
       </tr>
     </tbody>
   </table>
 
   <div class="callout danger">
-    <strong>Tuyên bố Trách nhiệm &amp; Giới hạn (Case §6.4 · O-12):</strong> Toàn bộ số liệu trong đặc tả này được lấy từ <strong>dữ liệu tổng hợp (synthetic dataset)</strong> của Hack4Biz 2026. Header <code>X-Actor-SME-ID</code> và <code>reference_date</code> cố định là cơ chế mô phỏng cho Vòng 2 (production bắt buộc dùng JWT/SSO và business clock từ server). API chỉ hỗ trợ phân tích &amp; ghi nhận phê duyệt phát hành tư vấn — <strong>không bao giờ</strong> tự duyệt vay, cam kết lãi suất, ký hợp đồng hay giải ngân.
+    <strong>Disclaimer &amp; Scope Boundary (Case §6.4 · O-12):</strong> All figures in this specification derive from the <strong>synthetic dataset</strong> provided for Hack4Biz 2026. The <code>X-Actor-SME-ID</code> header and fixed <code>reference_date</code> are Round 2 simulation controls (production requires JWT/SSO and server business clock). This API supports advisory analysis and advisory-release approval only — it <strong>never</strong> approves loans, guarantees interest rates, signs credit contracts, or disburses funds.
   </div>
 
   <div class="page-break"></div>
-  <h2>8. Phụ lục Từ điển Dữ liệu — OpenAPI Component Schemas ({schema_count} mô hình)</h2>
-  <p class="muted-note">Sinh tự động 100% từ <code>components.schemas</code> của <code>backend.main.app.openapi()</code> (sắp xếp theo alphabet). Cột <strong>BB</strong> = Bắt buộc (Required).</p>
+  <h2 id="sec-8">8. Appendix: OpenAPI Component Schemas ({schema_count} Models)</h2>
+  <p class="muted-note">100% auto-generated from <code>components.schemas</code> of <code>backend.main.app.openapi()</code> (alphabetical order). Column <strong>Req</strong> = Required.</p>
   {schema_appendix}
+
+  {back_cover}
 </body>
 </html>
 """
@@ -1695,7 +1631,7 @@ def main() -> None:
     res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if res.returncode != 0 or not OUT_PDF.exists() or OUT_PDF.stat().st_size == 0:
         raise RuntimeError(
-            f"Xuất PDF thất bại (code={res.returncode}): {res.stderr or res.stdout}"
+            f"PDF export failed (code={res.returncode}): {res.stderr or res.stdout}"
         )
 
     print(f"ENDPOINTS: {endpoint_count} | SCHEMAS: {schema_count}")

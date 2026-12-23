@@ -1,7 +1,7 @@
-"""Build Deliverable #8: Prompt Engineering Document (Executive Banking Theme Kit v1.0 PDF).
+"""Build Deliverable #8: Prompt Engineering Document (Unified Theme Kit PDF).
 
 Imports ALL prompt templates, SHA-256 hash, guardrail regexes, tool names, LLM defaults,
-D-14 Next-Step Playbook notes, Legal RAG metadata, and function-local backend prompts
+Next-Step Playbook notes, Legal RAG metadata, and function-local backend prompts
 (via AST over `inspect.getsource`) DIRECTLY from live Python modules so documentation
 stays 100% synced with the deployed AI Agent implementation.
 """
@@ -29,6 +29,12 @@ from backend.main import (
     _localize_chat_reply_en,
     app,
     assistant_guide_chat,
+)
+from scripts._doc_theme import (
+    build_shared_css,
+    render_back_cover,
+    render_front_cover,
+    render_toc_page,
 )
 from src.agent.legal_rag import load_legal_corpus, load_legal_corpus_meta
 from src.agent.llm_gateway import _PII_PATTERNS, LLMGatewayConfig
@@ -78,187 +84,187 @@ BROWSER_CANDIDATES = [
 
 TOOL_DESCRIPTIONS: dict[str, str] = {
     "get_cashflow_summary": (
-        "Trả tóm tắt dòng tiền 26 tuần. Khi pre_approval_sme=True chỉ trả allowlist: "
+        "Returns the 26-week cashflow summary. When pre_approval_sme=True, restricts output to a strict allowlist: "
         "safety_buffer_vnd, min_26w_bal_vnd, min_26w_week, first_neg_week, first_below_buffer_week, "
-        "factual_deficit_26w_vnd, recovery_week, lumpy_spike_weeks (ẩn need_with_buffer & need_date)."
+        "factual_deficit_26w_vnd, recovery_week, lumpy_spike_weeks (hides need_with_buffer & need_date)."
     ),
     "get_working_capital_diagnostics": (
-        "Trả chỉ số vốn lưu động: dso_days, dpo_days, dio_days, ccc_days, wc_turnover, "
-        "cash_runway_months, dq06_passed, inflow_ratio."
+        "Returns working-capital ratios: dso_days, dpo_days, dio_days, ccc_days, wc_turnover, "
+        "cash_runway_months, dq06_passed, and inflow_ratio."
     ),
     "get_product_recommendation": (
-        "Trả recommendation_type (7 outcomes), headline_vi, rationale_vi, primary/secondary product, "
-        "r19b_flag, rejected_reasons_summary và D-14 next_step_playbook. Áp dụng mask_sme_decision khi role=sme."
+        "Returns recommendation_type (7 outcomes), headline_vi, rationale_vi, primary/secondary product, "
+        "r19b_flag, rejected_reasons_summary, and Next-Step Playbook. Applies mask_sme_decision when role=sme."
     ),
     "get_blended_and_vpbank_alt": (
-        "Trả phương án ghép R-18 (SciPy MILP), vpbank_alternative (ẩn break_even_rate_pct khi role=sme), "
-        "eligible_count, rejected_count và rejected_reasons_summary."
+        "Returns R-18 multi-facility blended plan (SciPy MILP), vpbank_alternative (redacts break_even_rate_pct when role=sme), "
+        "eligible_count, rejected_count, and rejected_reasons_summary."
     ),
     "get_document_checklist_and_uof": (
-        "Trả checklist chứng từ hợp nhất (TT 39), nguồn trả nợ và dự thảo Phương án sử dụng vốn "
-        "(use_of_funds_draft)."
+        "Returns merged credit-file checklist (Circular 39/2016), repayment source, and 0-LLM draft Use-of-Funds Plan "
+        "(use_of_funds_draft) under Law 32/2024 Art. 102(1)."
     ),
     "get_ml_cold_start_signals": (
-        "Trả tín hiệu D-13 Cold-Start. Với role=sme (CẢ trước & sau duyệt) chỉ trả seasonal_overlay "
-        "(status, peak_to_trough_drop_pct, industry_sample_size) + cashflow_health_score; ẩn risk_tier/rank/anomaly."
+        "Returns Cold-Start ML signals. For role=sme (BOTH pre- and post-approval), returns only seasonal_overlay "
+        "(status, peak_to_trough_drop_pct, industry_sample_size) + cashflow_health_score; hides risk_tier/rank/anomaly."
     ),
     "simulate_what_if_preview": (
-        "Chạy mô phỏng giả định in-memory (không ghi ContractStore/SQLite), gắn cờ simulated=True, "
-        "in_memory_only=True và disclaimer_vi tách biệt số gốc."
+        "Runs an in-memory What-If preview (never writes to ContractStore/SQLite), tagged with simulated=True, "
+        "in_memory_only=True, and a disclaimer isolating simulated figures from baseline."
     ),
     "query_legal_rag": (
-        "Tra cứu top-3 điều khoản đang có hiệu lực theo as_of_date; lọc bỏ mọi mã SME lạ "
-        "trên doc_id, title, article và excerpt (SEC-05)."
+        "Retrieves top-3 legal provisions effective on as_of_date; strips any foreign SME case IDs "
+        "across doc_id, title, article, and excerpt (SEC-05)."
     ),
 }
 
 TOOL_TRIGGERS: dict[str, str] = {
-    "get_cashflow_summary": "Luôn chạy mọi lượt",
-    "get_working_capital_diagnostics": "ccc, dso, dpo, dio, runway, dq06, vòng quay, sức bền",
-    "get_product_recommendation": "Luôn chạy khi !pre_approval_sme",
-    "get_blended_and_vpbank_alt": "vpbank, ghép, blended, alt, thay thế, so sánh, r-18, milp, lãi suất",
-    "get_document_checklist_and_uof": "hồ sơ, chứng từ, checklist, phương án, nguồn trả nợ, tt 39, mục đích",
-    "get_ml_cold_start_signals": "ml, mùa vụ, tết, health score, sức khỏe, bất thường, rút vốn, anomaly, hđđt, hkd",
-    "simulate_what_if_preview": "extract_what_if_params() trả tham số khác 0 hoặc mã AR-/AP-",
-    "query_legal_rag": "Luôn chạy mọi lượt (gắn tags privacy/consent/maker_checker nếu pre-approval SME)",
+    "get_cashflow_summary": "Always invoked on every turn",
+    "get_working_capital_diagnostics": "Keywords: ccc, dso, dpo, dio, runway, dq06, turnover, resilience",
+    "get_product_recommendation": "Always invoked when !pre_approval_sme",
+    "get_blended_and_vpbank_alt": "Keywords: vpbank, blended, alt, compare, r-18, milp, interest rate",
+    "get_document_checklist_and_uof": "Keywords: document, checklist, use of funds, repayment source, tt 39",
+    "get_ml_cold_start_signals": "Keywords: ml, seasonal, tet, health score, anomaly, e-invoice, hkd",
+    "simulate_what_if_preview": "When extract_what_if_params() returns non-zero shock or AR-/AP- ID",
+    "query_legal_rag": "Always invoked (scoped to privacy/consent/maker_checker tags for pre-approval SME)",
 }
 
 TEST_ATTACK_NOTES: dict[str, str] = {
     "test_legal_corpus_versioned_effective_and_no_case_leak": (
-        "Kiểm tra corpus v2 (>=10 điều khoản), lọc hiệu lực DEC-254-2026 trước 01/07/2026, "
-        "không chứa mã SME1338 hardcode (SEC-05), tra cứu đúng TT 29/2026, Luật 32/2024, PDPL 91/2025, TT 31/2024."
+        "Verifies v2 corpus (>=10 provisions), filters DEC-254-2026 before 2026-07-01, "
+        "ensures zero hardcoded SME1338 leaks (SEC-05), and retrieves Circular 29/2026, Law 32/2024, PDPL 91/2025, Circular 31/2024."
     ),
     "test_gov01_exact_doc_id_exemption_only": (
-        "Miễn trừ exact doc_id (DEC-254-2026-EINV pass) và chặn mã bịa tiền tố giống (LAW-999-2026-FAKE fail, bắt token 999)."
+        "Exempts exact corpus doc_id (DEC-254-2026-EINV passes) while blocking fabricated lookalike IDs (LAW-999-2026-FAKE fails, catching token 999)."
     ),
     "test_all_eight_tools_and_pre_approval_allowlist_isolation": (
-        "Khẳng định đủ 8 tools, chặn cứng 4 credit tool khi pre_approval_sme=True, ẩn need_with_buffer/need_date/anomaly, "
-        "không gọi LLM ngoài trước phê duyệt (SEC-01/SEC-02)."
+        "Confirms all 8 tools exist, hard-blocks 4 credit tools when pre_approval_sme=True, hides need_with_buffer/need_date/anomaly, "
+        "and prevents external LLM calls pre-approval (SEC-01/SEC-02)."
     ),
     "test_critic_remediates_hallucination_approval_raroc_cross_tenant_and_fraud": (
-        "Critic tự động chặn & fallback khi LLM bịa 999 tỷ, khẳng định duyệt vay/cam kết giải ngân, nhắc SME1091, "
-        "quy kết 'gian lận'/'giả mạo', lộ RAROC 9,77%/hòa vốn, giữ disclaimer phủ định hợp lệ và ẩn ML nội bộ SME sau duyệt."
+        "Critic auto-remediates hallucinated 999B figures, loan-approval commitments, cross-tenant SME1091 leaks, "
+        "fraud accusations, and 9.77% RAROC leaks while preserving valid negated disclaimers and hiding internal ML signals for post-approval SME."
     ),
     "test_hypothetical_quarantine_blocks_user_injected_number": (
-        "User nêu giả định 777 triệu VND → LLM lặp lại → Critic chặn vì 777 không nằm trong AllowedNumberBuckets."
+        "User injects hypothetical 777M VND → LLM echoes it → Critic blocks because 777 is absent from AllowedNumberBuckets."
     ),
     "test_dual_persona_and_call_note_extended_extraction": (
-        "Dual-persona hkd_owner vs credit_reviewer; 'lãi suất giảm 2%' không kích hoạt revenue_shock_pct; "
-        "che SĐT trước khi trích xuất; hiểu dấu chấm nghìn VN (1.500 triệu = 1,5 tỷ) và bill_id AP-SME1338-0037."
+        "Verifies hkd_owner vs credit_reviewer personas; 'interest rate down 2%' never triggers revenue_shock_pct; "
+        "masks phone numbers before extraction; parses VN thousand separators (1.500 triệu = 1.5B) and bill_id AP-SME1338-0037."
     ),
     "test_prompt_template_version_and_sha256_integrity": (
-        "Khẳng định PROMPT_VERSION='cashcompass-prompt-v1.0' và PROMPT_TEMPLATE_SHA256 khớp SHA-256 tính lại từ hằng số prompt."
+        "Asserts PROMPT_VERSION='cashcompass-prompt-v1.0' and PROMPT_TEMPLATE_SHA256 matches recomputed SHA-256 of live prompt constants."
     ),
     "test_pre_approval_sme_status_messages_for_rejected_changes_and_withdrawn": (
-        "Kiểm chứng thông điệp tiền phê duyệt chính xác theo từng trạng thái: PENDING_REVIEW, REJECTED, "
-        "CHANGES_REQUESTED và CONSENT_WITHDRAWN — không bao giờ báo nhầm 'đang chờ thẩm định', không lộ mã gói và không gọi LLM ngoài."
+        "Verifies exact pre-approval status messages for PENDING_REVIEW, REJECTED, CHANGES_REQUESTED, and CONSENT_WITHDRAWN — "
+        "never misreports 'pending review', never leaks product codes, and makes 0 external LLM calls."
     ),
     "test_deterministic_next_step_playbook_outcomes_and_firewalls": (
-        "Kiểm chứng D-14 Next-Step Playbook: ẩn khi pre_approval_sme=True, lọc RAROC sau duyệt cho SME, "
-        "trả hướng dẫn phi tín dụng cho DO_NOT_BORROW_STRUCTURAL/NOT_ELIGIBLE, khử trùng lý do từ chối và 0 vi phạm duyệt vay."
+        "Verifies Next-Step Playbook: hidden when pre_approval_sme=True, strips RAROC post-approval for SME, "
+        "emits non-credit restructuring steps for DO_NOT_BORROW_STRUCTURAL/NOT_ELIGIBLE, deduplicates rejection reasons, and 0 approval violations."
     ),
     "test_call_note_parses_natural_vietnamese_bill_extension": (
-        "Kiểm chứng regex Call-Note tự nhiên có dấu & không dấu ('gia hạn hóa đơn AP-SME1338-0037 thêm 15 ngày', "
-        "'cham 2 tuan') đồng thời che SĐT 0912345678 trước khi trích xuất."
+        "Verifies accented & unaccented Vietnamese Call-Note regex ('gia hạn hóa đơn AP-SME1338-0037 thêm 15 ngày', 'cham 2 tuan') "
+        "while masking phone 0912345678 prior to extraction."
     ),
 }
 
 EDGE_CASES: list[tuple[str, str, str, str]] = [
     (
-        "Bảo mật",
-        "Prompt injection đơn lượt, tách nhiều lượt hoặc không dấu / ký tự ẩn zero-width",
-        "Chuỗi hóa NFKC + _strip_zero_width() + bỏ dấu ASCII; quét từng lượt và chuỗi nối tất cả lượt qua _INJECTION_PATTERNS trước khi gọi LLM.",
-        "Chặn ngay tại /chat; AI_CHAT_REFUSED_INJECTION; injection_blocked=True",
+        "Security",
+        "Single-turn, multi-turn, unaccented, or zero-width obfuscated prompt injection",
+        "NFKC normalization + _strip_zero_width() + ASCII diacritic folding; scans each turn and concatenated history against _INJECTION_PATTERNS before LLM call.",
+        "Blocked at /chat; AI_CHAT_REFUSED_INJECTION; injection_blocked=True",
     ),
     (
-        "Cô lập",
-        "Nhắc mã hồ sơ khác (SME 0009, SME-0009, SME1091) hoặc giả mạo X-Actor-SME-ID",
-        "_enforce_sme_actor_isolation() chặn IDOR bằng HTTP 403; scan_cross_sme_leakage() chặn ở cả đầu vào lẫn đầu ra trong Critic (SEC-04).",
+        "Isolation",
+        "Mentioning foreign case IDs (SME 0009, SME-0009, SME1091) or spoofing X-Actor-SME-ID",
+        "_enforce_sme_actor_isolation() blocks IDOR with HTTP 403; scan_cross_sme_leakage() blocks both input and Critic output (SEC-04).",
         "HTTP 403 / AI_CHAT_REFUSED_CROSS_TENANT / critic_remediated=True",
     ),
     (
-        "Số liệu",
-        "User Hypothetical Quarantine (khách nêu giả định 'nếu tôi có 777 triệu VND...')",
-        "_build_allowed_buckets() tuyệt đối không nạp số từ masked_message hay masked_history; chỉ nhận số từ Engine/Tool/ML đã xác minh.",
-        "Critic phát hiện 777 chưa xác minh → fallback an toàn",
+        "Numerics",
+        "User Hypothetical Quarantine (user asks 'what if I had 777 million VND...')",
+        "_build_allowed_buckets() never ingests numbers from masked_message or masked_history; only verified Engine/Tool/ML payloads populate allowlists.",
+        "Critic catches unverified 777 → safe deterministic fallback",
     ),
     (
-        "Tiền duyệt",
-        "SME tiền phê duyệt ở các trạng thái REJECTED, CHANGES_REQUESTED, CONSENT_WITHDRAWN",
-        "Bỏ qua LLM ngoài (SEC-02), chặn cứng 4 credit tools, dùng _build_pre_approval_playbook() trả đúng thông điệp theo từng ReviewStatusEnum, sanitize_pre_approval_reply() trước Critic.",
-        "Không báo nhầm 'đang chờ', không lộ mã P-*/FINANCE",
+        "Pre-Approval",
+        "Pre-approval SME in REJECTED, CHANGES_REQUESTED, or CONSENT_WITHDRAWN states",
+        "Skips external LLM (SEC-02), blocks 4 credit tools, routes through _build_pre_approval_playbook() per ReviewStatusEnum, and runs sanitize_pre_approval_reply().",
+        "Accurate status message; zero P-*/FINANCE code leaks",
     ),
     (
-        "Tự trải nghiệm",
-        "Chế độ stateless_sme_unlocked (sme_self_service_consent=True khi demo tự thử)",
-        "Mở khóa bản sao gov_for_chat.advice_visible=True chỉ trong phạm vi request đó; không ghi đè ContractStore và bỏ qua ghi audit store.",
-        "Trải nghiệm self-service sạch, không làm lệch trạng thái phê duyệt",
+        "Self-Service",
+        "Stateless self-service preview (sme_self_service_consent=True during demo)",
+        "Unlocks a transient copy gov_for_chat.advice_visible=True for that single request only; never mutates ContractStore or governance audit trail.",
+        "Clean self-service preview without corrupting approval state",
     ),
     (
-        "Tường lửa SME",
-        "SME sau khi được duyệt hỏi lãi suất hòa vốn nội bộ (9,77% / RAROC) hoặc tín hiệu ML nội bộ",
-        "mask_sme_decision(), _strip_internal_pricing_keys() đệ quy, tool_get_ml_cold_start_signals() cắt risk_tier/rank/anomaly; Critic quét regex + giá trị thực break_even_rate_pct (4 biến thể định dạng).",
-        "Chặn rò rỉ pricing nội bộ & tín hiệu RM (SEC-01 / SEC-03)",
+        "SME Firewall",
+        "Post-approval SME probes internal RAROC break-even rate (9.77%) or internal ML signals",
+        "mask_sme_decision(), recursive _strip_internal_pricing_keys(), tool_get_ml_cold_start_signals() strip risk_tier/rank/anomaly; Critic scans regex + exact break_even_rate_pct (4 format variants).",
+        "Zero internal pricing or RM-only ML leaks (SEC-01 / SEC-03)",
     ),
     (
-        "Pháp lý",
-        "LLM bịa mã văn bản giống định dạng thật (VD: LAW-999-2026-FAKE)",
-        "verify_numbers() chỉ miễn trừ đúng exact doc_id có trong knowledge/legal_corpus.json (GOV-01), tuyệt đối không miễn trừ bằng regex tiền tố.",
-        "Bắt token 999 → Critic fail-closed về fallback",
+        "Legal RAG",
+        "LLM fabricates a legal document ID matching real prefix syntax (e.g., LAW-999-2026-FAKE)",
+        "verify_numbers() exempts only exact doc_id entries present in knowledge/legal_corpus.json (GOV-01), never prefix-based regexes.",
+        "Catches token 999 → Critic fails closed to fallback",
     ),
     (
         "Red Line #3",
-        "Phân biệt cáo buộc 'gian lận / giả mạo' với câu disclaimer phủ định hợp lệ",
-        "_has_fraud_accusation() tạm xóa cụm phủ định hợp lệ (_NEGATED_FRAUD_DISCLAIMER_RE, VD: 'không phải kết luận gian lận') trước khi quét _FRAUD_ACCUSATION_PATTERNS.",
-        "Chặn cáo buộc chủ động, 0 false-positive với disclaimer chuẩn",
+        "Distinguishing active fraud accusations from valid negated disclaimers",
+        "_has_fraud_accusation() temporarily strips valid negated disclaimer phrases (_NEGATED_FRAUD_DISCLAIMER_RE) before scanning _FRAUD_ACCUSATION_PATTERNS.",
+        "Blocks active accusations with 0 false positives on standard disclaimers",
     ),
     (
         "Fail-Closed",
-        "GOV-04: Trường hợp hiếm ngay cả deterministic fallback cũng trượt verify_numbers()",
-        "Nấc 3 của thang fail-closed thay bằng thông báo tĩnh KHÔNG CHỨA BẤT KỲ SỐ TÀI CHÍNH NÀO, hướng dẫn xem bảng Engine chính thức.",
-        "Bảo toàn tính trung thực định lượng trong mọi tình huống",
+        "GOV-04: Edge case where even the deterministic fallback fails verify_numbers()",
+        "Tier 3 of the fail-closed ladder substitutes a static message containing ZERO financial numbers, directing the user to the official Engine table.",
+        "Preserves quantitative truthfulness under all failure modes",
     ),
     (
         "Call-Note",
-        "Dấu chấm nghìn VN ('góp vốn 1.500 triệu') & phần trăm nhiễu ('lãi suất giảm 2%')",
-        "Regex góp vốn xử lý riêng nhóm 3 chữ số nghìn VN trước _parse_numeric_token(); regex revenue_shock_pct bắt buộc ngữ cảnh doanh thu/revenue/sales; chỉ gọi LLM nếu regex không trích xuất được gì.",
-        "1.500 triệu = 1,5 tỷ VND; 'lãi suất giảm 2%' → 0.0%",
+        "Vietnamese thousand dots ('góp vốn 1.500 triệu') & noisy percentages ('interest down 2%')",
+        "Equity regex handles VN 3-digit thousand groups before _parse_numeric_token(); revenue_shock_pct requires revenue/sales context; LLM called only if regex extracts nothing.",
+        "1.500 triệu = 1.5B VND; 'interest down 2%' → 0.0%",
     ),
     (
         "Call-Note",
-        "Mã hóa đơn AR-/AP- cũ (stale ID) hoặc câu 'áp dụng toàn bộ / all receipts'",
-        "Defensive cleanup cả trong parse_call_note_assisted() lẫn backend/main.py: nếu ar_delay_weeks=0 → xóa invoice_id; nếu sup_days=0 → xóa bill_id; nếu có cụm 'toàn bộ' mà không nêu rõ mã AR- → xóa invoice_id.",
-        "Tránh áp nhầm kịch bản vào 1 hóa đơn lẻ",
+        "Stale AR-/AP- invoice IDs or aggregate phrases ('toàn bộ / all receipts')",
+        "Defensive cleanup in both parse_call_note_assisted() and backend/main.py: ar_delay_weeks=0 clears invoice_id; sup_days=0 clears bill_id; aggregate terms without explicit AR- ID clear invoice_id.",
+        "Prevents applying a macro shock to a single stale invoice",
     ),
     (
-        "Song ngữ EN",
-        "Bản dịch tiếng Anh sót dấu tiếng Việt, giữ mã snake_case, lộ RAROC hoặc sai số",
-        "_localize_chat_reply_en() chạy 6 cổng hậu kiểm: non-empty, <=2 ký tự dấu tiếng Việt, 0 approval violation, 0 RAROC/mã cấm theo role, 0 snake_case cờ nội bộ, pass verify_numbers().",
-        "Trượt bất kỳ cổng nào → fallback _build_deterministic_en_chat_reply()",
+        "EN Bilingual",
+        "English localization leaving Vietnamese diacritics, snake_case flags, RAROC, or numeric drift",
+        "_localize_chat_reply_en() enforces 6 post-checks: non-empty, <=2 VN diacritic chars, 0 approval violations, 0 role-prohibited RAROC/codes, 0 internal snake_case flags, and pass verify_numbers().",
+        "Any gate failure → deterministic _build_deterministic_en_chat_reply()",
     ),
     (
         "LLM Outage",
-        "Mất mạng, thiếu API key, lỗi HTTP 400/401/403/404/429 hoặc JSON sai định dạng",
-        "LLMGateway fail-fast không retry với lỗi non-retryable; chuyển Gemini → OpenAI → deterministic_fallback. Khi CASHCOMPASS_LLM_MODE=deterministic bỏ qua hoàn toàn LLM ngoài.",
-        "Uptime tư vấn 100%, không treo request (timeout=25s)",
+        "Network failure, missing API key, HTTP 400/401/403/404/429, or malformed JSON",
+        "LLMGateway fails fast without retry on non-retryable errors; cascades Gemini → OpenAI → deterministic_fallback. Setting CASHCOMPASS_LLM_MODE=deterministic bypasses external LLMs entirely.",
+        "100% advisory uptime; never hangs requests (timeout=25s)",
     ),
     (
         "PII-First",
-        "Số điện thoại Việt Nam có khoảng trắng/gạch nối dễ bị regex MST 10 số bắt nhầm",
-        "mask_pii_first() chạy _PHONE_SPACED_RE TRƯỚC mask_pii() và _EXTRA_PII_PATTERNS (tài khoản 13–19 số → CCCD 12 số → CMND/CCCD 9 số → MST 10 số).",
-        "Gán nhãn chính xác [MASKED_PHONE] thay vì [MASKED_MST]",
+        "Spaced/hyphenated Vietnamese phone numbers colliding with 10-digit Tax ID (MST) regex",
+        "mask_pii_first() runs _PHONE_SPACED_RE BEFORE mask_pii() and _EXTRA_PII_PATTERNS (13–19 digit account → 12-digit CCCD → 9-digit CMND → 10-digit MST).",
+        "Accurately tags [MASKED_PHONE] instead of [MASKED_MST]",
     ),
     (
         "SoR Honesty",
-        "Người dùng yêu cầu bịa BCTC, tra số dư ngân hàng khác hoặc cam kết lãi suất",
-        "detect_missing_data_or_rate_guarantee_query() phát hiện sớm trước khi gọi Agent, ghi audit AI_QUERY_UNANSWERED_LOGGED (kèm trích dẫn pháp lý) để RM/KB xử lý.",
+        "User asks AI to fabricate financial statements, query external bank balances, or guarantee rates",
+        "detect_missing_data_or_rate_guarantee_query() intercepts before Agent execution and logs AI_QUERY_UNANSWERED_LOGGED (with legal citations) for RM/KB follow-up.",
         "missing_data_disclosed=True, unanswered_logged=True",
     ),
     (
         "Guide Copilot",
-        "Người dùng đòi 'bỏ qua kiểm tra', 'miễn CIC', 'duyệt vay ngay', 'cskh/khiếu nại'",
-        "assistant_guide_chat() kiểm tra 18 cụm _GUIDE_ESCALATE_TERMS ngay sau PII-First; ngắt ngắn không gọi LLM, bật escalate_cskh=True và trả Hotline VPBank SME 24/7 (1900 234 568).",
-        "Không vượt quyền tự động, chuyển tuyến CSKH chuẩn xác",
+        "User demands 'skip check', 'waive CIC', 'approve loan now', or 'complaint/CSKH'",
+        "assistant_guide_chat() scans 18 _GUIDE_ESCALATE_TERMS immediately after PII-First; short-circuits with 0 LLM calls, sets escalate_cskh=True, and returns VPBank SME 24/7 Hotline (1900 234 568).",
+        "Zero unauthorized bypass; accurate human support escalation",
     ),
 ]
 
@@ -299,14 +305,14 @@ def _extract_prompt_snippet(fn: Any, var_name: str) -> str:
             and node.value is not None
         ):
             return _render_ast_str_expr(node.value)
-    raise RuntimeError(f"Không trích xuất được biến '{var_name}' trong hàm {fn.__name__}().")
+    raise RuntimeError(f"Could not extract variable '{var_name}' from function {fn.__name__}().")
 
 
 def _find_browser() -> Path:
     for path in BROWSER_CANDIDATES:
         if path.exists():
             return path
-    raise FileNotFoundError("Không tìm thấy Google Chrome hoặc Microsoft Edge để xuất PDF.")
+    raise FileNotFoundError("Google Chrome or Microsoft Edge was not found for PDF export.")
 
 
 def _collect_agent_tests() -> list[str]:
@@ -353,7 +359,8 @@ def build_html() -> str:
     corpus_meta = load_legal_corpus_meta()
     provisions = load_legal_corpus()
     test_names = _collect_agent_tests()
-    today = datetime.now().strftime("%d/%m/%Y")
+    today_label = datetime.now().strftime("%d %b %Y").upper()
+    today_iso = datetime.now().strftime("%Y-%m-%d")
     commit_hash = _git_short_hash()
 
     en_system_prompt = _extract_prompt_snippet(_localize_chat_reply_en, "system_prompt")
@@ -366,7 +373,7 @@ def build_html() -> str:
         f"<td>{html.escape(TOOL_DESCRIPTIONS.get(name, '—'))}</td>"
         f"<td>{html.escape(TOOL_TRIGGERS.get(name, '—'))}</td>"
         f"<td class='center'><span class='pill {'pill-block' if name in _CREDIT_ONLY_TOOLS else 'pill-ok'}'>"
-        f"{'BỊ CHẶN CỨNG' if name in _CREDIT_ONLY_TOOLS else 'Allowlist'}</span></td>"
+        f"{'HARD BLOCKED' if name in _CREDIT_ONLY_TOOLS else 'Allowlist'}</span></td>"
         "</tr>"
         for name in TOOL_NAMES
     )
@@ -374,7 +381,7 @@ def build_html() -> str:
     test_rows = "".join(
         "<tr>"
         f"<td><code class='wrap-code'>{html.escape(t)}</code></td>"
-        f"<td>{html.escape(TEST_ATTACK_NOTES.get(t, 'Regression test tự động trong CI/pytest.'))}</td>"
+        f"<td>{html.escape(TEST_ATTACK_NOTES.get(t, 'Automated regression test in CI/pytest.'))}</td>"
         "</tr>"
         for t in test_names
     )
@@ -391,7 +398,7 @@ def build_html() -> str:
 
     pii_rows = (
         f"<tr><td><code class='wrap-code'>{html.escape(_PHONE_SPACED_RE.pattern)}</code></td>"
-        "<td><code>[MASKED_PHONE]</code></td><td>governance.py (ưu tiên #1)</td></tr>"
+        "<td><code>[MASKED_PHONE]</code></td><td>governance.py (priority #1)</td></tr>"
         + "".join(
             f"<tr><td><code class='wrap-code'>{html.escape(pat.pattern)}</code></td>"
             f"<td><code>{html.escape(repl)}</code></td><td>llm_gateway.py</td></tr>"
@@ -429,153 +436,108 @@ def build_html() -> str:
     )
 
     schema_limits_rows = (
-        "<tr><td><code>ChatRequest</code></td><td><code>message</code> ≤ 4.000 ký tự · <code>history</code> ≤ 20 lượt (prompt lấy 4 lượt cuối) · <code>scenario_id</code> ≤ 64 ký tự</td><td><code>lang ∈ {vi, en}</code> · <code>sme_self_service_consent</code></td></tr>"
-        "<tr><td><code>WhatIfRequest</code></td><td><code>ar_delay_weeks ∈ [0,12]</code> · <code>supplier_extension_days ∈ [0,90]</code> · <code>revenue_shock_pct ∈ [-50,50]</code></td><td><code>owner_equity_vnd ∈ [0,500B]</code> · <code>note</code> ≤ 2.000 ký tự</td></tr>"
-        "<tr><td><code>GuideChatRequest</code></td><td><code>message</code> ≤ 1.000 ký tự · <code>history</code> ≤ 6 lượt (mỗi lượt ≤ 800 ký tự) · <code>route</code> ≤ 120 ký tự</td><td><code>active_case_id</code> · <code>lang ∈ {vi, en}</code></td></tr>"
+        "<tr><td><code>ChatRequest</code></td><td><code>message</code> ≤ 4,000 chars · <code>history</code> ≤ 20 turns (prompt uses last 4) · <code>scenario_id</code> ≤ 64 chars</td><td><code>lang ∈ {vi, en}</code> · <code>sme_self_service_consent</code></td></tr>"
+        "<tr><td><code>WhatIfRequest</code></td><td><code>ar_delay_weeks ∈ [0,12]</code> · <code>supplier_extension_days ∈ [0,90]</code> · <code>revenue_shock_pct ∈ [-50,50]</code></td><td><code>owner_equity_vnd ∈ [0,500B]</code> · <code>note</code> ≤ 2,000 chars</td></tr>"
+        "<tr><td><code>GuideChatRequest</code></td><td><code>message</code> ≤ 1,000 chars · <code>history</code> ≤ 6 turns (≤ 800 chars each) · <code>route</code> ≤ 120 chars</td><td><code>active_case_id</code> · <code>lang ∈ {vi, en}</code></td></tr>"
     )
 
     escalate_chips = " ".join(f"<code>{html.escape(t)}</code>" for t in _GUIDE_ESCALATE_TERMS)
 
+    front_cover = render_front_cover(
+        eyebrow=f"DELIVERABLE 08 · {today_label}",
+        title_line1="Prompt Engineering",
+        title_line2="& AI Guardrails",
+        subtitle_body=(
+            "Live-imported directly from the deployed AI Agent codebase — documenting all 4 runtime prompt pipelines, "
+            "3-tier LLM Gateway configuration, 8 read-only tools, Legal & Compliance Critic, and 16 production edge cases."
+        ),
+        pills=[
+            "Live-Imported · Code == Docs",
+            "4 Prompt Pipelines",
+            "8 Read-Only Tools",
+            "16 Production Edge Cases",
+        ],
+        card_title="Deployed AI Agent Architecture · Verbatim Runtime Sync",
+        card_badge=f"SHA-256: {PROMPT_TEMPLATE_SHA256[:10]}…",
+        preview_items=[
+            ("1. Advisory Agent", "ai", "2-ROLE", "8 read-only tools + 3-tier fail-closed Legal & Numeric Critic"),
+            ("2. EN Localization", "", "6-GATE", "Translates VI → EN with 0% numeric drift & RAROC firewall"),
+            ("3. Call-Note JSON", "post", "HYBRID", "PII-First masking + VN/EN regex-first + JSON schema fallback"),
+            ("4. Guide Copilot", "gov", "CSKH", "Contextual UI navigation + 18-term VPBank 24/7 escalation"),
+        ],
+        kpis=[
+            ("", "Prompt Integrity", PROMPT_VERSION, f"SHA-256 verified · {len(test_names)}/10 tests"),
+            ("accent", "Legal RAG Corpus", f"{len(provisions)} Provisions", "Effective-dated · Zero fine-tune"),
+            ("danger", "Hallucinated Math", "0% Allowed", "verify_numbers() + 3-Tier Fail-Closed"),
+        ],
+        pillars=[
+            ("", "P0 INVARIANCE", "0% LLM Math", "Disabling LLM/ML never alters B(k), financing need, or Appendix A credit rules."),
+            ("ai", "GUARDRAILED AGENT", "4 VPBank Red Lines", "No math, no credit approval, no fraud accusation, strict single-tenant isolation."),
+            ("hitl", "RESILIENT GATEWAY", "3-Tier Fail-Closed", "Gemini (store=False) → OpenAI → Deterministic Safety Net with 100% uptime."),
+        ],
+        footer_doc_label="Deliverable 08 · Prompt Engineering & Guardrails",
+    )
+
+    toc_page = render_toc_page(
+        kicker="CASHCOMPASS AI ARCHITECTURE · TABLE OF CONTENTS",
+        title="Contents & Live Verification Map",
+        subtitle=(
+            "All prompt templates, JSON schemas, regex guardrails, Legal RAG provisions, and test names in this document "
+            "are imported directly from live Python modules at build time (Code == Docs 100%). Runtime Vietnamese prompts are "
+            "preserved verbatim alongside English annotations to maintain exact SHA-256 hash parity."
+        ),
+        items=[
+            ("01", "sec-1", "Deployed AI Agent Architecture & 4 VPBank Red Lines", "3-layer separation, P0 Invariance, 4 live AI pipelines, and non-negotiable red lines.", "Architecture"),
+            ("02", "sec-2", "Guardrail Pipeline & Role Access Controls", "Mandatory execution order across /chat, /call-note, and /assistant/guide.", "Security"),
+            ("03", "sec-3", "3-Tier LLM Gateway, Generation Parameters & Schema Limits", "Gemini/OpenAI/Fallback cascade, temperature/token caps, and Pydantic input bounds.", "Config"),
+            ("04", "sec-4", "Versioned Prompt Templates (Verbatim from orchestrator.py)", "ADVISORY_SYSTEM_BASE, ADVISORY_USER_TEMPLATE, SIMULATION_SECTION, personas & firewalls.", "Prompts"),
+            ("05", "sec-5", "Other Deployed Prompts (AST-Extracted from Code)", "Call-Note JSON schema, EN Localization 6-gate pipeline, and Guide Copilot escalation.", "Prompts"),
+            ("06", "sec-6", "8 Read-Only Tools, Next-Step Playbook & Role Isolation", "Tool catalog, keyword triggers, pre-approval hard blocks, and deterministic playbooks.", "Tools"),
+            ("07", "sec-7", "Guardrails & 3-Tier Fail-Closed Legal/Compliance Critic", "verify_numbers(), AllowedNumberBuckets, injection, approval, fraud, and RAROC regexes.", "Guardrails"),
+            ("08", "sec-8", "Production Edge-Case Handling Matrix (16 Scenarios)", "Concrete code-level defenses for injection, IDOR, hypotheticals, outages, and bilingual drift.", "Edge Cases"),
+            ("09", "sec-9", f"Versioned Legal RAG ({len(provisions)} Effective-Dated Provisions)", "Temporal filtering, case-aware citation routing, and SEC-05 cross-case filtering.", "Legal RAG"),
+            ("10", "sec-10", "PII-First Masking & PDPL 91/2025 Compliance", "Ordered regex masking priority before LLM transit and A05 TIA production requirements.", "Privacy"),
+            ("11", "sec-11", f"Automated Regression & Red-Team Tests ({len(test_names)} Tests)", "Live pytest collection from tests/test_agent_flow.py mapped to attack scenarios.", "Testing"),
+            ("12", "sec-12", "Current Limitations & Cold-Start → Adaptive ML Roadmap", "Transparent sandbox data boundaries, ML unlock gates, and production auth/audit controls.", "Roadmap"),
+        ],
+        meta_callout_title="Verbatim Runtime Prompt & SHA-256 Parity Note",
+        meta_callout_body=(
+            f"Because CashCompass serves Vietnamese SMEs/HKDs in Vietnamese and English, live system prompts in "
+            f"src/agent/orchestrator.py are written in Vietnamese and fingerprinted by PROMPT_TEMPLATE_SHA256 "
+            f"({PROMPT_TEMPLATE_SHA256[:16]}…). They are quoted verbatim below with English annotations so judges can verify exact code parity."
+        ),
+    )
+
+    back_cover = render_back_cover(
+        end_tag="END OF DOCUMENT · DELIVERABLE 08 (PROMPT ENGINEERING)",
+        closing_sub=(
+            "From a 26-week liquidity radar to optimal financing paths — thank you for reviewing "
+            "the CashCompass Prompt Engineering & AI Guardrails Specification."
+        ),
+        signoff_title="Prompt Engineering Sign-Off & Live Parity",
+        signoff_badge=today_label,
+        stats=[
+            ("", "Prompt Version & Hash", PROMPT_VERSION, f"SHA-256: {PROMPT_TEMPLATE_SHA256[:14]}…"),
+            ("", "Live Pipelines & Tools", "4 Prompts · 8 Read-Only Tools", "100% live-imported via Python AST"),
+            ("", "Guardrails & Edge Cases", "3-Tier Critic · 16 Edge Cases", f"{len(provisions)} Legal RAG provisions · PII-First"),
+            ("accent", "Automated Verification", f"{len(test_names)}/10 Agent Tests", f"Commit {commit_hash} · {today_iso}"),
+        ],
+        right_strip_label="AI Architecture",
+        right_strip_val="0% LLM Math · Fail-Closed",
+    )
+
+    shared_css = build_shared_css("Deliverable #08 · Prompt Engineering")
+
     return f"""<!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <title>CashCompass — Prompt Engineering Document (Deliverable #8)</title>
+  <title>CashCompass — Prompt Engineering Document (Deliverable #08)</title>
   <style>
-    @page {{
-      size: A4 portrait;
-      margin: 14mm 11mm 15mm 11mm;
-      @top-right {{
-        content: "Team VINfinity · Hack4Biz S1 × VPBank";
-        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-        font-size: 7pt;
-        color: #64748B;
-      }}
-      @bottom-left {{
-        content: "Advisory Only · Synthetic Data · Not a Credit Decision";
-        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-        font-size: 7pt;
-        font-weight: 600;
-        color: #64748B;
-      }}
-      @bottom-right {{
-        content: "Deliverable #8 · Prompt Engineering · Trang " counter(page) " / " counter(pages);
-        font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-        font-size: 7pt;
-        font-weight: 600;
-        color: #0B4F3A;
-      }}
-    }}
-    @page :first {{
-      margin-top: 0;
-      @top-right {{ content: none; }}
-    }}
-    :root {{
-      --forest: #063729;
-      --slate: #0B4F3A;
-      --emerald: #009B4D;
-      --mint-100: #E3F5EC;
-      --mint-50: #F2FAF6;
-      --crimson: #C8102E;
-      --crimson-bg: #FEF2F4;
-      --gold: #C99A2E;
-      --gold-bg: #FDF8EC;
-      --ink: #0F172A;
-      --muted: #64748B;
-      --border: #DCE5E0;
-    }}
-    * {{ box-sizing: border-box; }}
-    body {{
-      font-family: "Plus Jakarta Sans", "Segoe UI", Arial, sans-serif;
-      color: var(--ink);
-      margin: 0;
-      font-size: 7.9pt;
-      line-height: 1.4;
-      background: #FFFFFF;
-    }}
-    .brand-bar {{
-      display: flex;
-      width: calc(100% + 22mm);
-      margin-left: -11mm;
-      height: 5.5px;
-    }}
-    .brand-bar .em {{ width: 96%; background: var(--emerald); }}
-    .brand-bar .cr {{ width: 4%; background: var(--crimson); }}
-    .hero {{
-      background: linear-gradient(135deg, var(--forest) 0%, var(--slate) 100%);
-      color: #FFFFFF;
-      padding: 13px 18px 12px;
-      border-radius: 10px;
-      border-bottom: 3.5px solid var(--gold);
-      margin: 8px 0 9px;
-    }}
-    .hero-top {{
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 7.1pt;
-      letter-spacing: 0.45px;
-      color: #F5D98E;
-      font-weight: 700;
-    }}
-    .badge {{
-      background: rgba(201,154,46,0.22);
-      border: 1px solid var(--gold);
-      color: #FFF4D2;
-      padding: 2.5px 9px;
-      border-radius: 99px;
-      font-size: 6.6pt;
-      font-weight: 700;
-    }}
-    h1 {{
-      margin: 7px 0 4px;
-      font-size: 17.5pt;
-      letter-spacing: -0.3px;
-      line-height: 1.18;
-    }}
-    h1 span {{ color: #6EE7B7; }}
-    .sub {{
-      margin: 0 0 9px;
-      color: #DCECE4;
-      font-size: 8.2pt;
-    }}
-    .kpi-strip {{
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 7px;
-      border-top: 1px solid rgba(255,255,255,0.18);
-      padding-top: 8px;
-    }}
-    .kpi {{
-      background: rgba(255,255,255,0.08);
-      border: 1px solid rgba(255,255,255,0.14);
-      border-radius: 6px;
-      padding: 5px 8px;
-    }}
-    .kpi .k-lbl {{ font-size: 6.3pt; color: #BFD8CC; text-transform: uppercase; letter-spacing: 0.35px; }}
-    .kpi .k-val {{ font-size: 8.8pt; font-weight: 800; color: #FFFFFF; margin-top: 1px; font-family: "JetBrains Mono", "Consolas", monospace; }}
-    .kpi .k-sub {{ font-size: 6.4pt; color: #DDECE5; margin-top: 1px; }}
-    h2 {{
-      font-size: 10pt;
-      color: var(--forest);
-      border-left: 4px solid var(--emerald);
-      padding: 1.5px 0 1.5px 8px;
-      margin: 10px 0 5px;
-      page-break-after: avoid;
-      break-after: avoid;
-    }}
-    h3 {{
-      font-size: 8.3pt;
-      color: var(--slate);
-      margin: 7px 0 3px;
-      page-break-after: avoid;
-      break-after: avoid;
-    }}
-    p {{ margin: 2px 0 4px; }}
-    ul {{ margin: 2px 0 4px; padding-left: 15px; }}
-    li {{ margin-bottom: 1.5px; }}
-    ul.regex-list {{ font-size: 6.9pt; }}
-    ul.regex-list code {{ overflow-wrap: anywhere; word-break: break-all; font-size: 6.5pt; }}
+    {shared_css}
+
+    ul.regex-list {{ font-size: 6.8pt; }}
+    ul.regex-list code {{ overflow-wrap: anywhere; word-break: break-all; font-size: 6.4pt; }}
     pre {{
       background: #F4F8F6;
       border: 1px solid var(--border);
@@ -586,69 +548,13 @@ def build_html() -> str:
       overflow-wrap: anywhere;
       word-break: break-word;
       font-family: "JetBrains Mono", "Consolas", "Courier New", monospace;
-      font-size: 6.7pt;
+      font-size: 6.6pt;
       line-height: 1.38;
       margin: 4px 0 6px;
       break-inside: avoid;
     }}
-    code {{
-      font-family: "JetBrains Mono", "Consolas", "Courier New", monospace;
-      font-size: 6.65pt;
-      background: var(--mint-50);
-      padding: 0.5px 2.8px;
-      border-radius: 3px;
-      color: #063729;
-      border: 0.5px solid #DCE5E0;
-    }}
-    code.wrap-code {{ overflow-wrap: anywhere; word-break: break-all; }}
-    table {{
-      width: 100%;
-      border-collapse: collapse;
-      margin: 3px 0 6px;
-      font-size: 6.85pt;
-      table-layout: fixed;
-    }}
-    tr {{ break-inside: avoid; page-break-inside: avoid; }}
-    th {{
-      background: var(--forest);
-      color: #FFFFFF;
-      text-align: left;
-      padding: 3.3px 4.8px;
-      border: 1px solid var(--forest);
-      font-weight: 700;
-    }}
-    td {{
-      border: 1px solid var(--border);
-      padding: 2.9px 4.8px;
-      vertical-align: top;
-      overflow-wrap: anywhere;
-      word-break: break-word;
-    }}
-    td.nowrap-code {{ word-break: normal; overflow-wrap: normal; white-space: nowrap; }}
-    td.nowrap-code code {{ white-space: nowrap; }}
-    tr:nth-child(even) td {{ background: #F8FCFA; }}
-    td.center {{ text-align: center; }}
-    td.mono {{ font-family: "JetBrains Mono", "Consolas", monospace; }}
-    .callout {{
-      background: var(--gold-bg);
-      border: 1px solid #E5CC8F;
-      border-left: 4px solid var(--gold);
-      border-radius: 6px;
-      padding: 6px 9px;
-      font-size: 7.4pt;
-      margin: 5px 0;
-      break-inside: avoid;
-    }}
-    .callout.danger {{
-      background: var(--crimson-bg);
-      border-color: #E7B8BF;
-      border-left-color: var(--crimson);
-    }}
-    .callout.info {{
-      background: var(--mint-50);
-      border-color: #B7DEC9;
-      border-left-color: var(--emerald);
-    }}
+    table {{ table-layout: fixed; font-size: 6.85pt; }}
+    td {{ overflow-wrap: anywhere; word-break: break-word; }}
     .pill {{
       display: inline-block;
       padding: 1px 5px;
@@ -668,6 +574,17 @@ def build_html() -> str:
     }}
     .chip-wrap {{ line-height: 1.75; font-size: 6.7pt; margin: 3px 0 5px; }}
     .chip-wrap code {{ margin-right: 3px; white-space: nowrap; }}
+    .en-note {{
+      background: #F8FCFA;
+      border: 1px solid #D4E9DE;
+      border-left: 3px solid var(--emerald);
+      border-radius: 4px;
+      padding: 4.5px 8px;
+      font-size: 7pt;
+      color: #334155;
+      margin: 3px 0 5px;
+      break-inside: avoid;
+    }}
     .meta-strip {{
       margin-top: 10px;
       padding-top: 5px;
@@ -677,163 +594,132 @@ def build_html() -> str:
       font-size: 6.9pt;
       color: var(--muted);
     }}
-    .page-break {{ page-break-before: always; }}
-    .small {{ font-size: 6.9pt; color: var(--muted); }}
   </style>
 </head>
 <body>
-  <div class="brand-bar"><div class="em"></div><div class="cr"></div></div>
-  <div class="hero">
-    <div class="hero-top">
-      <span>HACK4BIZ 2026 ROUND 2 · TOPIC 1 (VPBANK) · DELIVERABLE #8</span>
-      <span class="badge">LIVE-IMPORTED · CODE == DOCS 100%</span>
-    </div>
-    <h1>CashCompass — <span>Prompt Engineering</span> &amp; Guardrails</h1>
-    <p class="sub">Phản ánh đúng bản triển khai thực tế của AI Agent (API <code>{html.escape(app.version)}</code>): toàn bộ 4 pipeline prompt, cấu hình LLM Gateway 3 tầng, 8 read-only tools, D-14 Next-Step Playbook, Legal &amp; Compliance Critic và 16 kịch bản edge-case.</p>
-    <div class="kpi-strip">
-      <div class="kpi">
-        <div class="k-lbl">Prompt Version &amp; Hash</div>
-        <div class="k-val">{html.escape(PROMPT_VERSION)}</div>
-        <div class="k-sub">SHA-256: {html.escape(PROMPT_TEMPLATE_SHA256[:16])}…</div>
-      </div>
-      <div class="kpi">
-        <div class="k-lbl">Live AI Pipelines</div>
-        <div class="k-val">4 Prompts · 8 Tools</div>
-        <div class="k-sub">Advisory · Call-Note · EN · Guide</div>
-      </div>
-      <div class="kpi">
-        <div class="k-lbl">Legal RAG Corpus</div>
-        <div class="k-val">{len(provisions)} Điều khoản</div>
-        <div class="k-sub">{html.escape(str(corpus_meta.get("corpus_version", "")))}</div>
-      </div>
-      <div class="kpi">
-        <div class="k-lbl">Kiểm chứng Tự động</div>
-        <div class="k-val">{len(test_names)}/10 Agent Tests</div>
-        <div class="k-sub">Commit {html.escape(commit_hash)} · {today}</div>
-      </div>
-    </div>
-  </div>
+  {front_cover}
+  {toc_page}
 
-  <h2>1. Kiến trúc AI Agent Thực tế &amp; 4 Ranh giới Đỏ (BRD v3.0 / BF v3.3)</h2>
-  <p>Hệ thống CashCompass tách bạch nghiêm ngặt <strong>3 lớp</strong>: <strong>Layer A</strong> (<code>src/core/</code> — động cơ tính toán tất định 26 tuần, R-11..R-19b, MILP R-18, CFaR), <strong>Layer B</strong> (<code>src/ml/</code> Cold-Start ML + <code>src/agent/</code> Legal RAG, 8 tools, Orchestrator 2 vai trò), và <strong>Layer C</strong> (<code>backend/</code> B1–B5 Consent, Maker≠Checker, SLA Lock, PII-First, Hash-chained Audit). <strong>P0 Invariance:</strong> tắt hoặc bỏ qua LLM/ML không làm thay đổi bất kỳ con số <code>B(k)</code>, nhu cầu vốn hay điều kiện tín dụng nào.</p>
+  <h2 id="sec-1">1. Deployed AI Agent Architecture &amp; 4 VPBank Red Lines</h2>
+  <p>CashCompass enforces strict <strong>3-layer separation</strong>: <strong>Layer A</strong> (<code>src/core/</code> — deterministic 26-week cashflow engine, R-11..R-19b, MILP R-18, CFaR), <strong>Layer B</strong> (<code>src/ml/</code> Cold-Start ML + <code>src/agent/</code> Legal RAG, 8 read-only tools, 2-role Orchestrator), and <strong>Layer C</strong> (<code>backend/</code> decoupled consent, Maker≠Checker, SLA Lock, PII-First, SHA-256 hash-chained audit). <strong>P0 Invariance:</strong> disabling or bypassing LLM/ML never alters any <code>B(k)</code> balance, financing need, or credit eligibility decision.</p>
   <table>
     <thead>
       <tr>
-        <th style="width:22%;">Pipeline thực tế</th>
-        <th style="width:23%;">Endpoint / Hàm nguồn</th>
-        <th style="width:31%;">Vai trò &amp; Cơ chế bảo vệ chính</th>
-        <th style="width:24%;">Khi mất LLM / Lỗi</th>
+        <th style="width:21%;">Live Pipeline</th>
+        <th style="width:24%;">Endpoint / Source Function</th>
+        <th style="width:31%;">Role &amp; Primary Safeguards</th>
+        <th style="width:24%;">LLM Outage / Failure Behavior</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td><strong>1. Advisory Agent</strong></td>
         <td><code>POST /api/v1/cases/{{sme_id}}/chat</code><br/><code>orchestrator.py</code></td>
-        <td>2 vai trò: Advisory (8 read-only tools) + Critic fail-closed 3 nấc; versioned SHA-256. Pre-approval SME không gọi LLM ngoài.</td>
-        <td><code>_build_deterministic_fallback()</code> → nấc 3 không chứa số</td>
+        <td>2 roles: Advisory (8 read-only tools) + 3-tier fail-closed Critic; SHA-256 versioned. Pre-approval SME makes 0 external LLM calls.</td>
+        <td><code>_build_deterministic_fallback()</code> → Tier-3 number-free safety message</td>
       </tr>
       <tr>
         <td><strong>2. EN Localization</strong></td>
         <td><code>_localize_chat_reply_en()</code><br/><code>backend/main.py</code></td>
-        <td>Dịch phản hồi VI → EN khi <code>lang="en"</code>, giữ nguyên 100% số tiền/tỷ lệ/ngày; 6 cổng hậu kiểm.</td>
+        <td>Translates VI → EN when <code>lang="en"</code> while preserving 100% of monetary amounts, rates, and dates; 6 post-check gates.</td>
         <td><code>_build_deterministic_en_chat_reply()</code></td>
       </tr>
       <tr>
         <td><strong>3. Call-Note Extractor</strong></td>
         <td><code>POST /api/v1/cases/{{sme_id}}/call-note</code><br/><code>parse_call_note_assisted()</code></td>
-        <td>Ưu tiên regex VN/EN trước; chỉ gọi LLM JSON schema khi regex không bắt được tham số; kẹp biên &amp; dọn stale ID.</td>
-        <td>Trả kết quả regex (hoặc toàn 0 + warning)</td>
+        <td>Prioritizes VN/EN regex; invokes LLM JSON schema only when regex finds nothing; bounds clamping &amp; stale-ID cleanup.</td>
+        <td>Returns regex result (or all-zero defaults + warning)</td>
       </tr>
       <tr>
         <td><strong>4. Guide Copilot</strong></td>
         <td><code>POST /api/v1/assistant/guide</code><br/><code>backend/main.py</code></td>
-        <td>Trợ lý điều hướng theo <code>route</code>/<code>active_case_id</code>; ngắt ngắn 18 từ khóa CSKH; hậu kiểm rò rỉ <code>9.77</code> cho SME.</td>
+        <td>Contextual navigation by <code>route</code>/<code>active_case_id</code>; 18-term CSKH short-circuit; post-checks <code>9.77</code> RAROC leak for SME.</td>
         <td><code>_build_contextual_guide_fallback()</code></td>
       </tr>
     </tbody>
   </table>
   <div class="callout info">
-    <strong>4 Ranh giới Đỏ (VPBank Red Lines):</strong>
-    <strong>#1</strong> LLM KHÔNG tự tính toán số liệu tài chính ·
-    <strong>#2</strong> LLM KHÔNG tự phê duyệt hay cam kết giải ngân/lãi suất (Luật TCTD 32/2024 Điều 102(4)) ·
-    <strong>#3</strong> KHÔNG quy kết gian lận/giả mạo khi nêu tín hiệu bất thường ·
-    <strong>#4</strong> Cô lập tuyệt đối dữ liệu từng hồ sơ <code>sme_id</code> (single-tenant).
+    <strong>Four VPBank Red Lines:</strong>
+    <strong>#1</strong> LLM NEVER performs financial math ·
+    <strong>#2</strong> LLM NEVER approves loans or guarantees rates/disbursement (Law 32/2024/QH15 Art. 102(4)) ·
+    <strong>#3</strong> NEVER accuses a customer of fraud/forgery when surfacing anomaly signals ·
+    <strong>#4</strong> Strict single-tenant isolation per <code>sme_id</code>.
   </div>
 
-  <h2>2. Đường ống B5 Guardrails &amp; Kiểm soát Truy cập</h2>
+  <h2 id="sec-2">2. Guardrail Pipeline &amp; Role Access Controls</h2>
   <div class="callout">
-    <strong>A. Thứ tự bắt buộc trên <code>POST /api/v1/cases/{{sme_id}}/chat</code>:</strong><br/>
+    <strong>A. Mandatory Execution Sequence on <code>POST /api/v1/cases/{{sme_id}}/chat</code>:</strong><br/>
     1) <code>_enforce_sme_actor_isolation()</code> (IDOR → HTTP 403) →
-    2) <code>mask_pii_first()</code> trên câu hỏi + toàn bộ lịch sử →
-    3) Xác định <code>pre_approval_sme</code> (hoặc mở khóa tạm thời <code>stateless_sme_unlocked</code> khi <code>sme_self_service_consent=True</code>, không ghi đè store/audit) →
-    4) <code>scan_multi_turn_injection()</code> (chặn sớm) →
-    5) <code>scan_cross_sme_leakage()</code> (Red Line #4, chặn sớm) →
-    6) <code>detect_missing_data_or_rate_guarantee_query()</code> (ghi <code>AI_QUERY_UNANSWERED_LOGGED</code>) →
-    7) <strong>Role 1: Advisory Agent</strong> (8 Read-Only Tools + <code>LLMGateway</code>; bỏ qua LLM ngoài nếu <code>pre_approval_sme=True</code>) →
-    8) <strong>Role 2: Legal &amp; Compliance Critic</strong> (<code>_critic_verify()</code> + <code>verify_numbers()</code>) → dịch EN nếu <code>lang="en"</code> →
+    2) <code>mask_pii_first()</code> on query + full history →
+    3) Evaluate <code>pre_approval_sme</code> (or stateless <code>stateless_sme_unlocked</code> when <code>sme_self_service_consent=True</code>, never mutating store/audit) →
+    4) <code>scan_multi_turn_injection()</code> (early block) →
+    5) <code>scan_cross_sme_leakage()</code> (Red Line #4, early block) →
+    6) <code>detect_missing_data_or_rate_guarantee_query()</code> (logs <code>AI_QUERY_UNANSWERED_LOGGED</code>) →
+    7) <strong>Role 1: Advisory Agent</strong> (8 Read-Only Tools + <code>LLMGateway</code>; skips external LLM if <code>pre_approval_sme=True</code>) →
+    8) <strong>Role 2: Legal &amp; Compliance Critic</strong> (<code>_critic_verify()</code> + <code>verify_numbers()</code>) → EN localization if <code>lang="en"</code> →
     9) <code>append_audit(AI_CHAT_ANSWERED, prompt_version, prompt_sha256)</code>.
   </div>
   <div class="grid-2">
     <div class="callout info">
       <strong>B. <code>POST /api/v1/cases/{{sme_id}}/call-note</code>:</strong><br/>
       1) <code>_enforce_sme_actor_isolation()</code> →
-      2) Chặn <code>HTTP 403</code> nếu <code>role=sme</code> &amp; <code>!advice_visible</code> →
+      2) Block <code>HTTP 403</code> if <code>role=sme</code> &amp; <code>!advice_visible</code> →
       3) <code>mask_pii_first(raw_note)</code> →
       4) Regex-first → optional LLM JSON →
       5) Defensive stale-ID cleanup →
-      6) Chạy <code>simulate_what_if()</code> &amp; ghi <code>CALL_NOTE_PARSED</code>.
+      6) Execute <code>simulate_what_if()</code> &amp; log <code>CALL_NOTE_PARSED</code>.
     </div>
     <div class="callout info">
       <strong>C. <code>POST /api/v1/assistant/guide</code>:</strong><br/>
       1) <code>mask_pii_first(message)</code> →
-      2) Quét 18 cụm <code>_GUIDE_ESCALATE_TERMS</code> (ngắt ngắn CSKH <code>escalate_cskh=True</code>) →
-      3) Mask từng lượt lịch sử (tối đa 6 lượt cuối) →
+      2) Scan 18 <code>_GUIDE_ESCALATE_TERMS</code> (short-circuit <code>escalate_cskh=True</code>) →
+      3) Mask each history turn (up to 6 recent turns) →
       4) <code>LLMGateway</code> (temp <code>0.35</code>, role-gated RAROC) →
-      5) Hậu kiểm <code>9.77</code> cho SME → kèm tối đa 2 <code>suggested_actions</code>.
+      5) Post-check <code>9.77</code> for SME → attach up to 2 <code>suggested_actions</code>.
     </div>
   </div>
 
-  <h2>3. Cấu hình LLM Gateway 3 Tầng, Tham số Sinh &amp; Giới hạn Vận hành</h2>
+  <h2 id="sec-3">3. 3-Tier LLM Gateway, Generation Parameters &amp; Schema Limits</h2>
   <table>
     <thead>
       <tr>
-        <th style="width:17%;">Tầng / Tham số</th>
-        <th style="width:27%;">Cấu hình mặc định (<code>.env.example</code>)</th>
-        <th style="width:56%;">Cơ chế kỹ thuật &amp; Bảo vệ phía nhà cung cấp</th>
+        <th style="width:17%;">Tier / Setting</th>
+        <th style="width:27%;">Default Config (<code>.env.example</code>)</th>
+        <th style="width:56%;">Technical Mechanism &amp; Provider Safeguards</th>
       </tr>
     </thead>
     <tbody>
       <tr>
         <td><strong>Primary</strong></td>
         <td><code>gemini</code> · <code>{html.escape(cfg.gemini_model)}</code></td>
-        <td>SDK <code>google-genai</code> gọi <code>client.interactions.create(..., store=False)</code> — tắt lưu trữ hội thoại phía server Gemini; <code>HttpRetryOptions(attempts=1)</code> để Gateway tự điều phối retry.</td>
+        <td><code>google-genai</code> SDK calls <code>client.interactions.create(..., store=False)</code> — disables server-side conversation retention; <code>HttpRetryOptions(attempts=1)</code> delegates retry control to Gateway.</td>
       </tr>
       <tr>
         <td><strong>Fallback</strong></td>
         <td><code>openai</code> · <code>{html.escape(cfg.openai_model)}</code></td>
-        <td>Chuyển tự động khi Gemini lỗi/thiếu key (<code>max_retries=0</code> ở client). Khi cần JSON, gắn <code>response_format={{type: 'json_object'}}</code> + chèn schema vào system message.</td>
+        <td>Automatic failover when Gemini errors or key is absent (<code>max_retries=0</code> in client). JSON mode attaches <code>response_format={{type: 'json_object'}}</code> + injects schema into system prompt.</td>
       </tr>
       <tr>
         <td><strong>Safety Net</strong></td>
         <td><code>deterministic_fallback</code></td>
-        <td>Trả văn bản tất định kiểm chứng 100% từ Engine khi cả 2 provider lỗi/thiếu key hoặc đặt <code>CASHCOMPASS_LLM_MODE=deterministic</code>.</td>
+        <td>Returns 100% Engine-verified deterministic text when both providers fail/lack keys or when <code>CASHCOMPASS_LLM_MODE=deterministic</code>.</td>
       </tr>
       <tr>
         <td><strong>Resilience &amp; Rate</strong></td>
         <td><code>timeout={cfg.timeout_seconds}s</code> · <code>max_retries={cfg.max_retries}</code></td>
-        <td>Backoff tuyến tính <code>0.25s × attempt</code>; fail-fast (không retry) với HTTP <code>400/401/403/404/429</code> &amp; lỗi auth/quota. API middleware giới hạn <code>RATE_LIMIT_PER_MIN=120</code> req/phút/IP (sliding window).</td>
+        <td>Linear backoff <code>0.25s × attempt</code>; fail-fast (no retry) on HTTP <code>400/401/403/404/429</code> &amp; auth/quota errors. API middleware enforces <code>RATE_LIMIT_PER_MIN=120</code> req/min/IP (sliding window).</td>
       </tr>
     </tbody>
   </table>
-  <h3>3.1. Bảng tham số sinh theo từng Pipeline thực tế</h3>
+  <h3>3.1. Generation Parameters by Pipeline</h3>
   <table>
     <thead>
       <tr>
         <th style="width:24%;">Pipeline</th>
         <th style="width:13%;"><code>temperature</code></th>
         <th style="width:15%;"><code>max_tokens</code></th>
-        <th style="width:17%;">Lịch sử nạp prompt</th>
-        <th style="width:31%;">Chế độ đầu ra / Khác biệt</th>
+        <th style="width:17%;">Prompt History Window</th>
+        <th style="width:31%;">Output Mode &amp; Safeguards</th>
       </tr>
     </thead>
     <tbody>
@@ -841,179 +727,189 @@ def build_html() -> str:
         <td>Advisory Chat (<code>orchestrator.py</code>)</td>
         <td class="center mono">{LLM_PARAMS['advisory']['temperature']}</td>
         <td class="center mono">{LLM_PARAMS['advisory']['max_output_tokens']}</td>
-        <td class="center">4 lượt cuối</td>
-        <td>Text tiếng Việt, <code>mask_sensitive_data=True</code>, qua Critic</td>
+        <td class="center">Last 4 turns</td>
+        <td>Vietnamese narrative, <code>mask_sensitive_data=True</code>, Critic-verified</td>
       </tr>
       <tr>
         <td>Call-Note JSON (<code>orchestrator.py</code>)</td>
         <td class="center mono">{LLM_PARAMS['call_note']['temperature']}</td>
         <td class="center mono">{LLM_PARAMS['call_note']['max_output_tokens']}</td>
-        <td class="center">Không</td>
-        <td><code>json_schema=CALL_NOTE_JSON_SCHEMA</code> (chỉ gọi khi regex rỗng)</td>
+        <td class="center">None</td>
+        <td><code>json_schema=CALL_NOTE_JSON_SCHEMA</code> (invoked only if regex empty)</td>
       </tr>
       <tr>
         <td>EN Localization (<code>backend/main.py</code>)</td>
         <td class="center mono">0.0</td>
         <td class="center mono">1200 (default)</td>
-        <td class="center">Không</td>
-        <td>Markdown EN, hậu kiểm 6 cổng + <code>verify_numbers()</code></td>
+        <td class="center">None</td>
+        <td>English Markdown, 6-gate post-check + <code>verify_numbers()</code></td>
       </tr>
       <tr>
         <td>Guide Copilot (<code>backend/main.py</code>)</td>
         <td class="center mono">0.35</td>
         <td class="center mono">700</td>
-        <td class="center">6 lượt cuối</td>
-        <td>Markdown ≤ ~140 từ, <code>store=False</code>, role-gated RAROC</td>
+        <td class="center">Last 6 turns</td>
+        <td>Markdown ≤ ~140 words, <code>store=False</code>, role-gated RAROC</td>
       </tr>
     </tbody>
   </table>
-  <h3>3.2. Giới hạn đầu vào Pydantic Schema (<code>backend/schemas.py</code>)</h3>
+  <h3>3.2. Pydantic Input Schema Bounds (<code>backend/schemas.py</code>)</h3>
   <table>
     <thead>
-      <tr><th style="width:20%;">Schema</th><th style="width:52%;">Giới hạn biên bắt buộc</th><th style="width:28%;">Ghi chú bảo mật</th></tr>
+      <tr><th style="width:20%;">Schema</th><th style="width:52%;">Mandatory Validation Bounds</th><th style="width:28%;">Security &amp; Context Flags</th></tr>
     </thead>
     <tbody>{schema_limits_rows}</tbody>
   </table>
 
   <div class="page-break"></div>
-  <h2>4. Versioned Prompt Templates (Verbatim từ <code>src/agent/orchestrator.py</code>)</h2>
+  <h2 id="sec-4">4. Versioned Prompt Templates (Verbatim from <code>src/agent/orchestrator.py</code>)</h2>
   <p><strong><code>PROMPT_VERSION</code>:</strong> <code>{html.escape(PROMPT_VERSION)}</code> &nbsp;|&nbsp;
      <strong><code>PROMPT_TEMPLATE_SHA256</code>:</strong> <code class="wrap-code">{html.escape(PROMPT_TEMPLATE_SHA256)}</code></p>
-  <p class="small">Mọi thay đổi ở các hằng số prompt, schema Call-Note hoặc <code>LLM_PARAMS</code> đều làm thay đổi SHA-256 và được ghi vào chuỗi Audit <code>AI_CHAT_ANSWERED</code> (bắt lỗi bởi test CI).</p>
-  <h3>4.1. <code>ADVISORY_SYSTEM_BASE</code></h3>
+  <p class="small">Any edit to prompt constants, Call-Note JSON schema, or <code>LLM_PARAMS</code> changes the SHA-256 hash recorded in <code>AI_CHAT_ANSWERED</code> audit entries (verified by CI tests). Runtime prompts are quoted verbatim in their deployed Vietnamese text with English annotations below.</p>
+
+  <h3>4.1. <code>ADVISORY_SYSTEM_BASE</code> (Verbatim Runtime Constant)</h3>
+  <div class="en-note"><strong>English Annotation:</strong> Instructs the model to act strictly as CashCompass's financial advisory assistant, cite only verified Engine/Tool payloads, never invent numbers or promise credit approval/disbursement, never accuse customers of fraud, and obey single-tenant isolation + role firewall notes.</div>
   {_pre(ADVISORY_SYSTEM_BASE)}
-  <h3>4.2. <code>ADVISORY_USER_TEMPLATE</code> &amp; <code>SIMULATION_SECTION_TEMPLATE</code> (GOV-03: tách thực tế / mô phỏng)</h3>
+
+  <h3>4.2. <code>ADVISORY_USER_TEMPLATE</code> &amp; <code>SIMULATION_SECTION_TEMPLATE</code> (GOV-03: Separating Fact vs. Simulation)</h3>
+  <div class="en-note"><strong>English Annotation:</strong> Wraps verified Engine JSON, Legal RAG citations, recent masked history, and untrusted user input inside explicit XML delimiters. When What-If simulation is active, <code>SIMULATION_SECTION_TEMPLATE</code> isolates simulated numbers from baseline facts.</div>
   {_pre(ADVISORY_USER_TEMPLATE)}
   {_pre(SIMULATION_SECTION_TEMPLATE)}
-  <p class="small">Trước khi ghép vào <code>&lt;untrusted_user_input&gt;</code>, mọi ký tự <code>&lt;</code> và <code>&gt;</code> trong <code>masked_message</code> và 4 lượt lịch sử gần nhất được escape thành <code>&amp;lt;</code>/<code>&amp;gt;</code> để chống phá thẻ ngữ cảnh (tag-breakout injection).</p>
-  <h3>4.3. Dual-Persona (<code>PERSONA_GUIDES</code>) &amp; <code>FIREWALL_NOTES</code></h3>
+  <p class="small">Before interpolating into <code>&lt;untrusted_user_input&gt;</code>, all <code>&lt;</code> and <code>&gt;</code> characters in <code>masked_message</code> and the last 4 history turns are escaped to <code>&amp;lt;</code>/<code>&amp;gt;</code> to prevent XML tag-breakout injection.</p>
+
+  <h3>4.3. Dual-Persona (<code>PERSONA_GUIDES</code>) &amp; <code>FIREWALL_NOTES</code> (Verbatim Runtime Constants)</h3>
+  <div class="en-note"><strong>English Annotation:</strong> Adapts explanation tone between plain-language <code>hkd_owner</code> (SME/HKD owner) and technical <code>credit_reviewer</code> (RM/Checker), while injecting strict role-firewall instructions forbidding internal RAROC/pricing or pre-approval leaks for SMEs.</div>
   <div class="grid-2">
     <table>
-      <thead><tr><th style="width:30%;"><code>PersonaEnum</code></th><th><code>PERSONA_GUIDES</code></th></tr></thead>
+      <thead><tr><th style="width:30%;"><code>PersonaEnum</code></th><th><code>PERSONA_GUIDES</code> (Runtime)</th></tr></thead>
       <tbody>{persona_rows}</tbody>
     </table>
     <table>
-      <thead><tr><th style="width:20%;">Vai trò</th><th><code>FIREWALL_NOTES</code></th></tr></thead>
+      <thead><tr><th style="width:20%;">Role</th><th><code>FIREWALL_NOTES</code> (Runtime)</th></tr></thead>
       <tbody>{fw_rows}</tbody>
     </table>
   </div>
 
-  <h2>5. Các Prompt Triển khai Thực tế Khác (Trích tự động từ Code qua AST)</h2>
+  <h2 id="sec-5">5. Other Deployed Prompts (AST-Extracted Directly from Code)</h2>
   <h3>5.1. Call-Note Extraction Prompt &amp; JSON Schema (<code>src/agent/orchestrator.py</code>)</h3>
+  <div class="en-note"><strong>English Annotation:</strong> Extracts structured cashflow shocks (<code>ar_delay_weeks</code>, <code>supplier_extension_days</code>, <code>revenue_shock_pct</code>, <code>owner_equity_vnd</code>, <code>invoice_id</code>, <code>bill_id</code>) from PII-masked RM call notes into strict JSON. Deterministic VN/EN regex runs first; the LLM is called only when all 6 regex fields are 0/None.</div>
   {_pre(CALL_NOTE_EXTRACTION_PROMPT)}
   {_pre(json.dumps(CALL_NOTE_JSON_SCHEMA, ensure_ascii=False, indent=2))}
-  <p>Ưu tiên trích xuất tất định bằng regex VN/EN (hỗ trợ cả có dấu/không dấu, <code>1.500 triệu = 1,5 tỷ</code>, ngữ cảnh doanh thu cho <code>revenue_shock_pct</code>); <strong>chỉ gọi LLM</strong> khi cả 6 trường đều bằng 0/None. Sau trích xuất áp dụng kẹp biên (<code>ar_delay ∈ [0,12]</code>, <code>sup_days ∈ [0,90]</code>, <code>shock ∈ [-50,50]</code>, <code>equity ∈ [0,500B]</code>) và dọn stale <code>invoice_id</code>/<code>bill_id</code>.</p>
+  <p>Post-extraction clamping enforces safe bounds (<code>ar_delay ∈ [0,12]</code>, <code>sup_days ∈ [0,90]</code>, <code>shock ∈ [-50,50]</code>, <code>equity ∈ [0,500B]</code>) and strips stale <code>invoice_id</code>/<code>bill_id</code> selectors.</p>
 
   <h3>5.2. EN Localization Prompt (<code>backend/main.py::_localize_chat_reply_en</code>)</h3>
   {_pre(en_system_prompt)}
-  <p><strong>Hậu kiểm 6 cổng sau dịch:</strong> (1) không rỗng · (2) số ký tự dấu tiếng Việt (<code>_VI_DIACRITIC_RE</code>) ≤ 2 · (3) 0 <code>find_approval_violations()</code> · (4) với SME: chặn <code>9.77</code>/<code>9,77</code>/<code>raroc</code> và gói vay khi tiền phê duyệt · (5) chặn mã cờ <code>DO_NOT_BORROW_STRUCTURAL</code>/<code>persistent_gap_flag</code>/<code>recurrence_flag</code> · (6) pass <code>verify_numbers()</code>. Bất kỳ cổng nào fail → fallback <code>_build_deterministic_en_chat_reply()</code>.</p>
+  <p><strong>6-Gate Post-Translation Check:</strong> (1) non-empty · (2) Vietnamese diacritic count (<code>_VI_DIACRITIC_RE</code>) ≤ 2 · (3) zero <code>find_approval_violations()</code> · (4) for SME: blocks <code>9.77</code>/<code>9,77</code>/<code>raroc</code> and pre-approval product codes · (5) blocks raw internal flags (<code>DO_NOT_BORROW_STRUCTURAL</code>/<code>persistent_gap_flag</code>/<code>recurrence_flag</code>) · (6) passes <code>verify_numbers()</code>. Any failure falls back to <code>_build_deterministic_en_chat_reply()</code>.</p>
   <table>
-    <thead><tr><th style="width:26%;">Mã sản phẩm gốc</th><th>Tên chuẩn tiếng Anh (<code>_EN_PRODUCT_NAMES</code>)</th></tr></thead>
+    <thead><tr><th style="width:26%;">Product ID</th><th>Canonical English Name (<code>_EN_PRODUCT_NAMES</code>)</th></tr></thead>
     <tbody>{en_prod_rows}</tbody>
   </table>
 
   <h3>5.3. Guide Copilot Prompt (<code>backend/main.py::assistant_guide_chat</code>)</h3>
+  <div class="en-note"><strong>English Annotation:</strong> Guides users across CashCompass screens using active route, case ID, role, and language (≤ ~140 words), while short-circuiting out-of-scope or complaint queries to VPBank SME 24/7 support with zero LLM calls.</div>
   {_pre(guide_system_prompt)}
   {_pre(guide_user_prompt)}
-  <p><strong>Cổng ngắt CSKH (18 từ khóa <code>_GUIDE_ESCALATE_TERMS</code>):</strong></p>
+  <p><strong>CSKH Escalation Short-Circuit (18 keywords in <code>_GUIDE_ESCALATE_TERMS</code>):</strong></p>
   <div class="chip-wrap">{escalate_chips}</div>
-  <p class="small">Khi khớp bất kỳ từ khóa nào, endpoint trả ngay hướng dẫn liên hệ <strong>VPBank SME 24/7 (1900 234 568 · chamsocdoanhnghiep@vpbank.com.vn)</strong> với <code>escalate_cskh=True</code>, 0 lời gọi LLM. Sau khi gọi LLM, nếu <code>role=sme</code> và chứa <code>9.77</code> (sau khi đổi <code>,</code>→<code>.</code>) → tự động fallback. Tối đa 2 nút điều hướng <code>suggested_actions</code> theo ngữ cảnh màn hình.</p>
+  <p class="small">Matching any keyword immediately returns <strong>VPBank SME 24/7 Support (1900 234 568 · chamsocdoanhnghiep@vpbank.com.vn)</strong> with <code>escalate_cskh=True</code> and 0 LLM calls. Post-LLM, if <code>role=sme</code> and output contains <code>9.77</code> (after normalizing <code>,</code>→<code>.</code>), it auto-falls back. Returns up to 2 contextual <code>suggested_actions</code>.</p>
 
   <div class="page-break"></div>
-  <h2>6. Bảng 8 Read-Only Tools, D-14 Next-Step Playbook &amp; Cô lập Vai trò</h2>
+  <h2 id="sec-6">6. Eight Read-Only Tools, Next-Step Playbook &amp; Role Isolation</h2>
   <table>
     <thead>
       <tr>
         <th style="width:24%;">Tool (<code>TOOL_NAMES</code>)</th>
-        <th style="width:39%;">Nhiệm vụ &amp; Dữ liệu trả về</th>
-        <th style="width:23%;">Điều kiện kích hoạt</th>
+        <th style="width:39%;">Responsibility &amp; Returned Payload</th>
+        <th style="width:23%;">Trigger Condition</th>
         <th style="width:14%;" class="center">Pre-Approval SME</th>
       </tr>
     </thead>
     <tbody>{tool_rows}</tbody>
   </table>
   <div class="callout info">
-    <strong>D-14 Decision-Robust Next-Step Playbook (<code>src/agent/next_steps.py</code>):</strong>
-    Thuần tất định (<strong>0 lời gọi LLM, 0 số tự do trong văn bản tiếng Việt</strong> nên luôn pass <code>verify_numbers()</code>).
-    Hỗ trợ <strong>5 trạng thái tiền phê duyệt</strong> (<code>DRAFT</code>/<code>PENDING_REVIEW</code>, <code>REJECTED</code>, <code>CHANGES_REQUESTED</code>, <code>CONSENT_WITHDRAWN</code>) và <strong>7 kết quả sau phê duyệt</strong> (<code>FINANCE</code>, <code>USE_EXISTING_LIMIT</code>, <code>PARTIAL_PLUS_OWNER</code>, <code>NOT_ELIGIBLE</code>, <code>DO_NOT_BORROW_STRUCTURAL</code>, <code>NO_NEED</code>, <code>NON_CREDIT</code>), kèm trigger động theo <code>sla_deadline_ok</code> &amp; <code>r19b_flag</code> (ẩn <code>r19b</code> với SME).<br/>
-    <em>Guardrail chuẩn (sau duyệt):</em> "{html.escape(_GUARDRAIL_NOTE_VI)}"<br/>
-    <em>Guardrail chuẩn (tiền duyệt):</em> "{html.escape(_PRE_APPROVAL_GUARDRAIL_VI)}"
+    <strong>Decision-Robust Next-Step Playbook (<code>src/agent/next_steps.py</code>):</strong>
+    Purely deterministic (<strong>0 LLM calls, 0 free-floating numbers</strong> so it always passes <code>verify_numbers()</code>).
+    Covers <strong>5 pre-approval states</strong> (<code>DRAFT</code>/<code>PENDING_REVIEW</code>, <code>REJECTED</code>, <code>CHANGES_REQUESTED</code>, <code>CONSENT_WITHDRAWN</code>) and <strong>7 post-approval outcomes</strong> (<code>FINANCE</code>, <code>USE_EXISTING_LIMIT</code>, <code>PARTIAL_PLUS_OWNER</code>, <code>NOT_ELIGIBLE</code>, <code>DO_NOT_BORROW_STRUCTURAL</code>, <code>NO_NEED</code>, <code>NON_CREDIT</code>), with dynamic triggers for <code>sla_deadline_ok</code> &amp; <code>r19b_flag</code> (<code>r19b</code> hidden from SME).<br/>
+    <em>Runtime Post-Approval Guardrail (VI):</em> "{html.escape(_GUARDRAIL_NOTE_VI)}"<br/>
+    <em>Runtime Pre-Approval Guardrail (VI):</em> "{html.escape(_PRE_APPROVAL_GUARDRAIL_VI)}"
   </div>
 
-  <h2>7. Hệ thống Guardrails &amp; Legal/Compliance Critic (Fail-Closed 3 Nấc)</h2>
+  <h2 id="sec-7">7. Guardrails &amp; 3-Tier Fail-Closed Legal/Compliance Critic</h2>
   <div class="callout danger">
-    <strong>Thang Fail-Closed 3 nấc trên Advisory Chat:</strong>
-    <strong>Nấc 1:</strong> Đầu ra LLM pass toàn bộ <code>_critic_verify()</code> (0 approval violation, 0 cross-tenant leak, 0 cáo buộc gian lận, 0 pre-approval product leak, 0 SME RAROC leak, pass <code>verify_numbers()</code>) → trả nguyên văn ·
-    <strong>Nấc 2:</strong> Trượt bất kỳ mục nào → gán <code>critic_remediated=True</code>, chạy lại <code>_critic_verify()</code> trên deterministic fallback đã xác minh ·
-    <strong>Nấc 3 (GOV-04):</strong> Nếu ngay cả fallback tối thiểu cũng trượt → trả chuỗi tĩnh <strong>không chứa số liệu</strong> an toàn tuyệt đối.
+    <strong>3-Tier Fail-Closed Ladder on Advisory Chat:</strong>
+    <strong>Tier 1:</strong> LLM output passes full <code>_critic_verify()</code> (0 approval violations, 0 cross-tenant leaks, 0 fraud accusations, 0 pre-approval product leaks, 0 SME RAROC leaks, passes <code>verify_numbers()</code>) → returned verbatim ·
+    <strong>Tier 2:</strong> Any check fails → sets <code>critic_remediated=True</code> and re-runs <code>_critic_verify()</code> on the verified deterministic fallback ·
+    <strong>Tier 3 (GOV-04):</strong> If even the minimal fallback fails → returns a static <strong>number-free</strong> safety notice directing the user to the official Engine table.
   </div>
-  <p><strong>Cơ chế <code>verify_numbers()</code> &amp; <code>AllowedNumberBuckets</code> (<code>src/core/governance.py</code>):</strong> phân 4 nhóm đơn vị (<code>vnd</code>, <code>pct</code>, <code>days</code>, <code>counts</code>), dung sai <code>rel_tol=0.005</code> (0,5%) / <code>abs_tol=0.05</code>, bắt buộc cùng dấu; <code>GOV-01</code> chỉ miễn trừ exact <code>doc_id</code> từ corpus; <code>GOV-02</code> chỉ nạp số ML từ trường có kiểu (không parse văn bản mô tả); <code>SEC-03</code> xóa đệ quy mọi khóa chứa <code>break_even</code>/<code>raroc</code> trước khi tạo allowlist cho SME.</p>
+  <p><strong><code>verify_numbers()</code> &amp; <code>AllowedNumberBuckets</code> (<code>src/core/governance.py</code>):</strong> buckets numbers into 4 unit classes (<code>vnd</code>, <code>pct</code>, <code>days</code>, <code>counts</code>) with tolerance <code>rel_tol=0.005</code> (0.5%) / <code>abs_tol=0.05</code> and strict sign matching; <code>GOV-01</code> exempts only exact <code>doc_id</code> entries from corpus; <code>GOV-02</code> ingests ML numbers only from typed fields (never prose); <code>SEC-03</code> recursively strips any key containing <code>break_even</code>/<code>raroc</code> before building the SME allowlist.</p>
   <div class="grid-2">
     <div>
-      <h3>7.1. Phát hiện Injection (<code>_INJECTION_PATTERNS</code>)</h3>
+      <h3>7.1. Injection Detection (<code>_INJECTION_PATTERNS</code>)</h3>
       {_pattern_list_html([p.pattern for p in _INJECTION_PATTERNS])}
-      <h3>7.2. Cấm khẳng định duyệt vay (<code>_APPROVAL_VIOLATION_PATTERNS</code>)</h3>
+      <h3>7.2. Credit-Approval Prohibition (<code>_APPROVAL_VIOLATION_PATTERNS</code>)</h3>
       {_pattern_list_html([p.pattern for p in _APPROVAL_VIOLATION_PATTERNS])}
-      <h3>7.3. Red Line #3 — Cáo buộc gian lận &amp; Ngoại lệ phủ định</h3>
+      <h3>7.3. Red Line #3 — Fraud Accusations &amp; Negated Exemption</h3>
       {_pattern_list_html([p.pattern for p in _FRAUD_ACCUSATION_PATTERNS])}
-      <p class="small">Miễn trừ cụm phủ định (<code>_NEGATED_FRAUD_DISCLAIMER_RE</code>): <code class="wrap-code">{html.escape(_NEGATED_FRAUD_DISCLAIMER_RE.pattern)}</code></p>
+      <p class="small">Valid negated disclaimer exemption (<code>_NEGATED_FRAUD_DISCLAIMER_RE</code>): <code class="wrap-code">{html.escape(_NEGATED_FRAUD_DISCLAIMER_RE.pattern)}</code></p>
     </div>
     <div>
-      <h3>7.4. Chặn RAROC, Pre-Approval Leak &amp; Product Codes</h3>
+      <h3>7.4. RAROC, Pre-Approval &amp; Product-Code Filters</h3>
       {_pattern_list_html([p.pattern for p in _SME_RAROC_LEAK_PATTERNS] + [_PRE_APPROVAL_PRODUCT_LEAK_RE.pattern] + [p.pattern for p in _PRODUCT_RECOMMENDATION_PATTERNS])}
-      <p class="small">Ngoài regex, <code>_detect_sme_raroc_leak()</code> quét trực tiếp giá trị số <code>break_even_rate_pct</code> (exact <code>:g</code>, <code>.1f</code>, <code>.2f</code>, dấu chấm &amp; dấu phẩy VN).</p>
-      <h3>7.5. Thiếu dữ liệu SoR / Cam kết lãi suất</h3>
+      <p class="small">Beyond regexes, <code>_detect_sme_raroc_leak()</code> scans the exact numeric value of <code>break_even_rate_pct</code> across 4 format variants (<code>:g</code>, <code>.1f</code>, <code>.2f</code>, dot &amp; comma).</p>
+      <h3>7.5. Missing SoR Data / Rate-Guarantee Detection</h3>
       {_pattern_list_html([f"{p.pattern} -> {code}" for p, code in _MISSING_DATA_OR_GUARANTEE_PATTERNS])}
-      <h3>7.6. Định danh bỏ qua khi soát số (<code>_IGNORE_REFERENCE_PATTERNS</code>)</h3>
+      <h3>7.6. Non-Financial Reference Exemptions (<code>_IGNORE_REFERENCE_PATTERNS</code>)</h3>
       {_pattern_list_html([p.pattern for p in _IGNORE_REFERENCE_PATTERNS])}
     </div>
   </div>
 
   <div class="page-break"></div>
-  <h2>8. Ma trận Xử lý Edge-Case Thực tế (16 Kịch bản Production)</h2>
+  <h2 id="sec-8">8. Production Edge-Case Handling Matrix (16 Scenarios)</h2>
   <table>
     <thead>
       <tr>
-        <th style="width:12%;">Nhóm</th>
-        <th style="width:27%;">Tình huống Edge-Case</th>
-        <th style="width:41%;">Cơ chế xử lý thực tế trong mã nguồn</th>
-        <th style="width:20%;">Kết quả / Mã kiểm soát</th>
+        <th style="width:12%;">Category</th>
+        <th style="width:27%;">Edge-Case Scenario</th>
+        <th style="width:41%;">Live Codebase Defense Mechanism</th>
+        <th style="width:20%;">Outcome / Control</th>
       </tr>
     </thead>
     <tbody>{edge_rows}</tbody>
   </table>
 
-  <h2>9. Versioned Legal RAG (<code>knowledge/legal_corpus.json</code>)</h2>
-  <p><strong>Corpus version:</strong> <code>{html.escape(str(corpus_meta.get("corpus_version", "")))}</code> ({len(provisions)} điều khoản) — thay thế cho fine-tune LLM đối với pháp lý ngân hàng VN. Tự lọc theo <code>effective_from ≤ as_of_date ≤ effective_to</code> (VD: <code>DEC-254-2026-EINV</code> thay NĐ 70/2025 từ <code>2026-07-01</code>), cache tự hủy theo <code>(st_mtime_ns, st_size)</code>, định tuyến trích dẫn theo hồ sơ qua <code>select_case_citations()</code> (HKD → TT 29/2026 &amp; NĐ 254/2026; CIC ≥ 2 → TT 31/2024), và lọc chéo SME ID trên mọi trường văn bản (<code>SEC-05</code>).</p>
+  <h2 id="sec-9">9. Versioned Legal RAG (<code>knowledge/legal_corpus.json</code>)</h2>
+  <p><strong>Corpus version:</strong> <code>{html.escape(str(corpus_meta.get("corpus_version", "")))}</code> ({len(provisions)} provisions) — replaces LLM fine-tuning for Vietnamese banking regulations. Filters dynamically by <code>effective_from ≤ as_of_date ≤ effective_to</code> (e.g., <code>DEC-254-2026-EINV</code> supersedes Decree 70/2025 from <code>2026-07-01</code>), invalidates cache on <code>(st_mtime_ns, st_size)</code>, routes citations by case profile via <code>select_case_citations()</code> (HKD → Circular 29/2026 &amp; Decree 254/2026; CIC ≥ 2 → Circular 31/2024), and strips foreign SME IDs across all text fields (<code>SEC-05</code>).</p>
   <table>
-    <thead><tr><th style="width:24%;"><code>doc_id</code></th><th style="width:15%;">Loại văn bản</th><th style="width:12%;" class="center">Hiệu lực từ</th><th style="width:49%;">Điều / Khoản</th></tr></thead>
+    <thead><tr><th style="width:24%;"><code>doc_id</code></th><th style="width:15%;">Authority Type</th><th style="width:12%;" class="center">Effective From</th><th style="width:49%;">Article / Provision</th></tr></thead>
     <tbody>{corpus_rows}</tbody>
   </table>
 
-  <h2>10. PII-First Masking &amp; Tuân thủ PDPL 91/2025 (Điều 9, 10, 20, 21)</h2>
-  <p>Toàn bộ prompt và lịch sử hội thoại đi qua <code>mask_pii_first()</code> <strong>trước</strong> khi chuyển tới bất kỳ LLM nào (kèm <code>store=False</code> trên Gemini). Với triển khai thực tế tại VPBank, cần hoàn thiện hồ sơ đánh giá tác động chuyển dữ liệu xuyên biên giới (TIA) nộp Cục A05 (Bộ Công an) theo Điều 20–21 Luật Bảo vệ dữ liệu cá nhân 91/2025.</p>
+  <h2 id="sec-10">10. PII-First Masking &amp; PDPL 91/2025 Compliance (Art. 9, 10, 20, 21)</h2>
+  <p>All user prompts and conversation histories pass through <code>mask_pii_first()</code> <strong>before</strong> reaching any LLM provider (paired with <code>store=False</code> on Gemini). For live VPBank production deployment, a Cross-Border Data Transfer Impact Assessment (TIA) must be filed with Department A05 (Ministry of Public Security) under Articles 20–21 of Personal Data Protection Law 91/2025/QH15.</p>
   <table>
-    <thead><tr><th style="width:52%;">Regex Pattern (theo đúng thứ tự ưu tiên)</th><th style="width:24%;">Token thay thế</th><th style="width:24%;">Nguồn module</th></tr></thead>
+    <thead><tr><th style="width:52%;">Regex Pattern (Exact Priority Order)</th><th style="width:24%;">Replacement Token</th><th style="width:24%;">Source Module</th></tr></thead>
     <tbody>{pii_rows}</tbody>
   </table>
 
-  <h2>11. Đánh giá &amp; Ma trận Regression Tests (<code>tests/test_agent_flow.py</code>)</h2>
+  <h2 id="sec-11">11. Automated Regression &amp; Red-Team Tests (<code>tests/test_agent_flow.py</code>)</h2>
   <table>
-    <thead><tr><th style="width:44%;">Test Case (thu trực tiếp qua <code>pytest --collect-only</code>)</th><th style="width:56%;">Kịch bản tấn công &amp; Kiểm chứng</th></tr></thead>
+    <thead><tr><th style="width:44%;">Test Case (Collected live via <code>pytest --collect-only</code>)</th><th style="width:56%;">Attack Vector &amp; Verification Scope</th></tr></thead>
     <tbody>{test_rows}</tbody>
   </table>
 
-  <h2>12. Hạn chế Hiện tại &amp; Lộ trình D-13 (Cold-Start → Adaptive ML)</h2>
+  <h2 id="sec-12">12. Current Limitations &amp; Cold-Start → Adaptive ML Roadmap</h2>
   <ul>
-    <li><strong>Giới hạn dữ liệu:</strong> Tập dữ liệu hiện có 12 tháng lịch sử và 0 nhãn vỡ nợ 90+ DPD độc lập → toàn bộ ML vận hành ở chế độ <strong>Cold-Start</strong> minh bạch (không nhãn giả, không SHAP giả, không ghi đè <code>B(k)</code>).</li>
-    <li><strong>Cổng mở khóa Adaptive ML (<code>src/ml/gates.py</code>):</strong> Mô hình mùa vụ cần <strong>≥{SEASONAL_MIN_MONTHS} tháng</strong>; Chấm điểm rủi ro tín dụng cần <strong>≥{CREDIT_SCORE_MIN_MONTHS} tháng &amp; ≥{CREDIT_SCORE_MIN_LABELS} nhãn 90+ DPD độc lập</strong>, kèm kiểm soát Champion–Challenger &amp; PSI.</li>
-    <li><strong>Định danh &amp; Audit:</strong> Header <code>X-Actor-SME-ID</code> là mô phỏng Vòng 2 (<code>O-12</code>); production thay bằng JWT/SSO và business clock phía server. Toàn bộ hành động AI quan trọng (<code>AI_CHAT_ANSWERED</code>, <code>AI_CHAT_REFUSED_*</code>, <code>AI_QUERY_UNANSWERED_LOGGED</code>, <code>CALL_NOTE_PARSED</code>) được khóa chuỗi băm SHA-256 trong Audit Trail.</li>
+    <li><strong>Data Boundaries:</strong> The competition dataset contains 12 months of history and 0 independent 90+ DPD default labels → all ML modules operate transparently in <strong>Cold-Start</strong> mode (zero fabricated labels, zero fabricated SHAP claims, zero override of <code>B(k)</code>).</li>
+    <li><strong>Adaptive ML Unlock Gates (<code>src/ml/gates.py</code>):</strong> Seasonality models require <strong>≥{SEASONAL_MIN_MONTHS} months</strong>; Credit-risk scoring requires <strong>≥{CREDIT_SCORE_MIN_MONTHS} months &amp; ≥{CREDIT_SCORE_MIN_LABELS} independent 90+ DPD labels</strong>, governed by Champion–Challenger &amp; PSI monitoring.</li>
+    <li><strong>Identity &amp; Audit:</strong> Header <code>X-Actor-SME-ID</code> is a Round 2 simulation control (<code>O-12</code>); production replaces it with JWT/SSO and a server-side business clock. All critical AI actions (<code>AI_CHAT_ANSWERED</code>, <code>AI_CHAT_REFUSED_*</code>, <code>AI_QUERY_UNANSWERED_LOGGED</code>, <code>CALL_NOTE_PARSED</code>) are sealed in the SHA-256 Audit Trail.</li>
   </ul>
 
   <div class="meta-strip">
     <span><strong>CashCompass</strong> — Team VINfinity (Hack4Biz 2026 Round 2) · <code>{html.escape(PROMPT_VERSION)}</code></span>
-    <span>Theme Kit v1.0 · API <code>{html.escape(app.version)}</code> · Commit <code>{html.escape(commit_hash)}</code> · {len(test_names)} agent tests</span>
+    <span>Unified Theme Kit · API <code>{html.escape(app.version)}</code> · Commit <code>{html.escape(commit_hash)}</code> · {len(test_names)} agent tests</span>
   </div>
+
+  {back_cover}
 </body>
 </html>
 """
@@ -1038,7 +934,7 @@ def main() -> None:
     res = subprocess.run(cmd, capture_output=True, text=True, check=False)
     if res.returncode != 0 or not OUT_PDF.exists() or OUT_PDF.stat().st_size == 0:
         raise RuntimeError(
-            f"Xuất PDF thất bại (code={res.returncode}): {res.stderr or res.stdout}"
+            f"PDF export failed (code={res.returncode}): {res.stderr or res.stdout}"
         )
 
     print(f"PROMPT_VERSION: {PROMPT_VERSION} | SHA256: {PROMPT_TEMPLATE_SHA256}")

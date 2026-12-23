@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CashCompass API — Team VINfinity (Hack4Biz 2026 Round 2)",
-    "description": "API Contract (D-11) covering Layer A (BRD Deterministic Core), Layer B (D-13 Cold-Start ML + Versioned Legal RAG + AI Orchestrator), and Layer C (Red-Team B1–B5 Governance).",
+    "description": "Formal REST v1 API Contract covering Layer A (Deterministic Financial Core), Layer B (Cold-Start ML, Versioned Legal RAG & Guardrailed AI Agent), and Layer C (Consent, 4-Eyes Maker-Checker Governance & SHA-256 Audit Trail).",
     "version": "0.3.0-agent-ml-live"
   },
   "paths": {
@@ -25,7 +25,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -36,7 +36,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -154,7 +154,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -165,7 +165,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -256,7 +256,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -267,7 +267,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -275,7 +275,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -286,7 +286,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -294,7 +294,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -305,7 +305,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -397,7 +397,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -408,7 +408,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -416,7 +416,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -427,7 +427,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -435,7 +435,7 @@
             }
           },
           "409": {
-            "description": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
+            "description": "State or safety-lock conflict (Idempotency-Key payload mismatch, missing C1 consent, unverified R-19b gate, invalid status transition, backdated review_date, missing AC-08-01b rationale, stale fingerprint/generation, or AC-08-03 hard SLA breach).",
             "content": {
               "application/json": {
                 "schema": {
@@ -446,7 +446,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -454,7 +454,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -465,7 +465,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -550,7 +550,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -561,7 +561,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -569,7 +569,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -580,7 +580,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -588,7 +588,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -599,7 +599,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -684,7 +684,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -695,7 +695,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -703,7 +703,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -714,7 +714,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -722,7 +722,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -733,7 +733,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -809,7 +809,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -820,7 +820,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -828,7 +828,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -839,7 +839,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -847,7 +847,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -858,7 +858,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -934,7 +934,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -945,7 +945,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -953,7 +953,7 @@
             }
           },
           "409": {
-            "description": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
+            "description": "State or safety-lock conflict (Idempotency-Key payload mismatch, missing C1 consent, unverified R-19b gate, invalid status transition, backdated review_date, missing AC-08-01b rationale, stale fingerprint/generation, or AC-08-03 hard SLA breach).",
             "content": {
               "application/json": {
                 "schema": {
@@ -964,7 +964,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -972,7 +972,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -983,7 +983,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1059,7 +1059,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1070,7 +1070,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1078,7 +1078,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1089,7 +1089,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1097,7 +1097,7 @@
             }
           },
           "409": {
-            "description": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
+            "description": "State or safety-lock conflict (Idempotency-Key payload mismatch, missing C1 consent, unverified R-19b gate, invalid status transition, backdated review_date, missing AC-08-01b rationale, stale fingerprint/generation, or AC-08-03 hard SLA breach).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1108,7 +1108,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1116,7 +1116,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1127,7 +1127,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1202,7 +1202,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1213,7 +1213,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1221,7 +1221,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1232,7 +1232,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1240,7 +1240,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1251,7 +1251,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1326,7 +1326,7 @@
             }
           },
           "403": {
-            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "description": "Access denied (IDOR / mismatched X-Actor-SME-ID, Maker = Checker self-approval violation, or pre-approval SME access attempt).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1337,7 +1337,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1345,7 +1345,7 @@
             }
           },
           "404": {
-            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "description": "Requested sme_id profile or scenario_id was not found.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1356,7 +1356,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1364,7 +1364,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1375,7 +1375,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -1425,7 +1425,7 @@
             }
           },
           "429": {
-            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "description": "Per-IP sliding-window rate limit exceeded (RATE_LIMIT_PER_MIN, default 120 requests/minute).",
             "content": {
               "application/json": {
                 "schema": {
@@ -1436,7 +1436,7 @@
                   "properties": {
                     "detail": {
                       "type": "string",
-                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                      "description": "Detailed explanation of the business-rule, governance, or security rejection reason."
                     }
                   }
                 }
@@ -3536,31 +3536,31 @@
   "tags": [
     {
       "name": "System",
-      "description": "Kiểm tra trạng thái máy chủ, chế độ chạy và danh sách 4 ca demo."
+      "description": "Service health verification, runtime contract mode, SQLite availability, and canonical 4 demo cases."
     },
     {
       "name": "Cases",
-      "description": "Truy vấn danh mục hồ sơ SME/HKD với che tên pháp lý mặc định và sắp xếp theo mức độ khẩn cấp."
+      "description": "Portfolio triage of SME/HKD profiles with default legal-name masking and urgency-first sorting."
     },
     {
       "name": "Analysis",
-      "description": "Phân tích đầy đủ 3 lớp A + B + C (dòng tiền 26 tuần, chênh lệch vốn, tín hiệu ML cold-start, khuyến nghị & quản trị)."
+      "description": "Full 3-layer analysis (26-week deterministic cashflow, capital gap, cold-start ML signals, product recommendation, and governance state)."
     },
     {
       "name": "Simulation",
-      "description": "Mô phỏng kịch bản What-If tất định theo hóa đơn AR/AP hoặc giả định vĩ mô, gắn SHA-256 fingerprint."
+      "description": "Deterministic What-If stress simulation by AR/AP invoice or macro shocks, tagged with a SHA-256 scenario fingerprint."
     },
     {
       "name": "AI Advisory",
-      "description": "Phân tách ghi chú cuộc gọi RM (PII-First), hỏi đáp Agent theo vai trò/ngôn ngữ và trợ lý điều hướng Guide Copilot."
+      "description": "PII-first RM call-note extraction, role/language-gated AI advisory chat, and contextual Guide Copilot."
     },
     {
       "name": "Governance",
-      "description": "Consent tách rời C1/C2, trình duyệt Maker, quyết định Checker độc lập 4 mắt, khóa SLA/fingerprint và chuỗi Audit SHA-256."
+      "description": "Decoupled C1/C2 consent, Maker submission, independent 4-eyes Checker decision, SLA/fingerprint locking, and SHA-256 audit hash chain."
     },
     {
       "name": "Reports",
-      "description": "Xuất dữ liệu báo cáo tư vấn in được kèm trích dẫn pháp lý hiệu lực sau khi hoàn tất kiểm duyệt."
+      "description": "Printable advisory report payload with effective-dated legal citations unlocked only after human approval."
     }
   ]
 }
