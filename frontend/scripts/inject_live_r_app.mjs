@@ -4457,6 +4457,11 @@ r101Replace(
   'SME0007:{noncredit:{release:"eligible",requestLoan:!1,shortageVnd:null}},SME1338:{"P-VPB-OD-HDDT":{release:"conditional",requestLoan:!1,shortageVnd:320744564}}}',
 );
 r101Replace(
+  "SME1338 costs map",
+  'z={"P-MB-WC":[229195941,124],"P-VPB-REV":[26216e4,124],"P-VPB-FACT":[97923370,54]}',
+  'z={"P-MB-WC":[229195941,124],"P-VPB-REV":[26216e4,124],"P-VPB-FACT":[97923370,54],"P-VPB-OD-HDDT":[4730564,23]}',
+);
+r101Replace(
   "SME1338 samples repaymentBlocked",
   'SME1338:{scope:"vpbank",repaymentBlocked:!0,',
   'SME1338:{scope:"vpbank",repaymentBlocked:!1,',
@@ -4737,6 +4742,19 @@ a[href*="#/linked/"] {
   margin-top: 8px; padding: 6px 10px; border-radius: 8px;
   background: #F2FAF6; border: 1px solid #DCE5E0; color: #475569; font-size: 11.5px;
 }
+/* Inline Checker decision summary badge inside .wf-review */
+#cc-r101-checker-inline-result {
+  margin: 8px 0 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  border: 1px solid #DCE5E0;
+}
+#cc-r101-checker-inline-result.ok { background: #E3F5EC; border-left: 4px solid #009B4D; color: #063729; }
+#cc-r101-checker-inline-result.warn { background: #FDF8EC; border-left: 4px solid #C99A2E; color: #5C4308; }
+#cc-r101-checker-inline-result.red { background: #FEF2F4; border-left: 4px solid #C8102E; color: #7A0B1D; }
+#cc-r101-checker-inline-result strong { display: block; margin-bottom: 3px; }
 </style>
 <script id="cashcompass-r101-script">
 (() => {
@@ -5095,7 +5113,8 @@ a[href*="#/linked/"] {
     }
   };
 
-  // 7) Review Gate C2 read-only disclosure + Genesis audit wording + Back to review ↑
+  // 7) Review Gate C2 read-only disclosure + Genesis audit wording + Back to review ↑ + Checker inline result & auto-scroll
+  let lastResultBannerSig = "";
   const polishReviewAndAudit = () => {
     const h = (location.hash || "").split("?")[0];
     // Replace stark VALID (0 entries) text
@@ -5109,6 +5128,55 @@ a[href*="#/linked/"] {
     });
     if (/^#\\/review\\//i.test(h)) {
       const revId = caseIdFromHash();
+      // Sync inline Checker decision box & auto-scroll top result banner into view
+      const topBanner = document.querySelector("#root main .wf-result-banner");
+      const reviewPanel = document.querySelector("#root main .wf-review");
+      const oldInline = document.getElementById("cc-r101-checker-inline-result");
+      if (topBanner) {
+        const bannerText = (topBanner.textContent || "").trim();
+        const sig = h + "::" + bannerText;
+        if (lastResultBannerSig !== sig) {
+          lastResultBannerSig = sig;
+          requestAnimationFrame(() => {
+            topBanner.scrollIntoView({ behavior: "smooth", block: "center" });
+          });
+        }
+        if (reviewPanel) {
+          const cls = topBanner.classList.contains("wf-result-ok")
+            ? "ok"
+            : topBanner.classList.contains("wf-result-warn")
+              ? "warn"
+              : "red";
+          const titleEl = topBanner.querySelector("strong");
+          const bodyEl = topBanner.querySelector("p");
+          const box = oldInline || document.createElement("div");
+          box.id = "cc-r101-checker-inline-result";
+          box.className = cls;
+          box.setAttribute("role", "status");
+          const titleTxt = titleEl ? titleEl.textContent || "" : "";
+          const bodyTxt = bodyEl ? bodyEl.textContent || "" : "";
+          if (box.dataset.ccSig !== sig) {
+            box.dataset.ccSig = sig;
+            box.innerHTML = "";
+            const st = document.createElement("strong");
+            st.textContent = titleTxt;
+            box.appendChild(st);
+            if (bodyTxt) {
+              const p = document.createElement("div");
+              p.textContent = bodyTxt;
+              box.appendChild(p);
+            }
+          }
+          if (box.parentElement !== reviewPanel) {
+            const cap = reviewPanel.querySelector(".wf-cap");
+            if (cap) cap.insertAdjacentElement("afterend", box);
+            else reviewPanel.prepend(box);
+          }
+        }
+      } else {
+        lastResultBannerSig = "";
+        oldInline?.remove();
+      }
       document.querySelectorAll("#root main a.back").forEach((a) => {
         if (
           a.dataset.ccReviewAnchor === "1" ||

@@ -50,7 +50,7 @@ function prepare(id:string){
     const reason=p.id===rank.preferred?sample.purpose[0]:
       label+" đáp ứng "+coverage.toLocaleString("vi-VN")+"% nhu cầu vốn, dự kiến giải ngân trong "+p.days+" ngày. "+
         (coverage<100?"Cần xác định nguồn bù phần còn thiếu trước khi vay.":"Cần đối chiếu chi phí và nguồn trả trước khi vay.");
-    const costs:Record<string,[number,number]>={"P-MB-WC":[229195941,124],"P-VPB-REV":[262160000,124],"P-VPB-FACT":[97923370,54]};
+    const costs:Record<string,[number,number]>={"P-MB-WC":[229195941,124],"P-VPB-REV":[262160000,124],"P-VPB-FACT":[97923370,54],"P-VPB-OD-HDDT":[4730564,23]};
     const cost=(id==="SME0009"||id==="SME1091"&&p.id==="P-VPB-FACT"||id==="SME1338")?costs[p.id]:undefined;
     return {...p,label,reason,costVnd:cost?.[0],usageDays:cost?.[1]};
   }):[];

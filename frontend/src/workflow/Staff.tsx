@@ -1,7 +1,7 @@
 import { mayRelease } from "./contract";
 import { checkSlaLock } from "../features/demo/mockAdapter";
 import { TASK_GUIDANCE } from "./taskGuidance";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowRight,
@@ -38,6 +38,14 @@ export function Staff({
   const [confirmedDate, setConfirmedDate] = useState("");
   const named = s.caseId === "SME1091";
   const guidance = TASK_GUIDANCE[s.caseId];
+  const isCheckerRole = actor.role === "credit_checker";
+  const hasDecision = ["APPROVED", "CHANGES_REQUESTED", "REJECTED"].includes(s.status);
+  useEffect(() => {
+    if (!isCheckerRole || !hasDecision) return;
+    requestAnimationFrame(() => {
+      document.querySelector(".wf-result-banner")?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }, [isCheckerRole, hasDecision, s.status, s.reviewVersion, s.caseId]);
   if (!f) return null;
 
   const checker = actor.role === "credit_checker";
@@ -414,6 +422,25 @@ export function Staff({
             <p>
               {t("Người trình", "Submitted by")} · {f.maker} · v{s.reviewVersion ?? s.version}
             </p>
+          )}
+          {checker && hasDecision && (
+            <div
+              className={`wf-result-banner ${s.status === "APPROVED" ? "wf-result-ok" : s.status === "CHANGES_REQUESTED" ? "wf-result-warn" : "wf-result-red"}`}
+              role="status"
+              style={{ marginBottom: 12 }}
+            >
+              <div>
+                <strong>
+                  {s.status === "APPROVED"
+                    ? t("Đã phê duyệt nội dung tư vấn", "Advisory content approved")
+                    : s.status === "CHANGES_REQUESTED"
+                      ? t("Đã yêu cầu bổ sung (trả về RM)", "Changes requested (returned to RM)")
+                      : t("Đã từ chối bản trình duyệt", "Submission rejected")}
+                  {" · "}v{s.reviewVersion ?? s.version}
+                </strong>
+                {f.comment && <p style={{ margin: "4px 0 0" }}>{f.comment}</p>}
+              </div>
+            </div>
           )}
           {f.comment && (
             <p className="wf-warn">
