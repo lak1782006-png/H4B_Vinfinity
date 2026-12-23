@@ -50,6 +50,17 @@ if (!/rel=["']icon["']/i.test(html)) {
   }
 }
 
+const alreadyLivePatched =
+  html.includes('id="cashcompass-live-bridge"') &&
+  html.includes("window.__ccLive.simulateWhatIf");
+
+if (alreadyLivePatched) {
+  console.log("[inject_live_r_app] Detected pre-patched R95+ HTML — refreshing API_BASE & applying R96 chrome/spacing layer.");
+  html = html.replace(
+    /const BAKED_API_BASE = "[^"]*";/,
+    `const BAKED_API_BASE = ${JSON.stringify(API_BASE)};`,
+  );
+} else {
 const moduleStartTag = '<script type="module">';
 const modStartIdx = html.indexOf(moduleStartTag);
 if (modStartIdx === -1) {
@@ -2621,9 +2632,124 @@ if (bodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
 }
 html = html.slice(0, bodyCloseIdx) + bridgeScript + html.slice(bodyCloseIdx);
+}
+
+// =========================================================================
+// R96 Idempotent Layer: Seamless Fixed Header/Footer + Equalized 03→04 Gap
+// (Injected right before </body> so it wins cascade over R95 styles)
+// =========================================================================
+html = html
+  .replace(/<style id="cashcompass-r96-chrome-and-spacing">[\s\S]*?<\/style>/g, "")
+  .replace(/<script id="cashcompass-r96-chrome-sync">[\s\S]*?<\/script>/g, "");
+
+const r96ChromeLayer = `<style id="cashcompass-r96-chrome-and-spacing">
+/* Seamless full-width fixed header + sticky-bottom footer + zero overscroll gap */
+html, body {
+  overscroll-behavior-y: none !important;
+  min-height: 100dvh;
+}
+:root #root {
+  min-height: 100dvh !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding-top: var(--cc-hdr-h, 76px) !important;
+  box-sizing: border-box !important;
+}
+:root #root > header,
+:root #root > header.cpTop {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  width: 100% !important;
+  margin: 0 !important;
+  z-index: 80 !important;
+  box-sizing: border-box !important;
+}
+:root #root > header::before,
+:root #root > header.cpTop::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 100%;
+  height: 96px;
+  background: inherit;
+  backdrop-filter: inherit;
+  -webkit-backdrop-filter: inherit;
+  pointer-events: none;
+}
+:root #root > footer.wrap.r55-footer,
+:root #root:has(.cpTop) > footer.wrap.r55-footer,
+:root #root > footer {
+  margin-top: auto !important;
+  margin-bottom: 0 !important;
+  flex: 0 0 auto !important;
+  position: relative !important;
+  z-index: 2 !important;
+}
+:root #root > footer::after,
+:root #root > footer.wrap.r55-footer::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 96px;
+  background: inherit;
+  pointer-events: none;
+}
+/* Ensure anchor jumps land cleanly below fixed header */
+#overview section[id] {
+  scroll-margin-top: calc(var(--cc-hdr-h, 76px) + 8px);
+}
+/* Equalize Section 04 -> Section 03 visual gap to match Section 02 -> Section 03 */
+#overview #trust.cpTrust {
+  padding-top: clamp(20px, 2.2vw, 38px) !important;
+}
+</style>
+<script id="cashcompass-r96-chrome-sync">
+(() => {
+  let observedHdr = null;
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => sync()) : null;
+  const sync = () => {
+    const hdr = document.querySelector("#root > header");
+    if (hdr && hdr !== observedHdr) {
+      if (observedHdr && ro) ro.unobserve(observedHdr);
+      observedHdr = hdr;
+      if (ro) ro.observe(hdr);
+    }
+    if (hdr) {
+      const h = Math.ceil(hdr.getBoundingClientRect().height);
+      if (h > 0) {
+        document.documentElement.style.setProperty("--cc-hdr-h", h + "px");
+      }
+    }
+  };
+  let timer = 0;
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      sync();
+      window.dispatchEvent(new Event("resize"));
+    }, 60);
+  };
+  window.addEventListener("load", schedule);
+  window.addEventListener("hashchange", schedule);
+  window.addEventListener("resize", sync, { passive: true });
+  new MutationObserver(() => sync()).observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState !== "loading") schedule();
+})();
+</script>`;
+
+const finalBodyCloseIdx = html.lastIndexOf("</body>");
+if (finalBodyCloseIdx === -1) {
+  throw new Error("Could not find closing </body> tag inside demo HTML.");
+}
+html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + html.slice(finalBodyCloseIdx);
 
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");
 console.log(
-  `[inject_live_r_app] Unified R87 + Live API + Tri-Agent UX -> ${OUT_HTML} (${(html.length / 1024).toFixed(1)} KB, API_BASE=${API_BASE})`,
+  `[inject_live_r_app] Unified R95+ + Live API + Tri-Agent UX -> ${OUT_HTML} (${(html.length / 1024).toFixed(1)} KB, API_BASE=${API_BASE})`,
 );
