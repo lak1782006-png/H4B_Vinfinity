@@ -1223,12 +1223,14 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
     table.err-mini td {{ padding: 1.6px 3.8px; }}
     .json-pair {{
       display: grid;
-      grid-template-columns: 44% 56%;
+      grid-template-columns: minmax(0, 44fr) minmax(0, 56fr);
       gap: 5px;
       margin-top: 2.5px;
+      width: 100%;
       break-inside: avoid;
       page-break-inside: avoid;
     }}
+    .json-col {{ min-width: 0; }}
     .json-single {{
       margin-top: 2.5px;
       break-inside: avoid;

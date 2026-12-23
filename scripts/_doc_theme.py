@@ -95,6 +95,7 @@ def build_shared_css(deliverable_footer_label: str) -> str:
     @page fullbleed {{
       size: A4 portrait;
       margin: 0;
+      background: #031912;
       @top-left {{ content: none; }}
       @top-right {{ content: none; }}
       @bottom-left {{ content: none; }}
