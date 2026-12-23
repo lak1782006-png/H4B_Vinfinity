@@ -3662,6 +3662,21 @@ mustReplace(
 mustReplace("CIC inquiry (C1)", "CIC inquiry (C1)", "Credit check (CIC)", { all: true });
 mustReplace("Tra cứu CIC (C1)", "Tra cứu CIC (C1)", "Tra cứu tín dụng (CIC)", { all: true });
 
+// 6) Tighten R89 header Back-pill hover zone (prevent oversized 478x225 box overlapping Danh mục RM)
+mustReplace(
+  "R89 back zone pointer hit-box",
+  `    const left = Math.max(0, (brand?.getBoundingClientRect().left ?? 0) - 103);
+    const inside = desktop.matches && point && point.x >= left && point.x < left + 478 &&
+      point.y >= 0 && point.y < 225;`,
+  `    const br = brand?.getBoundingClientRect();
+    const backBtn = brand?.querySelector(".r81-menu-back");
+    const bkr = backBtn && root.dataset.ccBackZone === "1" ? backBtn.getBoundingClientRect() : null;
+    const minX = br ? Math.min(br.left - 12, bkr ? bkr.left - 10 : br.left - 12) : 0;
+    const maxX = br ? Math.max(br.right + 12, bkr ? bkr.right + 10 : br.right + 12) : 0;
+    const maxY = br ? Math.max(br.bottom + 10, bkr ? bkr.bottom + 10 : br.bottom + 10) : 0;
+    const inside = Boolean(desktop.matches && br && backBtn && point && point.x >= Math.max(0, minX) && point.x <= maxX && point.y >= 0 && point.y <= maxY);`,
+);
+
 const r100PolishLayer = `
 <style id="cashcompass-r100-polish">
 /* --- 1. Animated active progress segment during Walkthrough Play --- */
@@ -3892,6 +3907,43 @@ html, body {
   border-radius: 999px !important;
   font-size: 12px !important;
   font-weight: 700 !important;
+}
+
+/* --- 6. Fix header Quay lại (.r81-menu-back) overlapping Danh mục RM --- */
+:root #root header .r81-menu-back {
+  min-height: 30px !important;
+  padding: 5px 11px !important;
+  font-size: 12px !important;
+  font-weight: 650 !important;
+  line-height: 1.3 !important;
+  border-radius: 999px !important;
+  color: #17603a !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, .92), rgba(227, 245, 227, .85)) !important;
+  border: 1px solid rgba(23, 96, 58, .22) !important;
+  box-shadow: 0 6px 16px -10px rgba(15, 64, 38, .35) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+}
+:root[data-theme=dark] #root header .r81-menu-back {
+  color: #e1f8e8 !important;
+  background: linear-gradient(145deg, rgba(25, 68, 46, .9), rgba(17, 50, 33, .85)) !important;
+  border-color: rgba(162, 244, 185, .32) !important;
+}
+@media (min-width: 1320px) and (hover: hover) and (pointer: fine) {
+  :root #root header:not(.cpTop) .r81-menu-back {
+    left: auto !important;
+    right: calc(100% + 10px) !important;
+    top: 50% !important;
+    translate: 0 -50% !important;
+  }
+}
+@media (max-width: 1319.98px) and (hover: hover) and (pointer: fine) {
+  :root #root header:not(.cpTop) .r81-menu-back {
+    left: 0 !important;
+    right: auto !important;
+    top: calc(100% + 6px) !important;
+    translate: none !important;
+  }
 }
 </style>`;
 
