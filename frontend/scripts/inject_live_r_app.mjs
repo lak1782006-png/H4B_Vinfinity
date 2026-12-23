@@ -4747,6 +4747,28 @@ a[href*="#/linked/"] {
   line-height: 1.3 !important;
 }
 /* Try page balanced vertical alignment & mobile QR next to Open mobile view */
+:root #root > main.cc-try {
+  padding-bottom: 32px !important;
+}
+:root #root > main.cc-try > #try {
+  padding-bottom: clamp(24px, 3vw, 48px) !important;
+  margin-bottom: 0 !important;
+}
+:root #root main.cc-try #try > .kicker {
+  padding-inline: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  margin-left: 0 !important;
+}
+:root #root main.cc-try #try > h1,
+:root #root main.cc-try #try .sim-controls,
+:root #root main.cc-try #try .sim-controls > p:not(.sim-hint),
+:root #root main.cc-try #try .sim-controls fieldset,
+:root #root main.cc-try #try .sim-controls legend {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
 :root #root .try h1 {
   margin: 10px 0 20px !important;
 }
@@ -4759,7 +4781,8 @@ a[href*="#/linked/"] {
 :root #root .try .sim-actions {
   display: flex !important;
   align-items: stretch !important;
-  justify-content: flex-start !important;
+  justify-content: center !important;
+  width: 100% !important;
   gap: 14px !important;
   flex-wrap: nowrap !important;
 }
@@ -4778,9 +4801,29 @@ a[href*="#/linked/"] {
   margin: 0 !important;
   box-sizing: border-box !important;
 }
+:root:not([data-theme=dark]) .cc-try-btn-stack > .clear,
 .cc-try-btn-stack > .clear {
-  border: 1px solid var(--border, rgba(23, 96, 58, .3)) !important;
+  background: #daf3e5 !important;
+  border: 1px solid #96d1b1 !important;
+  color: #145333 !important;
   border-radius: 999px !important;
+  text-decoration: none !important;
+}
+:root:not([data-theme=dark]) .cc-try-btn-stack > .clear:hover,
+.cc-try-btn-stack > .clear:hover {
+  background: #c6ebd7 !important;
+  border-color: #6bb98d !important;
+  text-decoration: none !important;
+}
+:root[data-theme=dark] .cc-try-btn-stack > .clear {
+  background: rgba(116, 226, 171, 0.16) !important;
+  border: 1px solid rgba(116, 226, 171, 0.42) !important;
+  color: #c5f6dc !important;
+  border-radius: 999px !important;
+  text-decoration: none !important;
+}
+:root[data-theme=dark] .cc-try-btn-stack > .clear:hover {
+  background: rgba(116, 226, 171, 0.24) !important;
 }
 .cc-try-qr {
   width: 102px;

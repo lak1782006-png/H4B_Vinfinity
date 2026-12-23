@@ -1,6 +1,12 @@
 .try {
-  padding-block: clamp(46px, 6vw, 90px);
+  padding-top: clamp(46px, 6vw, 90px);
+  padding-bottom: clamp(24px, 3vw, 48px);
   border-bottom: 1px solid var(--border);
+}
+.try > .kicker {
+  padding-inline: 0;
+  background: transparent;
+  border: 0;
 }
 .try h2 {
   font-size: clamp(30px, 3.7vw, 50px);
@@ -90,6 +96,21 @@
 }
 .clear:hover {
   text-decoration: underline;
+}
+.cc-try-actions {
+  justify-content: center;
+  width: 100%;
+}
+.cc-try-btn-stack > .clear {
+  background: #daf3e5;
+  border: 1px solid #96d1b1;
+  color: #145333;
+  border-radius: 999px;
+}
+.cc-try-btn-stack > .clear:hover {
+  background: #c6ebd7;
+  border-color: #6bb98d;
+  text-decoration: none;
 }
 .sim-result,
 .sim-empty,
