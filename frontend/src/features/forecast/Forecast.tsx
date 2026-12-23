@@ -243,25 +243,16 @@ export function Forecast({
           </div>
           <h1>{t("Dự báo dòng tiền", "Cash flow forecast")}</h1>
         </div>
-        <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
-          {samplePreSeeded && (
+        {samplePreSeeded && (
+          <div className="row" style={{ gap: 10, flexWrap: "wrap", alignItems: "flex-end" }}>
             <span className="cc-chip cc-chip-sme">
               {t(
                 "Dữ liệu mẫu · Doanh nghiệp đã chia sẻ từ trước",
                 "Sample data · Shared by business beforehand",
               )}
             </span>
-          )}
-          {!view && role === "rm" ? (
-            <button type="button" className="button" onClick={() => mode("/compare")}>
-              {t("Xem phương án", "View options")} →
-            </button>
-          ) : (
-            <a className="button" href={"#" + basePrefix + "/advice/" + selectedId}>
-              {t("Xếp hạng và xác minh", "Rank and verify")} ↗
-            </a>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {tour ? (
@@ -279,23 +270,46 @@ export function Forecast({
           }}
         />
       ) : (
-        <div className="tabs" aria-label={t("Hồ sơ mẫu", "Sample cases")}>
-          {cases.map((c) => (
-            <button
-              key={c.sme_id}
-              aria-pressed={c.sme_id === selectedId}
-              onClick={() => {
-                window.history.replaceState(
-                  null,
-                  "",
-                  "#" + basePrefix + "/forecast/" + c.sme_id + view,
-                );
-                setSelectedId(c.sme_id);
-              }}
-            >
-              {c.sme_id}
-            </button>
-          ))}
+        <div
+          className="cc-forecast-tabs-bar"
+          style={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "space-between",
+            gap: 12,
+            flexWrap: "wrap",
+            marginBottom: 16,
+          }}
+        >
+          <div className="tabs" style={{ margin: 0 }} aria-label={t("Hồ sơ mẫu", "Sample cases")}>
+            {cases.map((c) => (
+              <button
+                key={c.sme_id}
+                aria-pressed={c.sme_id === selectedId}
+                onClick={() => {
+                  window.history.replaceState(
+                    null,
+                    "",
+                    "#" + basePrefix + "/forecast/" + c.sme_id + view,
+                  );
+                  setSelectedId(c.sme_id);
+                }}
+              >
+                {c.sme_id}
+              </button>
+            ))}
+          </div>
+          <div className="cc-forecast-tabs-cta" style={{ display: "flex", alignItems: "center" }}>
+            {!view && role === "rm" ? (
+              <button type="button" className="button" onClick={() => mode("/compare")}>
+                {t("Xem phương án", "View options")} →
+              </button>
+            ) : (
+              <a className="button" href={"#" + basePrefix + "/advice/" + selectedId}>
+                {t("Xếp hạng và xác minh", "Rank and verify")} ↗
+              </a>
+            )}
+          </div>
         </div>
       )}
 

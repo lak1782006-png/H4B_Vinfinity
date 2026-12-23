@@ -4577,6 +4577,12 @@ r101Replace(
   "if(same&&main.classList.contains('forecast-page')&&old.hash.split('/').slice(0,3).join('/')===hash.split('/').slice(0,3).join('/')){",
   "if(same&&main.classList.contains('forecast-page')&&old.hash.split('/').slice(0,3).join('/')===hash.split('/').slice(0,3).join('/')){if(old.hash!==hash){main.classList.remove('cc-r101-cell-fade');void main.offsetWidth;main.classList.add('cc-r101-cell-fade');return;}",
 );
+// --- A7. Forecast page: move View options / Rank and verify CTA onto the SME tabs row ---
+r101Replace(
+  "Forecast CTA aligned with SME tabs row",
+  't.jsx("h1",{children:f("Dự báo dòng tiền","Cash flow forecast")})]}),t.jsxs("div",{className:"row",style:{gap:10,flexWrap:"wrap",alignItems:"flex-end"},children:[!E&&O==="rm"?t.jsxs("button",{type:"button",className:"button",onClick:()=>te("/compare"),children:[f("Xem phương án","View options")," →"]}):t.jsxs("a",{className:"button",href:"#"+m+"/advice/"+U,children:[f("Xếp hạng và xác minh","Rank and verify")," ↗"]})]})]}),y?t.jsx(Ep,{id:U,data:B,sim:E==="/sim",exit:()=>{A(!1),te(E,!1)},reset:()=>{C(oe=>oe+1),te("")}}):t.jsx("div",{className:"tabs","aria-label":f("Hồ sơ mẫu","Sample cases"),children:ae.map(oe=>t.jsx("button",{"aria-pressed":oe.sme_id===U,onClick:()=>{window.history.replaceState(null,"","#"+m+"/forecast/"+oe.sme_id+E),Y(oe.sme_id)},children:oe.sme_id},oe.sme_id))})',
+  't.jsx("h1",{children:f("Dự báo dòng tiền","Cash flow forecast")})]})]}),y?t.jsx(Ep,{id:U,data:B,sim:E==="/sim",exit:()=>{A(!1),te(E,!1)},reset:()=>{C(oe=>oe+1),te("")}}):t.jsxs("div",{className:"cc-forecast-tabs-bar",children:[t.jsx("div",{className:"tabs","aria-label":f("Hồ sơ mẫu","Sample cases"),children:ae.map(oe=>t.jsx("button",{"aria-pressed":oe.sme_id===U,onClick:()=>{window.history.replaceState(null,"","#"+m+"/forecast/"+oe.sme_id+E),Y(oe.sme_id)},children:oe.sme_id},oe.sme_id))}),t.jsx("div",{className:"cc-forecast-tabs-cta",children:!E&&O==="rm"?t.jsxs("button",{type:"button",className:"button",onClick:()=>te("/compare"),children:[f("Xem phương án","View options")," →"]}):t.jsxs("a",{className:"button",href:"#"+m+"/advice/"+U,children:[f("Xếp hạng và xác minh","Rank and verify")," ↗"]})})]})',
+);
 
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
 r101Replace(
@@ -4628,7 +4634,8 @@ a[href*="#/linked/"] {
 #cc-r101-step-guide,
 #cc-r101-footer,
 :root #root main.rm-case .rm-links > a[href="#/rm"],
-:root #root main.rm-case .wf-heading > span[role="status"],
+:root #root .wf-heading > span[role="status"],
+:root #root .wf-heading span[role="status"],
 :root #root .forecast-page .mode-switch .rail-links > a[href="#/rm"],
 #cc-live-audit-card,
 #root main.rm-case .ledger,
@@ -4649,6 +4656,59 @@ a[href*="#/linked/"] {
 }
 .forecast-page .case-panel {
   animation: none !important;
+}
+/* Compare hero: keep product code inline on 1 line and center advice CTA below */
+:root #root .forecast-page .r37-compare .r37-hero-title {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 14px !important;
+}
+:root #root .forecast-page .r37-compare .r37-hero-title h2 {
+  flex: none !important;
+  width: 100% !important;
+  max-width: none !important;
+  text-align: left !important;
+  font-size: clamp(19px, 1.9vw, 26px) !important;
+  line-height: 1.28 !important;
+}
+:root #root .forecast-page .r37-compare .r38-headline-text,
+:root #root .forecast-page .r37-compare .r38-product-code {
+  display: inline !important;
+  margin-top: 0 !important;
+  line-height: inherit !important;
+  font-size: inherit !important;
+}
+:root #root .forecast-page .r37-compare .r38-product-code {
+  white-space: nowrap !important;
+}
+:root #root .forecast-page .r37-compare .r37-hero-title > .r37-advice-link {
+  align-self: center !important;
+  justify-self: center !important;
+  margin-inline: auto !important;
+  width: fit-content !important;
+}
+/* Forecast page: align View options / Rank and verify CTA on same row as SME tabs */
+:root #root .forecast-page .cc-forecast-tabs-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: wrap !important;
+  margin-bottom: 16px !important;
+}
+:root #root .forecast-page .cc-forecast-tabs-bar > .tabs {
+  margin: 0 !important;
+}
+:root #root .forecast-page .cc-forecast-tabs-cta {
+  display: flex !important;
+  align-items: center !important;
+  flex: none !important;
+}
+/* Overview dark story card: center Start guided tour & View cash flow buttons */
+:root #root .cpStoryActions {
+  justify-content: center !important;
+  width: 100% !important;
 }
 /* Support AI Assistant light-mode liquid glass background + crisp pure white chat bubbles */
 :root:not([data-theme=dark]) #cc-support-bot #cc-bot-panel {
@@ -5234,7 +5294,7 @@ a[href*="#/linked/"] {
   document.addEventListener("click", (e) => {
     const target = e.target;
     if (!(target instanceof Element)) return;
-    const sw = target.closest(".forecast-page .case-tabs button, .forecast-page .rm-switch button, .forecast-page .rm-switch a");
+    const sw = target.closest(".forecast-page .tabs button, .forecast-page .case-tabs button, .forecast-page .rm-switch button, .forecast-page .rm-switch a");
     if (!sw) return;
     const main = sw.closest(".forecast-page");
     if (!main) return;
