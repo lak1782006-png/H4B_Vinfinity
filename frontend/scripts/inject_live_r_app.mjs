@@ -2860,11 +2860,712 @@ replaceExactHtml(
    }`,
 );
 
+// =========================================================================
+// R99 Codex-Reviewed Layer: EN/VI Sync, Continuous Tour Play, Layout Balance,
+// Non-Overlapping FAB Clearance, Redesigned Owner Phone + SME-Safe AI Sheet
+// (Runs unconditionally on BOTH raw & pre-patched R95+ HTML)
+// =========================================================================
+const r99StringReplacements = [
+  ['outcomeLabel:l("Tài trợ · Có đối chứng","FINANCE · Benchmarked")', 'outcomeLabel:l("Tài trợ · Có đối chứng","Financing · Benchmarked")'],
+  ['outcomeLabel:l("Tài trợ · Bao thanh toán","FINANCE · Factoring")', 'outcomeLabel:l("Tài trợ · Bao thanh toán","Financing · Factoring")'],
+  ['headlineEn:"SF-03 · R-19 structural block active, reconcile overdue AR before reassessing"', 'headlineEn:"Review note · Structural loss alert active (do not borrow), reconcile overdue AR before reassessing"'],
+  ['headlineEn:"SF-03 · ', 'headlineEn:"Review note · '],
+  ['(Gate R-19b)', '(Repayment verification required)'],
+  ['missingHintEn:"Hard-locked by R-19b due to VND 320,744,564 repayment gap and missing paperwork."', 'missingHintEn:"Submission held pending verification of the VND 320,744,564 repayment gap and required documents."'],
+  ['detailEn:"R-19 not triggered; pre-submit gate R-19b active"', 'detailEn:"No structural loss; repayment verification required before submission"'],
+  ['"D-13 · Cold-Start ML Mode (no CIC/FS, no PD claim)"', '"Cash-flow health estimate · Reference only"'],
+  [
+    '"Cashflow Health Score (0–100) and Anomaly use D-13 Cold-Start Mode (BRD §9.3C): no CIC/FS inputs, no AUC/hit-rate or PD claims, and never override B(k) or Appendix A."',
+    '"Cashflow Health Score (0–100) and variance alerts are reference estimates from 12-month statements only; they never alter the baseline forecast or eligibility criteria."',
+  ],
+  ['labelEn:"Statement Quality (DQ06)"', 'labelEn:"Statement Quality"'],
+  ['Provided as a What-If preset only, never overwrites baseline B(k).', 'Provided as a reference scenario only; never alters the baseline forecast.'],
+  ['Used as stress preset only, never overrides B(k) or R-19.', 'Used as a stress scenario only; never alters the baseline forecast or borrower safeguards.'],
+  ['baseline B(k) stays unchanged.', 'the baseline forecast stays unchanged.'],
+  ['Available as a What-If preset without altering baseline B(k).', 'Available as a reference scenario without altering the baseline forecast.'],
+  ['never automatically overwrite baseline B(k).', 'never automatically alter the baseline forecast.'],
+  ['titleEn:"No structural loss (R-19)"', 'titleEn:"No structural loss"'],
+  ['titleEn:"Evidence & repayment (R-19b)"', 'titleEn:"Evidence & repayment check"'],
+  ['detailEn:"N/A due to R-19 block"', 'detailEn:"N/A due to structural loss safeguard"'],
+  ['detailEn:"Gross margin 15.24% < OpEx 25.14%, HARD BLOCK"', 'detailEn:"Gross margin 15.24% < OpEx 25.14% · Do not borrow"'],
+  ['04 Dec → HARD BLOCK 409', '04 Dec → Blocked by SLA deadline'],
+  ['Structural operating losses (R-19)', 'Structural operating losses'],
+  ['for non-credit advisory (R-19).', 'for non-credit advisory.'],
+  ['HTTP 409 · HARD SLA LOCK (AC-08-03): ', 'Disbursement SLA deadline lock: '],
+  ['SLA PASS (AC-08-03): ', 'SLA deadline met: '],
+  ['R-19b & AC-08-03 SLA lock enforce safe release.', 'repayment and SLA deadline checks enforce safe release.'],
+  ['Advice releases only with valid S7 consent, SLA AC-08-03 pass, and demo audit log.', 'Advice releases only with active consent, SLA deadline verification, and an audit log.'],
+  ['Apply 10 Appendix A rules, 7 outcomes, R-19 structural-loss block, and non-credit levers.', 'Apply 10 eligibility criteria, select the best-fit option, block borrowing on structural loss, and weigh non-credit actions.'],
+  ['check 10 Appendix A rules', 'check 10 eligibility criteria'],
+  ['extract isolated What-If scenarios.', 'extract isolated scenarios.'],
+  ['"What-If & policy evaluation"', '"Scenario modeling & policy check"'],
+  ['What-If contrasts one invoice', 'Scenario testing contrasts one invoice'],
+  ['"Call-Note Scenario Assistant"', '"Call-Note Scenario Extractor"'],
+  ['"Ordered by the rules engine. Bars show funding coverage."', '"Ordered by eligibility rules. Bars show funding coverage."'],
+  ['"Rules Engine pick"', '"Eligibility rule pick"'],
+  ['"Kept the Rules Engine pick."', '"Kept the recommended option."'],
+  ['Await Rules Engine confirmation.', 'Pending rule confirmation.'],
+  ['prior to BF-09', 'before review submission'],
+  ['includes VPBank Alternative P-VPB-REV', 'includes VPBank benchmark alternative'],
+];
+
+let r99Replaced = 0;
+for (const [from, to] of r99StringReplacements) {
+  if (html.includes(from)) {
+    html = html.split(from).join(to);
+    r99Replaced++;
+  }
+}
+console.log(`[inject_live_r_app] R99 EN sync applied ${r99Replaced}/${r99StringReplacements.length} replacements`);
+
+// Compare page VI-in-EN fix
+replaceExactHtml(
+  "R99 Compare 10 standard criteria i18n",
+  'children:"10 tiêu chí chuẩn"',
+  'children:c("10 tiêu chí chuẩn","10 standard criteria")',
+);
+
+// Suppress VI-only live playbook card in EN mode
+replaceExactHtml(
+  "R99 renderPlaybookCard EN guard",
+  "const renderPlaybookCard = (smeId, pb) => {",
+  'const renderPlaybookCard = (smeId, pb) => {\n    if (isEn()) { document.getElementById("cc-live-playbook-card")?.remove(); return; }',
+);
+
+// Continuous Guided Tour Play button (1 -> 2 -> 3 -> 4 -> 5 -> 6, Replay from 6) while keeping manual consent gate P0 safe
+replaceExactHtml(
+  "R99 continuous Play timer",
+  "if(S===4||S===6||C.durationMs===null){D(!1);return}if(S===5&&!o){D(!1);return}const W=window.setTimeout(()=>{const ee=S+1;if(ee===4&&!o){D(!1),x(4);return}ee===6&&D(!1),x(ee)},C.durationMs)",
+  "if(S===6||(S>=4&&!o)){D(!1);return}const W=window.setTimeout(()=>{const ee=S+1;if(ee===4&&!o){D(!1),x(4);return}ee===6&&D(!1),x(ee)},C.durationMs??4500)",
+);
+replaceExactHtml(
+  "R99 continuous Play button Replay on Step 6",
+  "disabled:S===4&&!o||S===6,onClick:()=>D(W=>!W)",
+  "disabled:S===4&&!o,onClick:()=>{if(S>=6){x(1),D(!0);return}D(W=>!W)}",
+);
+replaceExactHtml(
+  "R99 Replay label on Step 6",
+  'E?h("Tạm dừng","Pause"):h("Phát","Play")',
+  'E?h("Tạm dừng","Pause"):S>=6?h("Phát lại","Replay"):h("Phát","Play")',
+);
+
+// Strip any prior R99 tags before injecting (idempotent)
+html = html
+  .replace(/<style id="cashcompass-r99-ux-and-phone">[\s\S]*?<\/style>/g, "")
+  .replace(/<script id="cashcompass-r99-i18n-and-phone-ai">[\s\S]*?<\/script>/g, "");
+
+const r99Layer = `<style id="cashcompass-r99-ux-and-phone">
+/* --- R99 Layout Balance, Zero Card Overflow & Non-Overlapping FAB Clearance --- */
+:root #root > main {
+  padding-bottom: 84px !important;
+  box-sizing: border-box;
+}
+:root #cc-support-bot {
+  right: 22px !important;
+}
+@media (max-width: 480px) {
+  :root #cc-support-bot {
+    right: 12px !important;
+  }
+}
+:root #root .forecast-page .card,
+:root #root .r36-rule-grid > *,
+:root #root .rm-glass,
+:root #root main.cc-try .card,
+:root #root main.rm-case .card {
+  min-width: 0 !important;
+  overflow-wrap: anywhere;
+  box-sizing: border-box !important;
+}
+:root #root .forecast-page .r32-health-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fit, minmax(195px, 1fr)) !important;
+  gap: 12px !important;
+  align-items: stretch !important;
+}
+:root #root .forecast-page .r32-health-grid > * {
+  height: 100% !important;
+  min-width: 0 !important;
+}
+:root #root main.ct-stage .ct-layout {
+  align-items: center !important;
+  gap: clamp(22px, 3vw, 44px) !important;
+}
+:root #root main.ct-stage .ct-panel {
+  border-radius: 22px !important;
+  padding: clamp(20px, 2.5vw, 30px) !important;
+  box-shadow: 0 18px 42px -24px rgba(15, 64, 38, .28) !important;
+}
+:root #root main.cc-try .try-grid {
+  align-items: stretch !important;
+}
+
+/* --- R99 Redesigned Owner Phone Interior (.owner.cc-mobile) --- */
+:root #root .owner.cc-mobile {
+  position: relative !important;
+  overflow: hidden !important;
+  background: linear-gradient(180deg, #f3faf5 0%, #ffffff 34%, #f6fbf7 100%) !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile {
+  background: linear-gradient(180deg, #0d2419 0%, #102a1d 55%, #0c1f16 100%) !important;
+}
+:root #root .owner.cc-mobile .cc-content {
+  padding: 14px 14px 20px !important;
+  gap: 12px !important;
+  scrollbar-width: thin;
+}
+:root #root .owner.cc-mobile .cc-mobile-top {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 8px !important;
+  padding: 4px 2px 6px !important;
+}
+:root #root .owner.cc-mobile .cc-mobile-badges {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+}
+:root #root .owner.cc-mobile .cc-balance {
+  border-radius: 20px !important;
+  padding: 18px 18px 16px !important;
+  background: radial-gradient(circle at 88% 12%, rgba(92, 224, 134, .28), transparent 55%), linear-gradient(145deg, #17603a 0%, #0f4629 100%) !important;
+  color: #fff !important;
+  border: 1px solid rgba(255, 255, 255, .14) !important;
+  box-shadow: 0 14px 28px -16px rgba(13, 64, 38, .55) !important;
+}
+:root #root .owner.cc-mobile .cc-balance > strong {
+  font-size: clamp(24px, 5vw, 30px) !important;
+  letter-spacing: -0.025em !important;
+  margin-block: 6px 4px !important;
+}
+:root #root .owner.cc-mobile .cc-cash {
+  border-radius: 18px !important;
+  padding: 14px !important;
+  border: 1px solid rgba(23, 96, 58, .14) !important;
+  box-shadow: 0 10px 24px -18px rgba(15, 64, 38, .35) !important;
+}
+:root[data-theme=dark] #root .owner.cc-mobile .cc-cash {
+  border-color: rgba(120, 209, 142, .22) !important;
+}
+:root #root .owner.cc-mobile > nav {
+  backdrop-filter: blur(14px) saturate(1.2) !important;
+  -webkit-backdrop-filter: blur(14px) saturate(1.2) !important;
+  border-top: 1px solid rgba(23, 96, 58, .14) !important;
+  padding: 6px 8px 8px !important;
+}
+:root #root .owner.cc-mobile > nav button[aria-current="page"],
+:root #root .owner.cc-mobile > nav button[aria-pressed="true"] {
+  border-radius: 12px !important;
+}
+
+/* --- R99 In-Phone SME-Safe AI Assistant (NEVER uses .ask-ai) --- */
+.cc-owner-ai-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 96, 58, .28);
+  background: linear-gradient(135deg, #17603a, #24804a);
+  color: #fff;
+  font-size: 11.5px;
+  font-weight: 720;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px -6px rgba(16, 74, 44, .55);
+  transition: transform .16s ease, filter .16s ease;
+}
+.cc-owner-ai-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.06);
+}
+.cc-owner-ai-btn svg {
+  width: 13px;
+  height: 13px;
+  flex: none;
+}
+.cc-owner-ai-sheet {
+  position: absolute;
+  inset: 0;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  background: rgba(248, 253, 249, .98);
+  color: #12291c;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-radius: inherit;
+  animation: cc-owner-ai-in .22s cubic-bezier(.16, .84, .3, 1) both;
+}
+:root #root .owner.cc-mobile:not(.cc-embedded) .cc-owner-ai-sheet {
+  position: fixed;
+  top: var(--cc-hdr-h, 76px);
+  bottom: 0;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  width: min(100vw, 490px);
+  height: calc(100dvh - var(--cc-hdr-h, 76px));
+  border-radius: 0;
+  border-inline: 1px solid rgba(23, 96, 58, .16);
+  box-shadow: 0 20px 52px -18px rgba(13, 64, 38, .4);
+}
+:root[data-theme=dark] .cc-owner-ai-sheet {
+  background: rgba(13, 34, 23, .98);
+  color: #eefaf1;
+}
+.cc-owner-ai-sheet[hidden] {
+  display: none !important;
+}
+@keyframes cc-owner-ai-in {
+  from { opacity: 0; translate: 0 18px; }
+  to { opacity: 1; translate: 0 0; }
+}
+.cc-owner-ai-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background: linear-gradient(135deg, #17603a, #217a49);
+  color: #fff;
+  flex: none;
+}
+.cc-owner-ai-head b {
+  display: block;
+  font-size: 13.5px;
+  line-height: 1.25;
+}
+.cc-owner-ai-head small {
+  display: block;
+  font-size: 10.5px;
+  color: rgba(235, 255, 240, .92) !important;
+  opacity: 1 !important;
+  margin-top: 2px;
+}
+.cc-owner-ai-close {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .32);
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  padding: 0;
+}
+.cc-owner-ai-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.cc-owner-ai-msg {
+  max-width: 92%;
+  padding: 9px 11px;
+  border-radius: 13px;
+  font-size: 12.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.cc-owner-ai-msg.bot {
+  align-self: flex-start;
+  background: #fff;
+  border: 1px solid rgba(23, 96, 58, .18);
+  color: #12291c;
+  border-bottom-left-radius: 4px;
+}
+:root[data-theme=dark] .cc-owner-ai-msg.bot {
+  background: #143323;
+  border-color: rgba(120, 209, 142, .25);
+  color: #eefaf1;
+}
+.cc-owner-ai-msg.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #17603a, #24804a);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.cc-owner-ai-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 7px 12px 4px;
+  border-top: 1px solid rgba(23, 96, 58, .12);
+  flex: none;
+}
+.cc-owner-ai-chip {
+  font-size: 11px;
+  font-weight: 650;
+  padding: 4px 9px;
+  border-radius: 999px;
+  border: 1px solid rgba(23, 96, 58, .22);
+  background: #fff;
+  color: #17603a;
+  cursor: pointer;
+}
+:root[data-theme=dark] .cc-owner-ai-chip {
+  background: #143323;
+  border-color: rgba(120, 209, 142, .28);
+  color: #b7f2c9;
+}
+.cc-owner-ai-form {
+  display: flex;
+  gap: 6px;
+  padding: 8px 12px 12px;
+  border-top: 1px solid rgba(23, 96, 58, .12);
+  flex: none;
+}
+.cc-owner-ai-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(23, 96, 58, .24);
+  background: #fff;
+  color: #12291c;
+  font: inherit;
+  font-size: 12.5px;
+}
+:root[data-theme=dark] .cc-owner-ai-form input {
+  background: #143323;
+  border-color: rgba(120, 209, 142, .28);
+  color: #eefaf1;
+}
+.cc-owner-ai-form button {
+  flex: none;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 0;
+  background: linear-gradient(135deg, #17603a, #24804a);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+</style>
+<script id="cashcompass-r99-i18n-and-phone-ai">
+(() => {
+  const isEn = () => document.documentElement.lang === "en";
+  const tr = (vi, en) => (isEn() ? en : vi);
+  const esc = (s) =>
+    String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const maskPii = (text) =>
+    String(text || "")
+      .replace(/(?:\\+84|0)[\\s.-]?\\d{2,3}[\\s.-]?\\d{3}[\\s.-]?\\d{3,4}\\b/g, tr("[ĐÃ CHE SĐT]", "[PHONE MASKED]"))
+      .replace(/\\b\\d{12}\\b/g, tr("[ĐÃ CHE CCCD]", "[ID MASKED]"))
+      .replace(/\\b\\d{10}(?:-\\d{3})?\\b/g, tr("[ĐÃ CHE MST]", "[TAX ID MASKED]"));
+
+  const getCaseIdFromRoute = () => {
+    const m = /(SME\\d{4})/i.exec(location.hash || "");
+    return m ? m[1].toUpperCase() : "SME1091";
+  };
+
+  // --- 1. Live VI <-> EN sync for #cc-support-bot ---
+  const syncSupportBotI18n = () => {
+    const panel = document.getElementById("cc-bot-panel");
+    const fab = document.getElementById("cc-bot-fab");
+    if (!panel || !fab) return;
+    const en = isEn();
+    panel.setAttribute("aria-label", en ? "CashCompass AI Support Assistant" : "Trợ lý hỗ trợ CashCompass");
+    const titleB = panel.querySelector(".cc-bot-title b");
+    const titleSmall = panel.querySelector(".cc-bot-title small");
+    if (titleB) titleB.textContent = en ? "AI Support Assistant" : "Trợ lý Hỗ trợ & CSKH";
+    if (titleSmall) titleSmall.textContent = en ? "App guide · VPBank SME support" : "Hướng dẫn thao tác · Kết nối VPBank SME";
+    const expBtn = document.getElementById("cc-bot-expand");
+    if (expBtn) {
+      expBtn.setAttribute("aria-label", en ? "Expand" : "Phóng to");
+      expBtn.title = en ? "Expand / Restore" : "Phóng to / Thu nhỏ";
+    }
+    const clsBtn = document.getElementById("cc-bot-close");
+    if (clsBtn) {
+      clsBtn.setAttribute("aria-label", en ? "Close" : "Đóng");
+      clsBtn.title = en ? "Close" : "Đóng";
+    }
+    const input = document.getElementById("cc-bot-input");
+    if (input) input.placeholder = en ? "Ask how to use or type support…" : "Hỏi cách dùng hoặc gõ CSKH…";
+    const submitBtn = panel.querySelector('#cc-bot-form button[type="submit"]');
+    if (submitBtn) submitBtn.textContent = en ? "Send" : "Gửi";
+    const fabSpan = fab.querySelector("span");
+    if (fabSpan) fabSpan.textContent = en ? "AI Assist" : "Hỗ trợ AI";
+    fab.title = en ? "Open AI guide & VPBank SME support" : "Mở Trợ lý hỗ trợ thao tác & liên hệ CSKH";
+
+    // Update welcome bubble if conversation has not started yet
+    const body = document.getElementById("cc-bot-body");
+    if (body && body.children.length === 1 && !body.querySelector(".cc-bot-msg.user")) {
+      body.firstElementChild.innerHTML =
+        "<p><strong>" + esc(tr("Xin chào! Tôi là Trợ lý Hỗ trợ CashCompass.", "Hello! I am the CashCompass Support Assistant.")) + "</strong></p>" +
+        "<p>" + esc(tr(
+          "Tôi có thể hướng dẫn bạn thao tác từng bước trên phần mềm, giải thích hồ sơ đang mở, hoặc chuyển tiếp yêu cầu tới CSKH VPBank SME khi vượt phạm vi quyền hạn.",
+          "I can guide you step-by-step through the app, explain your active case, or escalate out-of-scope requests to VPBank SME support.",
+        )) + "</p>";
+    }
+
+    // Refresh quick chips in active language
+    const quick = document.getElementById("cc-bot-quick");
+    if (quick && quick.children.length === 4) {
+      const labels = en
+        ? ["Forecast guide", "Scenario guide", "4-eye review", "Contact support"]
+        : ["Cách xem dự báo", "Thử mô phỏng", "Quy trình duyệt 4 mắt", "Liên hệ CSKH"];
+      [...quick.querySelectorAll("button")].forEach((btn, idx) => {
+        if (labels[idx]) btn.textContent = labels[idx];
+      });
+    }
+
+    // Remove VI-only live playbook card when switched to EN
+    if (en) {
+      document.getElementById("cc-live-playbook-card")?.remove();
+    }
+  };
+
+  // --- 2. SME-Safe In-Phone AI Assistant (NEVER uses .ask-ai, enforces role="sme") ---
+  const safeSmeReply = (smeId, q) => {
+    const ql = String(q || "").toLowerCase();
+    if (/cskh|hotline|liên hệ|support|contact|duyệt ngay|approve loan/i.test(ql)) {
+      return tr(
+        "CashCompass chỉ hỗ trợ giải thích dòng tiền và chuẩn bị thông tin, không tự duyệt vay. Bạn có thể liên hệ CSKH VPBank SME: 1900 234 568.",
+        "CashCompass explains cash flow and prepares options — it never approves loans directly. Contact VPBank SME support: 1900 234 568.",
+      );
+    }
+    const map = {
+      SME1338: tr(
+        "Hồ sơ SME1338 cần 368 triệu VND (thiếu 337,999 triệu ở tuần 1, hạn 05/12/2026). Bạn nên xem thử kịch bản gia hạn hóa đơn thêm 15 ngày và kiểm tra đủ quyền đồng ý dữ liệu trong mục Hồ sơ.",
+        "SME1338 shows a VND 368m need (peak −VND 337.999m in week 1, due 05 Dec 2026). Try a 15-day supplier extension in What-if and review your permissions in Files.",
+      ),
+      SME0007: tr(
+        "Hồ sơ SME0007 đang có biên lợi nhuận gộp (15,24%) thấp hơn chi phí vận hành (25,14%). Khuyến nghị ưu tiên thu hồi công nợ quá hạn và tối ưu chi phí trước khi xem xét vay mới.",
+        "SME0007 has gross margin (15.24%) below operating costs (25.14%). Prioritize collecting overdue receivables and reducing costs before considering new debt.",
+      ),
+      SME0009: tr(
+        "Hồ sơ SME0009 cần 5,306 tỷ VND cho nhập hàng mùa vụ (đáy tuần 4, hồi phục tuần 21). Bạn có thể thử kịch bản trong mục Giả định hoặc kiểm tra quyền dữ liệu tại mục Hồ sơ.",
+        "SME0009 shows a VND 5.306bn seasonal inventory need (trough week 4, recovery week 21). Explore scenarios in What-if or manage permissions in Files.",
+      ),
+      SME1091: tr(
+        "Hồ sơ SME1091 cần 4,035 tỷ VND (đáy tuần 4, hồi phục tuần 11). Hãy thử so sánh 1 hóa đơn trả trễ 14 ngày (giữ nguyên 4,035 tỷ) với toàn bộ khoản thu trễ 14 ngày (tăng lên 8,001 tỷ) trong mục Giả định.",
+        "SME1091 shows a VND 4.035bn need (trough week 4, recovery week 11). Compare 1 late invoice (+14d: VND 4.035bn) vs all receipts late (+14d: VND 8.001bn) in What-if.",
+      ),
+    };
+    if (/giả định|kịch bản|what.?if|trễ|delay|scenario/i.test(ql)) {
+      return tr(
+        "Mở tab Giả định (What-if) ngay thanh dưới điện thoại để thử dời ngày thu hoặc bổ sung vốn chủ và xem đường số dư 26 tuần thay đổi ngay lập tức.",
+        "Open the What-if tab at the bottom of the phone to delay receipts or add owner funds and preview the 26-week balance immediately.",
+      );
+    }
+    if (/quyền|đồng ý|consent|rút|files|hồ sơ/i.test(ql)) {
+      return tr(
+        "Vào tab Hồ sơ để tự bật hoặc tắt tách bạch 2 quyền: Dữ liệu dòng tiền và Tra cứu CIC. Rút quyền sẽ khóa ngay tư vấn.",
+        "Open the Files tab to independently toggle Cash-flow data and CIC inquiry permissions. Withdrawing consent locks advice immediately.",
+      );
+    }
+    return map[smeId] || map.SME1091;
+  };
+
+  const renderPhoneAiText = (phone) => {
+    const btn = phone.querySelector(".cc-owner-ai-btn span");
+    if (btn) btn.textContent = tr("Trợ lý AI", "AI Help");
+    const sheet = phone.querySelector(".cc-owner-ai-sheet");
+    if (!sheet) return;
+    const headB = sheet.querySelector(".cc-owner-ai-head b");
+    const headSmall = sheet.querySelector(".cc-owner-ai-head small");
+    const closeBtn = sheet.querySelector(".cc-owner-ai-close");
+    const input = sheet.querySelector("input");
+    const submitBtn = sheet.querySelector('button[type="submit"]');
+    if (headB) headB.textContent = tr("Trợ lý SME CashCompass", "CashCompass SME Assistant");
+    if (headSmall) headSmall.textContent = tr("Chỉ dành cho chủ DN · Bảo mật thông tin", "Owner-safe · PII protected");
+    if (closeBtn) closeBtn.setAttribute("aria-label", tr("Đóng trợ lý", "Close assistant"));
+    if (input) input.placeholder = tr("Hỏi về dòng tiền của bạn…", "Ask about your cash flow…");
+    if (submitBtn) submitBtn.textContent = tr("Gửi", "Send");
+    const chipsBox = sheet.querySelector(".cc-owner-ai-chips");
+    if (chipsBox) {
+      const chipLabels = isEn()
+        ? ["Explain shortfall", "What-if tip", "Data consent", "Contact support"]
+        : ["Giải thích thiếu hụt", "Gợi ý kịch bản", "Quyền dữ liệu", "Liên hệ CSKH"];
+      [...chipsBox.querySelectorAll("button")].forEach((b, i) => {
+        if (chipLabels[i]) b.textContent = chipLabels[i];
+      });
+    }
+  };
+
+  const mountPhoneAi = () => {
+    document.querySelectorAll(".owner.cc-mobile").forEach((phone) => {
+      if (phone.dataset.ccOwnerAiMounted === "1") {
+        renderPhoneAiText(phone);
+        return;
+      }
+      const badges = phone.querySelector(".cc-mobile-badges");
+      if (!badges) return;
+      phone.dataset.ccOwnerAiMounted = "1";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cc-owner-ai-btn";
+      btn.setAttribute("aria-expanded", "false");
+      btn.innerHTML =
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/></svg>' +
+        "<span>" + esc(tr("Trợ lý AI", "AI Help")) + "</span>";
+      badges.prepend(btn);
+
+      const sheet = document.createElement("div");
+      sheet.className = "cc-owner-ai-sheet";
+      sheet.setAttribute("role", "dialog");
+      sheet.hidden = true;
+      sheet.innerHTML =
+        '<div class="cc-owner-ai-head">' +
+          '<div><b></b><small></small></div>' +
+          '<button type="button" class="cc-owner-ai-close">✕</button>' +
+        "</div>" +
+        '<div class="cc-owner-ai-body"></div>' +
+        '<div class="cc-owner-ai-chips">' +
+          '<button type="button" class="cc-owner-ai-chip" data-q="shortfall"></button>' +
+          '<button type="button" class="cc-owner-ai-chip" data-q="whatif"></button>' +
+          '<button type="button" class="cc-owner-ai-chip" data-q="consent"></button>' +
+          '<button type="button" class="cc-owner-ai-chip" data-q="support"></button>' +
+        "</div>" +
+        '<form class="cc-owner-ai-form">' +
+          '<input type="text" maxlength="220" autocomplete="off">' +
+          '<button type="submit"></button>' +
+        "</form>";
+      phone.appendChild(sheet);
+
+      const body = sheet.querySelector(".cc-owner-ai-body");
+      const form = sheet.querySelector("form");
+      const input = sheet.querySelector("input");
+      const closeBtn = sheet.querySelector(".cc-owner-ai-close");
+
+      const appendMsg = (cls, text) => {
+        const d = document.createElement("div");
+        d.className = "cc-owner-ai-msg " + cls;
+        d.textContent = text;
+        body.appendChild(d);
+        body.scrollTop = body.scrollHeight;
+      };
+
+      const ensureWelcome = () => {
+        if (body.children.length) return;
+        const smeId = getCaseIdFromRoute();
+        appendMsg(
+          "bot",
+          tr(
+            "Xin chào! Tôi là trợ lý AI dành riêng cho chủ doanh nghiệp (" + smeId + "). Bạn có thể hỏi về dòng tiền 26 tuần, kịch bản thử nghiệm hoặc quyền dữ liệu.",
+            "Hello! I am your owner-safe AI assistant (" + smeId + "). Ask about your 26-week cash flow, what-if scenarios, or data consent.",
+          ),
+        );
+      };
+
+      const ask = async (raw) => {
+        const q = String(raw || "").trim();
+        if (!q) return;
+        input.value = "";
+        const smeId = getCaseIdFromRoute();
+        appendMsg("user", maskPii(q));
+        const waitNode = document.createElement("div");
+        waitNode.className = "cc-owner-ai-msg bot";
+        waitNode.textContent = tr("Đang phân tích…", "Analyzing…");
+        body.appendChild(waitNode);
+        body.scrollTop = body.scrollHeight;
+        try {
+          let reply = "";
+          if (window.__ccLive && typeof window.__ccLive.chat === "function") {
+            const res = await window.__ccLive.chat(
+              smeId,
+              q,
+              "hkd_owner",
+              "sme",
+              () => ({ blocked: false, answer: safeSmeReply(smeId, q) }),
+            );
+            reply = String((res && res.answer) || safeSmeReply(smeId, q));
+          } else {
+            reply = safeSmeReply(smeId, q);
+          }
+          // SME client-side safety guard: never display RM-only break-even pricing
+          if (/9[.,]77\\s*%/.test(reply)) reply = safeSmeReply(smeId, q);
+          waitNode.textContent = reply.replace(/\\*\\*/g, "");
+        } catch {
+          waitNode.textContent = safeSmeReply(smeId, q);
+        }
+        body.scrollTop = body.scrollHeight;
+      };
+
+      const toggle = (force) => {
+        const next = typeof force === "boolean" ? force : sheet.hidden;
+        sheet.hidden = !next;
+        btn.setAttribute("aria-expanded", String(next));
+        if (next) {
+          ensureWelcome();
+          setTimeout(() => input.focus(), 50);
+        }
+      };
+
+      btn.addEventListener("click", () => toggle());
+      closeBtn.addEventListener("click", () => toggle(false));
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        void ask(input.value);
+      });
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229) {
+          e.preventDefault();
+          void ask(input.value);
+        }
+      });
+      sheet.querySelectorAll(".cc-owner-ai-chip").forEach((c) => {
+        c.addEventListener("click", () => {
+          const kind = c.dataset.q;
+          const qMap = isEn()
+            ? { shortfall: "Explain my cash shortfall", whatif: "How do I test a what-if scenario?", consent: "How do data consent permissions work?", support: "I need VPBank SME support" }
+            : { shortfall: "Giải thích mức thiếu hụt dòng tiền của tôi", whatif: "Cách thử kịch bản giả định?", consent: "Quyền đồng ý dữ liệu hoạt động thế nào?", support: "Tôi cần liên hệ CSKH VPBank SME" };
+          void ask(qMap[kind] || c.textContent);
+        });
+      });
+
+      renderPhoneAiText(phone);
+    });
+  };
+
+  let timer = 0;
+  const runSync = () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      syncSupportBotI18n();
+      mountPhoneAi();
+    }, 60);
+  };
+
+  new MutationObserver(runSync).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  new MutationObserver((muts) => {
+    for (const m of muts) {
+      const t = m.target;
+      if (t && t.closest && (t.closest(".cc-owner-ai-sheet") || t.closest("#cc-support-bot"))) continue;
+      runSync();
+      break;
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  window.addEventListener("load", runSync);
+  window.addEventListener("hashchange", runSync);
+  if (document.readyState !== "loading") runSync();
+})();
+</script>`;
+
 const finalBodyCloseIdx = html.lastIndexOf("</body>");
 if (finalBodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
 }
-html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + html.slice(finalBodyCloseIdx);
+html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + html.slice(finalBodyCloseIdx);
 
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");
