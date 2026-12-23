@@ -1,14 +1,11 @@
 import "../../workflow/workflow.css";
-import { computeMockFingerprint } from "../demo/mockAdapter";
 import { Owner } from "../owner/Owner";
 import { maker, checker, portfolioCase } from "../../workflow/portfolio";
 import { Workspace } from "../../workflow/Workspace";
-import { useEffect, useMemo, useReducer, useRef, useState } from "react";
-import { cashcompassApi, type AuditLogResponse } from "../../api/cashcompassApi";
+import { useMemo, useReducer, useRef, useState } from "react";
 import {
   mirrorConsentToBackend,
   mirrorWorkflowActionToBackend,
-  useBackendStatus,
 } from "../../api/liveBridge";
 import { Assistant } from "./Assistant";
 import {
@@ -64,8 +61,6 @@ export function Advice({
 
   const [previewMode,previewDraft]=useState(false);
   const [consentView,showOwner]=useState(false);
-  const [liveAudit, setLiveAudit] = useState<AuditLogResponse | null>(null);
-  const backend = useBackendStatus();
   const file=files[id], current=file.state, consent=!!current;
   const actor=reviewing?checker:maker;
   const port=useMemo(()=>consent&&!owner?file.port(actor):undefined,[file,actor,consent,owner]);
@@ -82,31 +77,11 @@ export function Advice({
       read: port.read,
       async send(version: number, action: Parameters<typeof port.send>[1]) {
         const next = await port.send(version, action);
-        void mirrorWorkflowActionToBackend(id, action, draftNoteRef.current).then((aud) => {
-          if (aud) setLiveAudit(aud);
-        });
+        void mirrorWorkflowActionToBackend(id, action, draftNoteRef.current);
         return next;
       },
     };
   }, [port, id]);
-  useEffect(() => {
-    let active = true;
-    if (!backend.online) {
-      setLiveAudit(null);
-      return;
-    }
-    void cashcompassApi
-      .getAuditLog(id, "rm")
-      .then((aud) => {
-        if (active) setLiveAudit(aud);
-      })
-      .catch(() => {
-        if (active) setLiveAudit(null);
-      });
-    return () => {
-      active = false;
-    };
-  }, [backend.online, id]);
   const count=draft.done.filter(Boolean).length;
   function edit(change:Partial<Draft>){
     const next={...draft,...change};
@@ -119,9 +94,7 @@ export function Advice({
     const allowed=next.customer_data&&next.cic_app_c1;
     if(consent&&!allowed){file.withdraw();edit(initial);mark([]);}
     if(!consent&&allowed){file.grant();showOwner(false);}
-    void mirrorConsentToBackend(id, next.customer_data, next.cic_app_c1).then((aud) => {
-      if (aud) setLiveAudit(aud);
-    });
+    void mirrorConsentToBackend(id, next.customer_data, next.cic_app_c1);
   }
   function updateGranularConsent(key:keyof GranularConsent){
     changeConsent({...granular,[key]:!granular[key],cic_legal_c2:false});
@@ -137,12 +110,6 @@ export function Advice({
     current?.status==="CHANGES_REQUESTED"&&last?.text===current.advice?.text&&last?.note.trim()===draft.note.trim()?
       t("Cập nhật phương án hoặc ghi chú xử lý","Revise the selection or response"):undefined;
   const ownerUrl = "#" + basePrefix + "/owner/" + id + (current?.visible ? "?tab=report" : "");
-  const statusLabel:Record<string,string>={
-    PENDING_REVIEW:t("Chờ duyệt","Pending"),
-    APPROVED:t("Đã phát hành","Released"),
-    REJECTED:t("Đã từ chối","Rejected"),
-    CHANGES_REQUESTED:t("Trả chỉnh sửa","Changes requested")
-  };
   const list = credit
     ? t("Chứng từ", "Documents")
     : t("Kế hoạch hành động", "Action plan");
@@ -150,7 +117,6 @@ export function Advice({
     <main className="wrap rm-case">
       <div className="rm-links">
         <a className="back" href={"#" + basePrefix + "/forecast/" + id}><ArrowLeft size={16}/>{t("Dự báo","Forecast")} · {id}</a>
-        <a href="#/rm">{t("Danh mục RM","RM portfolio")}</a>
         {independentRm ? (
           onResetRm && (
             <button type="button" className="rg-reset-btn" onClick={onResetRm}>
@@ -219,27 +185,6 @@ export function Advice({
         </div>:<Workspace key={actor.role} port={livePort ?? port} actor={actor} requirement={requirement} independentRm={independentRm}
           onGoToChecks={()=>{document.getElementById("case-checks")?.scrollIntoView({block:"start"});document.getElementById("case-checks")?.focus();}}
           onRole={role=>{location.hash=role==="sme"?ownerUrl:"#" + basePrefix + (role==="rm"?"/advice/":"/review/")+id;}}/>}
-        {port&&!consentView&&file.history.length>0&&<div className="ledger">
-          {file.history.map((entry,i)=><details key={entry.version}><summary>{t("Bản trình","Submission")} {i+1} · {statusLabel[entry.status]}</summary>
-          <small className="cc-mono">V{entry.version} · {computeMockFingerprint(JSON.stringify([id,entry.version,entry.text,entry.note]))}</small><p>{entry.text}</p><p>RM · {entry.note||"—"}</p>{entry.comment&&<p>Checker · {entry.comment}</p>}</details>)}
-        </div>}
-        {backend.online && liveAudit && (
-          <div className="ledger">
-            <details>
-              <summary className="cc-mono">
-                Live FastAPI ({backend.health?.version}) · Audit SHA-256:{" "}
-                {liveAudit.chain_valid ? t("HỢP LỆ", "VALID") : t("KHÔNG HỢP LỆ", "INVALID")} (
-                {liveAudit.entries.length} {t("bản ghi", "entries")})
-              </summary>
-              {liveAudit.entries.slice(-8).map((entry) => (
-                <p key={entry.seq} className="cc-mono" style={{ fontSize: 12 }}>
-                  #{entry.seq} [{entry.timestamp}] <b>{entry.action}</b> ({entry.actor_id}) ·{" "}
-                  {entry.entry_hash.slice(0, 12)}…
-                </p>
-              ))}
-            </details>
-          </div>
-        )}
       </div>
       {consent&&!consentView&&(!reviewing||current?.status!=="DRAFT")&&<div className="workspace advice" id="case-checks" tabIndex={-1}>
         <div className="row advice-heading">

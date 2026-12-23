@@ -3672,10 +3672,13 @@ mustReplace(
   `    const br = brand?.getBoundingClientRect();
     const backBtn = brand?.querySelector(".r81-menu-back");
     const bkr = backBtn && root.dataset.ccBackZone === "1" ? backBtn.getBoundingClientRect() : null;
-    const minX = br ? Math.min(br.left - 12, bkr ? bkr.left - 10 : br.left - 12) : 0;
-    const maxX = br ? Math.max(br.right + 12, bkr ? bkr.right + 10 : br.right + 12) : 0;
-    const maxY = br ? Math.max(br.bottom + 10, bkr ? bkr.bottom + 10 : br.bottom + 10) : 0;
-    const inside = Boolean(desktop.matches && br && backBtn && point && point.x >= Math.max(0, minX) && point.x <= maxX && point.y >= 0 && point.y <= maxY);`,
+    const nav = brand?.closest("header")?.querySelector("nav");
+    const navLeft = nav ? nav.getBoundingClientRect().left : Infinity;
+    const minX = 0;
+    const rawMaxX = br ? Math.max(br.right + 145, bkr ? bkr.right + 28 : br.right + 145) : 0;
+    const maxX = Number.isFinite(navLeft) && navLeft > (br?.right ?? 0) + 40 ? Math.min(rawMaxX, navLeft - 8) : rawMaxX;
+    const maxY = br ? Math.max(br.bottom + 170, 240) : 0;
+    const inside = Boolean(desktop.matches && br && backBtn && point && point.x >= minX && point.x <= maxX && point.y >= 0 && point.y <= maxY);`,
 );
 
 const r100PolishLayer = `
@@ -4535,6 +4538,12 @@ r101Replace(
   't.jsxs("h1",{children:[l("Khi nào cần vốn?","See cash gaps early.")," ",t.jsx("span",{children:l("Có nên vay thêm?","Know when not to borrow.")})]}),t.jsx("p",{children:l("CashCompass giúp doanh nghiệp nhỏ, hộ kinh doanh và chuyên viên ngân hàng cùng nhìn rõ dòng tiền 26 tuần, mô phỏng rủi ro, đối chiếu phương án không vay và kiểm soát tư vấn trước khi hành động.","CashCompass helps small businesses and banking teams share a clear 26-week forecast, test scenarios, weigh non-credit actions and govern advice before acting.")})',
   't.jsxs("h1",{children:[l("Đọc vị dòng tiền.","Decode your cashflow.")," ",t.jsx("span",{children:l("Làm chủ quyết định vốn.","Own every capital decision.")})]}),t.jsx("p",{children:l("Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu — CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.","From a 26-week liquidity radar to optimal financing paths — CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.")})',
 );
+// --- A4. Remove (7 parts)/(7 ý) suffix from Verification guide title ---
+r101Replace(
+  "Verification guide title without (7 parts)",
+  'h("Hướng dẫn & căn cứ xác minh (7 ý)","Verification guide & evidence (7 parts)")',
+  'h("Hướng dẫn & căn cứ xác minh","Verification guide & evidence")',
+);
 
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
 r101Replace(
@@ -4572,89 +4581,71 @@ const r101Layer = `<style id="cashcompass-r101-style">
 a[href*="#/linked/"] {
   display: none !important;
 }
-/* Mandatory governance footer always visible on ALL views (flush at bottom edge, zero extra scroll) */
-#cc-r101-footer {
-  position: relative;
-  box-sizing: border-box;
-  margin: auto 0 0 !important;
-  width: 100%;
-  max-width: none;
-  padding: 10px max(4%, calc((100% - 1160px) / 2));
-  border-top: 1px solid var(--border, #DCE5E0);
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 11.5px;
-  color: #64748B;
-  background: var(--surface, #ffffff);
-  flex: 0 0 auto;
-}
-#cc-r101-footer[data-cc-embedded="1"] {
-  margin: 10px auto 0 !important;
-  padding: 8px 0 0 !important;
-  max-width: 1160px;
-  background: transparent !important;
-  border-top: 1px solid color-mix(in srgb, var(--border, #DCE5E0) 70%, transparent);
-}
+/* Flush footer & clean RM/Checker layout (no extra scroll band below footer) */
 :root #root > main#overview {
   padding-bottom: 0 !important;
+}
+:root #root > main.rm-case {
+  padding-bottom: 28px !important;
 }
 :root #root > footer.wrap.r55-footer {
   margin-bottom: 0 !important;
 }
-@media (min-width: 768px) {
-  #cc-r101-footer[data-cc-embedded="1"] { padding-right: 0 !important; }
-  #cc-r101-footer:not([data-cc-embedded="1"]) { padding-right: max(150px, calc((100% - 1160px) / 2)) !important; }
-  #root main:not(.owner.cc-mobile):not(#overview) { padding-bottom: 64px !important; }
+/* Hide removed step guide, duplicate RM portfolio link, audit/ledger, Gate C2 & tier notes */
+#cc-r101-step-guide,
+#cc-r101-footer,
+:root #root main.rm-case .rm-links > a[href="#/rm"],
+#cc-live-audit-card,
+#root main.rm-case .ledger,
+#cc-r101-c2-note,
+#cc-r101-tier-note {
+  display: none !important;
 }
-#cc-r101-footer b { color: #0B4F3A; font-weight: 700; }
-:root[data-theme=dark] #cc-r101-footer { border-color: rgba(120,209,142,.22); color: #a7cbb7; }
-:root[data-theme=dark] #cc-r101-footer b { color: #7ee39b; }
-/* Beginner-friendly 1-line Step Guide (RM & Checker) */
-#cc-r101-step-guide {
-  margin: 0 auto 12px;
-  max-width: 1180px;
-  padding: 9px 14px;
-  border-radius: 12px;
-  border: 1px solid #DCE5E0;
-  background: #F2FAF6;
-  color: #063729;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  line-height: 1.4;
+/* Tidy spacing on RM/Checker case view after removing ledger/audit blocks */
+:root #root main.rm-case .wf {
+  margin-bottom: 0 !important;
 }
-#cc-r101-step-guide .cc-sg-main { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; min-width: 0; }
-#cc-r101-step-guide .cc-sg-dot { width: 8px; height: 8px; border-radius: 999px; background: #009B4D; flex: none; }
-#cc-r101-step-guide .cc-sg-terms { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-.cc-sg-tip-box {
-  flex: 1 0 100%;
-  margin-top: 4px;
-  padding: 6px 10px;
-  border-radius: 8px;
-  background: #FFFFFF;
-  border: 1px solid #DCE5E0;
-  color: #063729;
-  font-size: 12px;
+:root #root main.rm-case #case-checks {
+  margin-top: 24px !important;
 }
-:root[data-theme=dark] .cc-sg-tip-box { background: #143324; border-color: rgba(120,209,142,.28); color: #e6f5ec; }
-.cc-term-tip {
-  border: 1px solid #DCE5E0;
-  background: #FFFFFF;
-  color: #0B4F3A;
-  border-radius: 999px;
-  padding: 2px 8px;
-  font-size: 11px;
-  font-weight: 700;
-  cursor: help;
+/* Larger, cleaner Verification guide title (no "(7 parts)") */
+:root #root main.rm-case .wf .wf-guide-sum {
+  font-size: clamp(20px, 2vw, 24px) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.3 !important;
 }
-:root[data-theme=dark] #cc-r101-step-guide { background: rgba(16,42,29,.88); border-color: rgba(120,209,142,.24); color: #e6f5ec; }
-:root[data-theme=dark] .cc-term-tip { background: #143324; border-color: rgba(120,209,142,.28); color: #8de6a6; }
+/* Polished bottom "Back to review ↑" / "Back to verification ↑" button spacing & pill style */
+:root #root main.rm-case a.back[data-cc-bottom-back="1"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 8px !important;
+  margin-top: 28px !important;
+  margin-bottom: 8px !important;
+  padding: 10px 18px !important;
+  border-radius: 999px !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  line-height: 1.2 !important;
+  background: rgba(23, 96, 58, .08) !important;
+  border: 1px solid rgba(23, 96, 58, .24) !important;
+  color: #17603a !important;
+  text-decoration: none !important;
+  box-shadow: 0 6px 18px -12px rgba(15, 64, 38, .35) !important;
+  transition: transform .2s ease, background-color .2s ease, border-color .2s ease !important;
+}
+:root #root main.rm-case a.back[data-cc-bottom-back="1"]:hover {
+  background: rgba(23, 96, 58, .14) !important;
+  transform: translateY(-1px) !important;
+}
+:root[data-theme=dark] #root main.rm-case a.back[data-cc-bottom-back="1"] {
+  background: rgba(120, 209, 142, .12) !important;
+  border-color: rgba(120, 209, 142, .32) !important;
+  color: #a6f0ba !important;
+}
+:root[data-theme=dark] #root main.rm-case a.back[data-cc-bottom-back="1"]:hover {
+  background: rgba(120, 209, 142, .20) !important;
+}
 /* Inline SME AI Explanation Card (unlocked Advice tab only) */
 #cc-r101-sme-ai {
   margin-top: 14px;
@@ -4737,11 +4728,7 @@ a[href*="#/linked/"] {
   border: 1px solid #063729; background: #FFFFFF; color: #063729; border-radius: 8px;
   padding: 3px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
 }
-/* Gate C2 read-only disclosure pill */
-#cc-r101-c2-note {
-  margin-top: 8px; padding: 6px 10px; border-radius: 8px;
-  background: #F2FAF6; border: 1px solid #DCE5E0; color: #475569; font-size: 11.5px;
-}
+/* Gate C2 note hidden by cleanup */
 /* Inline Checker decision summary badge inside .wf-review */
 #cc-r101-checker-inline-result {
   margin: 8px 0 12px;
@@ -4772,103 +4759,13 @@ a[href*="#/linked/"] {
     }
   };
 
-  // 2) Mandatory GEMINI.md footer on ALL views (embedded inside main footer when present so zero overscroll)
-  const ensureFooter = () => {
-    let f = document.getElementById("cc-r101-footer");
-    if (!f) {
-      f = document.createElement("footer");
-      f.id = "cc-r101-footer";
-      f.setAttribute("aria-label", "Governance disclosure");
-    }
-    const mainFooter = document.querySelector("#root > footer.r55-footer, #root > footer.wrap");
-    if (mainFooter) {
-      if (f.dataset.ccEmbedded !== "1") f.dataset.ccEmbedded = "1";
-      if (f.parentElement !== mainFooter) mainFooter.appendChild(f);
-    } else {
-      if (f.dataset.ccEmbedded !== "0") f.dataset.ccEmbedded = "0";
-      const rootEl = document.getElementById("root") || document.body;
-      if (f.parentElement !== rootEl) rootEl.appendChild(f);
-    }
-    const desired = "<span>Advisory Only · Synthetic Data · Not a Credit Decision</span><b>Team VINfinity · Hack4Biz S1 × VPBank</b>";
-    if (f.innerHTML !== desired) f.innerHTML = desired;
-  };
-
-  // 3) Beginner-friendly 1-line Step Guide + ? plain-language tooltips (RM & Checker)
-  const termDefs = {
-    CIC: () => tr("CIC: Lịch sử tín dụng (Nhóm 1 = trả đúng hạn; Nhóm 2 = từng chậm ngắn ngày).", "CIC: Credit history group (Group 1 = on-time; Group 2 = minor past delay)."),
-    SLA: () => tr("SLA: Kiểm tra ngân hàng có kịp giải ngân trước ngày cần tiền hay không.", "SLA: Checks whether disbursement finishes before the payment due date."),
-    "R-19": () => tr("R-19: Quy tắc bảo vệ — không khuyên vay thêm khi kinh doanh đang lỗ kéo dài.", "R-19: Safeguard — avoids borrowing when operating losses persist."),
-    "4-Eyes": () => tr("4 mắt (Maker–Checker): RM lập đề xuất và Kiểm soát viên độc lập duyệt lại.", "4-Eyes (Maker–Checker): RM prepares and an independent Reviewer verifies."),
-    RAROC: () => tr("RAROC: Lãi suất hòa vốn nội bộ (chỉ nhân viên ngân hàng xem, ẩn khỏi SME).", "RAROC: Internal break-even rate (bank-only, hidden from SMEs)."),
-  };
-
-  const ensureStepGuide = () => {
-    const h = (location.hash || "").split("?")[0];
-    const isRmRoute = /^#\\/(rm|forecast|advice|review)/i.test(h);
-    const existing = document.getElementById("cc-r101-step-guide");
-    if (!isRmRoute) {
-      existing?.remove();
-      return;
-    }
-    const main = document.querySelector("#root main");
-    if (!main) return;
-    let msg = "";
-    if (/^#\\/rm/i.test(h)) {
-      msg = tr(
-        "Bước 1/4 · Danh mục RM: Chọn 1 trong 4 hồ sơ mẫu bên dưới để xem dòng tiền 26 tuần và gợi ý phương án từ AI.",
-        "Step 1/4 · RM Portfolio: Pick any of the 4 sample cases below to inspect its 26-week cash flow and AI guidance.",
-      );
-    } else if (/\\/sim$/i.test(h)) {
-      msg = tr(
-        "Bước 2/4 · Giả định What-If: Bấm 1 chip tình huống mẫu rồi chọn Trích xuất — hệ thống tự điền form để bạn bấm Tính kịch bản.",
-        "Step 2/4 · What-If Sandbox: Click a sample note chip and Extract — the form auto-fills so you can run the scenario right away.",
-      );
-    } else if (/\\/compare$/i.test(h)) {
-      msg = tr(
-        "Bước 2/4 · So sánh phương án: Đối chiếu chi phí, thời gian giải ngân và bấm Xác minh & Trình duyệt khi sẵn sàng.",
-        "Step 2/4 · Compare Options: Review cost and disbursement timing, then open Verify & Submit when ready.",
-      );
-    } else if (/^#\\/forecast/i.test(h)) {
-      msg = tr(
-        "Bước 2/4 · Dự báo 26 tuần: Xem điểm thấp nhất trên biểu đồ, mở So sánh phương án hoặc Giả định What-If.",
-        "Step 2/4 · 26-Week Forecast: Check the lowest cash balance, then explore Compare options or What-If scenarios.",
-      );
-    } else if (/^#\\/review/i.test(h)) {
-      msg = tr(
-        "Bước 4/4 · Kiểm duyệt 4 mắt: Đối chiếu Engine vs RM, kiểm tra SLA và chọn Duyệt / Yêu cầu sửa / Từ chối.",
-        "Step 4/4 · 4-Eyes Review: Compare Engine vs RM, check SLA timing, then choose Approve / Request changes / Reject.",
-      );
-    } else {
-      msg = tr(
-        "Bước 3/4 · Xác minh RM: Hoàn tất checklist chứng từ ngắn gọn (có thể mở Trợ lý AI hỏi nhanh) rồi gửi Kiểm soát viên.",
-        "Step 3/4 · RM Verification: Complete the short document checklist (or ask AI Assist) then submit to Reviewer.",
-      );
-    }
-    const bar = existing || document.createElement("div");
-    bar.id = "cc-r101-step-guide";
-    const key = (isEn() ? "en:" : "vi:") + msg;
-    if (bar.dataset.ccKey !== key) {
-      bar.dataset.ccKey = key;
-      const pills = Object.keys(termDefs)
-        .map((t) => '<button type="button" class="cc-term-tip" title="' + termDefs[t]().replace(/"/g, "&quot;") + '">' + t + ' ?</button>')
-        .join("");
-      bar.innerHTML = '<div class="cc-sg-main"><span class="cc-sg-dot" aria-hidden="true"></span><span>' + msg + '</span></div><div class="cc-sg-terms">' + pills + '</div><div class="cc-sg-tip-box" hidden></div>';
-      const tipBox = bar.querySelector(".cc-sg-tip-box");
-      bar.querySelectorAll(".cc-term-tip").forEach((b) => {
-        b.addEventListener("click", () => {
-          const text = b.getAttribute("title") || "";
-          if (!tipBox.hidden && tipBox.textContent === text) {
-            tipBox.hidden = true;
-          } else {
-            tipBox.textContent = text;
-            tipBox.hidden = false;
-          }
-        });
-      });
-    }
-    if (bar.parentElement !== main || main.firstElementChild !== bar) {
-      main.prepend(bar);
-    }
+  // 2) Cleanup removed overlay bars (step guide & bottom footer bar)
+  const cleanupRemovedChrome = () => {
+    document.getElementById("cc-r101-step-guide")?.remove();
+    document.getElementById("cc-r101-footer")?.remove();
+    document.getElementById("cc-r101-c2-note")?.remove();
+    document.getElementById("cc-r101-tier-note")?.remove();
+    document.getElementById("cc-live-audit-card")?.remove();
   };
 
   // 4) Crimson R-19 Override Banner on SME0007 Compare tab
@@ -5113,114 +5010,81 @@ a[href*="#/linked/"] {
     }
   };
 
-  // 7) Review Gate C2 read-only disclosure + Genesis audit wording + Back to review ↑ + Checker inline result & auto-scroll
+  // 7) Style bottom "Back to review ↑" / "Back to verification ↑", Checker inline result & auto-scroll, and remove clutter nodes
   let lastResultBannerSig = "";
   const polishReviewAndAudit = () => {
     const h = (location.hash || "").split("?")[0];
-    // Replace stark VALID (0 entries) text
-    document.querySelectorAll("#root details summary").forEach((s) => {
-      const txt = s.textContent || "";
-      if (/VALID\\s*\\(0\\s*entries\\)/i.test(txt)) {
-        s.textContent = txt.replace(/VALID\\s*\\(0\\s*entries\\)/i, tr("HỢP LỆ · Khởi tạo gốc (CASE_BASELINE_INITIALIZED)", "VALID · Genesis ready (CASE_BASELINE_INITIALIZED)"));
-      } else if (/HỢP LỆ\\s*\\(0\\s*(mục|bản ghi)\\)/i.test(txt)) {
-        s.textContent = txt.replace(/HỢP LỆ\\s*\\(0\\s*(mục|bản ghi)\\)/i, "HỢP LỆ · Khởi tạo gốc (CASE_BASELINE_INITIALIZED)");
-      }
-    });
-    if (/^#\\/review\\//i.test(h)) {
+    cleanupRemovedChrome();
+    if (/^#\\/(review|advice)\\//i.test(h)) {
       const revId = caseIdFromHash();
-      // Sync inline Checker decision box & auto-scroll top result banner into view
-      const topBanner = document.querySelector("#root main .wf-result-banner");
-      const reviewPanel = document.querySelector("#root main .wf-review");
-      const oldInline = document.getElementById("cc-r101-checker-inline-result");
-      if (topBanner) {
-        const bannerText = (topBanner.textContent || "").trim();
-        const sig = h + "::" + bannerText;
-        if (lastResultBannerSig !== sig) {
-          lastResultBannerSig = sig;
-          requestAnimationFrame(() => {
-            topBanner.scrollIntoView({ behavior: "smooth", block: "center" });
-          });
-        }
-        if (reviewPanel) {
-          const cls = topBanner.classList.contains("wf-result-ok")
-            ? "ok"
-            : topBanner.classList.contains("wf-result-warn")
-              ? "warn"
-              : "red";
-          const titleEl = topBanner.querySelector("strong");
-          const bodyEl = topBanner.querySelector("p");
-          const box = oldInline || document.createElement("div");
-          box.id = "cc-r101-checker-inline-result";
-          box.className = cls;
-          box.setAttribute("role", "status");
-          const titleTxt = titleEl ? titleEl.textContent || "" : "";
-          const bodyTxt = bodyEl ? bodyEl.textContent || "" : "";
-          if (box.dataset.ccSig !== sig) {
-            box.dataset.ccSig = sig;
-            box.innerHTML = "";
-            const st = document.createElement("strong");
-            st.textContent = titleTxt;
-            box.appendChild(st);
-            if (bodyTxt) {
-              const p = document.createElement("div");
-              p.textContent = bodyTxt;
-              box.appendChild(p);
+      const isReview = /^#\\/review\\//i.test(h);
+      if (isReview) {
+        // Sync inline Checker decision box & auto-scroll top result banner into view
+        const topBanner = document.querySelector("#root main .wf-result-banner");
+        const reviewPanel = document.querySelector("#root main .wf-review");
+        const oldInline = document.getElementById("cc-r101-checker-inline-result");
+        if (topBanner) {
+          const bannerText = (topBanner.textContent || "").trim();
+          const sig = h + "::" + bannerText;
+          if (lastResultBannerSig !== sig) {
+            lastResultBannerSig = sig;
+            requestAnimationFrame(() => {
+              topBanner.scrollIntoView({ behavior: "smooth", block: "center" });
+            });
+          }
+          if (reviewPanel) {
+            const cls = topBanner.classList.contains("wf-result-ok")
+              ? "ok"
+              : topBanner.classList.contains("wf-result-warn")
+                ? "warn"
+                : "red";
+            const titleEl = topBanner.querySelector("strong");
+            const bodyEl = topBanner.querySelector("p");
+            const box = oldInline || document.createElement("div");
+            box.id = "cc-r101-checker-inline-result";
+            box.className = cls;
+            box.setAttribute("role", "status");
+            const titleTxt = titleEl ? titleEl.textContent || "" : "";
+            const bodyTxt = bodyEl ? bodyEl.textContent || "" : "";
+            if (box.dataset.ccSig !== sig) {
+              box.dataset.ccSig = sig;
+              box.innerHTML = "";
+              const st = document.createElement("strong");
+              st.textContent = titleTxt;
+              box.appendChild(st);
+              if (bodyTxt) {
+                const p = document.createElement("div");
+                p.textContent = bodyTxt;
+                box.appendChild(p);
+              }
+            }
+            if (box.parentElement !== reviewPanel) {
+              const cap = reviewPanel.querySelector(".wf-cap");
+              if (cap) cap.insertAdjacentElement("afterend", box);
+              else reviewPanel.prepend(box);
             }
           }
-          if (box.parentElement !== reviewPanel) {
-            const cap = reviewPanel.querySelector(".wf-cap");
-            if (cap) cap.insertAdjacentElement("afterend", box);
-            else reviewPanel.prepend(box);
-          }
+        } else {
+          lastResultBannerSig = "";
+          oldInline?.remove();
         }
-      } else {
-        lastResultBannerSig = "";
-        oldInline?.remove();
       }
       document.querySelectorAll("#root main a.back").forEach((a) => {
         if (
+          a.dataset.ccBottomBack === "1" ||
           a.dataset.ccReviewAnchor === "1" ||
           /Go to verification|Quay lại xác minh|Back to verification|Đến mục xác minh|Quay lại kiểm duyệt|Back to review/i.test(a.textContent || "")
         ) {
-          a.dataset.ccReviewAnchor = "1";
-          const desiredText = tr("Quay lại kiểm duyệt ↑", "Back to review ↑");
-          if (a.textContent !== desiredText) a.textContent = desiredText;
-          const desiredHref = "#/review/" + revId;
-          if (a.getAttribute("href") !== desiredHref) a.setAttribute("href", desiredHref);
+          a.dataset.ccBottomBack = "1";
+          if (isReview) {
+            a.dataset.ccReviewAnchor = "1";
+            const desiredText = tr("Quay lại kiểm duyệt ↑", "Back to review ↑");
+            if (a.textContent !== desiredText) a.textContent = desiredText;
+            const desiredHref = "#/review/" + revId;
+            if (a.getAttribute("href") !== desiredHref) a.setAttribute("href", desiredHref);
+          }
         }
       });
-      const c2Desired = tr(
-        "Cổng C2: Ủy quyền CIC e-KYC thực tế (chưa kích hoạt ở sandbox; bắt buộc ở Bước 6).",
-        "Gate C2: Live CIC e-KYC authorization (not triggered in sandbox; required at Stage 6).",
-      );
-      let note = document.getElementById("cc-r101-c2-note");
-      if (!note) {
-        const panel = document.querySelector("#root main .wf-review, #root main .wf");
-        if (panel) {
-          note = document.createElement("div");
-          note.id = "cc-r101-c2-note";
-          panel.appendChild(note);
-        }
-      }
-      if (note && note.textContent !== c2Desired) note.textContent = c2Desired;
-      const tierMap = {
-        SME0009: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — Market scope + > 5 tỷ).", "BRD v3.0 tier: ENHANCED (4-Eyes required — Market scope + > VND 5bn)."),
-        SME1091: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — CIC 2 + thiếu 2 chứng từ).", "BRD v3.0 tier: ENHANCED (4-Eyes required — CIC 2 + 2 missing docs)."),
-        SME0007: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — R-19 lỗ cấu trúc).", "BRD v3.0 tier: ENHANCED (4-Eyes required — R-19 structural loss)."),
-        SME1338: tr("Phân tầng BRD v3.0: Có điều kiện → cho phép trình Checker (Yêu cầu sửa / Từ chối); khóa Duyệt cho đến khi xác minh nguồn trả 320,745 triệu.", "BRD v3.0 tier: Conditional escalation → RM may submit to Checker (Request changes / Reject); Approve locked until VND 320.745m gap is verified."),
-      };
-      const tierDesired =
-        (tierMap[revId] || tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc).", "BRD v3.0 tier: ENHANCED (4-Eyes required).")) +
-        " " +
-        tr("MVP hiện giữ 100% 4 mắt; nhánh STANDARD (RM tự duyệt + hậu kiểm QA) là Roadmap Phase 2.", "MVP enforces 100% 4-Eyes; STANDARD (RM self-release + QA sampling) is Phase 2 Roadmap.");
-      let tierNote = document.getElementById("cc-r101-tier-note");
-      if (!tierNote && note && note.parentElement) {
-        tierNote = document.createElement("div");
-        tierNote.id = "cc-r101-tier-note";
-        tierNote.style.cssText = "margin-top:6px;padding:6px 10px;border-radius:8px;background:#E3F5EC;border:1px solid #B5DEC7;color:#063729;font-size:11.5px;line-height:1.45;";
-        note.insertAdjacentElement("afterend", tierNote);
-      }
-      if (tierNote && tierNote.textContent !== tierDesired) tierNote.textContent = tierDesired;
     }
   };
 
@@ -5232,8 +5096,7 @@ a[href*="#/linked/"] {
     clearTimeout(t);
     t = setTimeout(() => {
       safeRun("route", enforceDecoupledRoute);
-      safeRun("footer", ensureFooter);
-      safeRun("guide", ensureStepGuide);
+      safeRun("cleanup", cleanupRemovedChrome);
       safeRun("r19", ensureR19Banner);
       safeRun("owner", ensureOwnerEnhancements);
       safeRun("whatif", ensureOneStepWhatIf);
@@ -5246,7 +5109,7 @@ a[href*="#/linked/"] {
   new MutationObserver((muts) => {
     for (const m of muts) {
       const el = m.target;
-      if (el && el.closest && (el.closest("#cc-r101-sme-ai") || el.closest("#cc-r101-step-guide") || el.closest("#cc-r101-footer") || el.closest("#cc-r103-intro"))) continue;
+      if (el && el.closest && (el.closest("#cc-r101-sme-ai") || el.closest("#cc-r103-intro"))) continue;
       runAll();
       break;
     }
