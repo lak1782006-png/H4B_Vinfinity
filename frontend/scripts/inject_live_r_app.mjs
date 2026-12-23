@@ -3930,20 +3930,22 @@ html, body {
   background: linear-gradient(145deg, rgba(25, 68, 46, .9), rgba(17, 50, 33, .85)) !important;
   border-color: rgba(162, 244, 185, .32) !important;
 }
-@media (min-width: 1320px) and (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) {
   :root #root header:not(.cpTop) .r81-menu-back {
-    left: auto !important;
-    right: calc(100% + 10px) !important;
+    left: calc(100% + 10px) !important;
+    right: auto !important;
     top: 50% !important;
     translate: 0 -50% !important;
   }
-}
-@media (max-width: 1319.98px) and (hover: hover) and (pointer: fine) {
-  :root #root header:not(.cpTop) .r81-menu-back {
-    left: 0 !important;
+  :root #root header:not(.cpTop) .r81-brand-wrap:has(.r81-menu-back):is(:hover,:focus-within)::before {
+    content: "";
+    position: absolute;
+    left: 100% !important;
     right: auto !important;
-    top: calc(100% + 6px) !important;
-    translate: none !important;
+    top: 0 !important;
+    width: 14px !important;
+    height: 100% !important;
+    z-index: 19;
   }
 }
 </style>`;
@@ -4034,7 +4036,7 @@ const r103IntroLayer = `
     padding: 0;
     border: 0;
     gap: 10px;
-    color: #17603a;
+    color: var(--ink, #17603a);
     font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 23px;
     font-weight: 800;
@@ -4049,7 +4051,7 @@ const r103IntroLayer = `
     text-rendering: geometricPrecision;
   }
   :root[data-theme="dark"] #cc-r103-intro .cc-r103-lockup {
-    color: #e5f7eb;
+    color: var(--ink, #f0f7eb);
   }
   #cc-r103-intro .cc-r103-logo {
     position: relative;
@@ -4070,8 +4072,12 @@ const r103IntroLayer = `
     width: 100%;
     height: 100%;
     margin: 0;
+    color: var(--accent, #17603a);
     overflow: visible;
     shape-rendering: geometricPrecision;
+  }
+  :root[data-theme="dark"] #cc-r103-intro .cc-r103-logo > svg {
+    color: var(--accent, #c7e9a5);
   }
   #cc-r103-intro .cc-r103-word {
     display: inline-block;
@@ -4110,6 +4116,11 @@ const r103IntroLayer = `
   window.__ccR103IntroStarted = true;
 
   const root = document.documentElement;
+  try {
+    if (!root.dataset.theme && window.localStorage.getItem("cc.theme") === "dark") {
+      root.dataset.theme = "dark";
+    }
+  } catch {}
   const ease = "cubic-bezier(0.22, 1, 0.36, 1)";
   const selector = "#root header .brand";
   const overlay = document.createElement("div");
@@ -4169,8 +4180,8 @@ const r103IntroLayer = `
     const originals = [source].concat(Array.from(source.querySelectorAll("*")));
     const copies = [clone].concat(Array.from(clone.querySelectorAll("*")));
     const properties = [
-      "color", "fill", "fill-opacity", "fill-rule",
-      "stroke", "stroke-width", "stroke-opacity",
+      "fill-opacity", "fill-rule",
+      "stroke-width", "stroke-opacity",
       "stroke-linecap", "stroke-linejoin", "stroke-dasharray",
       "stroke-dashoffset", "paint-order", "vector-effect",
       "stop-color", "stop-opacity"
@@ -4203,7 +4214,7 @@ const r103IntroLayer = `
       "font-family", "font-size", "font-weight", "font-style",
       "font-stretch", "font-kerning", "font-feature-settings",
       "font-variation-settings", "letter-spacing", "line-height",
-      "text-transform", "color", "word-spacing"
+      "text-transform", "word-spacing"
     ];
     properties.forEach(function (property) {
       lockup.style.setProperty(property, style.getPropertyValue(property));
