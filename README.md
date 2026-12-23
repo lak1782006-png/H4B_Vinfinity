@@ -4,10 +4,8 @@
 
 CashCompass is an explainable, governance-first Working Capital Financing Agent for Vietnamese SMEs and Household Businesses (HKD), built for **VPBank Hack4Biz 2026 Round 2 (Topic 1)**.
 
-> **Live Full-Stack Web App (Vercel + Render FastAPI):** https://h4-b-vinfinity.vercel.app/  
-> **R80 Visual Showcase (Green Motion Standalone):** https://h4-b-vinfinity.vercel.app/CashCompass_R80_Demo.html  
-> **Live Backend API (Swagger `/docs` · Health):** https://cashcompass-api.onrender.com/docs · https://cashcompass-api.onrender.com/api/v1/health  
-> *Note: Render Free Tier spins down after ~15 min of inactivity (first request wakes up in ~30–50s); the frontend automatically falls back to synced offline data during cold starts and switches to live FastAPI (`gemini-3.5-flash-lite`) once awake.*
+> **Live Full-Stack Web App (R80 Green Motion + Live FastAPI + Gemini 3.5):** https://h4-b-vinfinity.vercel.app/  
+> *Backend API Swagger (`/docs` · Health): https://cashcompass-api.onrender.com/docs · https://cashcompass-api.onrender.com/api/v1/health — Render Free Tier spins down after ~15 min of inactivity (~30–50s wake-up); the web app runs seamlessly offline during cold starts and auto-switches to live FastAPI once awake. To upgrade the visual UI in future iterations (`R81+`), simply replace `frontend/demo/CashCompass_Latest_Demo.html` and push to `main`.*
 
 ---
 

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite --configLoader native",
     "demo": "npm run build && node scripts/export.mjs",
-    "build": "tsc -b && vite build --configLoader native",
+    "build": "tsc -b && vite build --configLoader native && node scripts/inject_live_r_app.mjs",
     "preview": "vite preview --configLoader native",
     "typecheck": "tsc --noEmit",
     "build:live": "tsc -b && vite build --configLoader native --mode live --outDir dist-live",
