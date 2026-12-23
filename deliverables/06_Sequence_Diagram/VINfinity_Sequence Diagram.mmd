@@ -1,81 +1,56 @@
 sequenceDiagram
     autonumber
-    participant UI as RM/SME (UI)
-    participant API as FastAPI (backend/main.py)
-    participant CORE as Core Engine (src/core)
-    participant ML as ML Cold-Start (src/ml)
-    participant AGENT as Orchestrator + 8 Tools
-    participant GW as LLMGateway (Gemini→OpenAI→Det.)
-    participant RAG as Legal RAG
-    participant STORE as Store + Audit SHA-256
-    participant CHK as Credit Checker
+    participant SME as SME / HKD Owner (Self-Service Portal)
+    participant RM as Relationship Manager (Maker)
+    participant CHK as Credit Checker (Independent 4-Eyes)
+    participant ENG as CashCompass Engine (0-LLM Math)
+    participant AI as AI Advisory Copilot (PII-Safe)
+    participant GOV as Governance & Audit (Consent · SLA · SHA-256)
 
-    rect rgb(238, 246, 242)
-    Note over UI,CHK: 1. Analyze
-    UI->>API: GET /api/v1/cases/{sme_id}/analyze?role=&scenario_id=
-    Note over API: _enforce_sme_actor_isolation (O-12 simulated header; 403 on mismatch/blank)
-    API->>CORE: evaluate_case_core() (B(k), Appendix A, R-18 MILP, CFaR, R-19/R-19b)
-    CORE-->>API: cf, wc, decision
-    API->>ML: compute_ml_signals() (P0 read-only)
-    ML-->>API: seasonal_overlay, health_score, anomaly_detector
-    API->>STORE: build_governance() (SHA-256 fingerprint, SLA AC-08-03, consent)
-    STORE-->>API: GovernanceState
-    alt role=sme & !advice_visible
-        API-->>UI: Pre-approval firewall (decision=None, hide benefit & CIC)
-    else RM or approved SME
-        API-->>UI: AnalyzeResponse (SME hides RAROC break-even)
+    rect rgb(239, 246, 255)
+    Note over SME,GOV: 01. Independent SME Self-Service & Data Consent (PDPL 91/2025)
+    SME->>ENG: Explore 26-week cashflow forecast & test What-If scenarios
+    ENG-->>SME: Show trough, safety buffer & funding need (advice locked behind firewall)
+    SME->>GOV: Grant Data Sharing & CIC Consent (C1) via confirmation modal
+    GOV-->>SME: Unlock Best Engine Option (9.77% RAROC strictly hidden)
+    SME->>AI: Click 1-touch plain-language AI explanation (isolated from RM)
+    AI-->>SME: Return verified explanation + legal citations (PII masked)
+    alt Credit Case (SME0009 / SME1091)
+        SME->>GOV: Choose Request Financing OR Not Now
+    else Structural Loss (SME0007 · R-19)
+        SME->>GOV: Non-Credit Recovery Plan only (0 loan button)
+    else Withdraw Consent
+        SME->>GOV: Instant re-lock & wipe SME session (RM untouched)
     end
     end
 
-    rect rgb(251, 248, 239)
-    Note over UI,CHK: 2. What-If / Call-Note
-    alt POST /what-if
-        UI->>API: POST /api/v1/cases/{sme_id}/what-if
-    else POST /call-note
-        UI->>API: POST /api/v1/cases/{sme_id}/call-note
-        Note over API: Pre-approval SME 403 → mask_pii_first()
-        API->>AGENT: parse_call_note_assisted(masked_note)
-        AGENT-->>API: extracted_adjustments
-    end
-    API->>CORE: simulate_what_if_cashflow() + evaluate_decision()
-    CORE-->>API: adjusted_need, beyond_w26, adjusted_rec
-    API->>STORE: Save scenario SCN-... + audit WHAT_IF_SIMULATED / CALL_NOTE_PARSED
-    API-->>UI: WhatIfResponse / CallNoteParseResponse
+    rect rgb(253, 248, 236)
+    Note over SME,GOV: 02. RM Portfolio Triage, What-If Stress Test & AI Copilot
+    RM->>ENG: Open 4-case portfolio & inspect 26w forecast + product ranking
+    ENG-->>RM: Return options, VPBank benchmark (9.77% RM-only) & 10-criterion matrix (A1–A10)
+    RM->>AI: Enter client call note ("All receipts +2w, revenue -5%" / "Supplier +15d")
+    AI->>ENG: Mask PII → extract parameters → run deterministic What-If
+    ENG-->>RM: Auto-populate form in 1 step (+ Undo) + 1.5% early-collection savings
+    RM->>AI: Ask AI Assistant for strengths, risks, docs & Vietnam regulations
+    AI-->>RM: Return grounded bilingual (VI/EN) brief (fail-closed critic)
     end
 
-    rect rgb(242, 246, 251)
-    Note over UI,CHK: 3. Chat (AI Advisory + Legal/Compliance Critic)
-    UI->>API: POST /api/v1/cases/{sme_id}/chat
-    Note over API: mask_pii_first → scan_multi_turn_injection → scan_cross_sme_leakage → missing_data_gate
-    API->>AGENT: AgentOrchestrator.run_chat()
-    Note over AGENT: select_and_run_tools() (8 read-only tools)
-    AGENT->>RAG: query_legal_rag(as_of_date)
-    RAG-->>AGENT: citations (2026.12.20-v2-audited)
-    alt pre_approval_sme or !_should_call_llm()
-        Note over AGENT: Deterministic allowlisted reply only (no external LLM)
-    else RM or approved SME with LLM key & auto mode
-        Note over AGENT,GW: Production requires customer consent & PDPL Art. 20/21 A05 filing
-        AGENT->>GW: LLMGateway.generate(store=False)
-        GW-->>AGENT: reply + trace_id
-    end
-    Note over AGENT: _critic_verify() (approval, cross-SME, fraud, RAROC, verify_numbers)
-    AGENT-->>API: AgentChatResult (fail-closed fallback if violated)
-    API->>STORE: append_audit(AI_CHAT_ANSWERED, prompt_version, prompt_sha256)
-    API-->>UI: ChatResponse + GuardrailReport
+    rect rgb(242, 250, 246)
+    Note over SME,GOV: 03. RM Verification, Evidence & Maker Submission
+    RM->>ENG: Verify documents (3/3 or 4/4), record evidence & optional override reason
+    RM->>GOV: Attest accuracy & submit advisory package for 4-Eyes review
+    Note over GOV: Active C1 consent · No loan-approval promise · 100% numeric match · Freeze SHA-256
+    GOV-->>RM: Pending Review (SME1338 submits conditionally with A10 320.74M gap flag)
     end
 
-    rect rgb(253, 243, 244)
-    Note over UI,CHK: 4. Maker-Checker & Report
-    UI->>API: POST /api/v1/cases/{sme_id}/review/submit
-    Note over API: C1 consent (409), approval check (422), R-19b gate (409), verify_numbers (422)
-    API->>STORE: Freeze frozen_fingerprint_sha256, PENDING_REVIEW, REVIEW_SUBMITTED
-    API-->>UI: ReviewStateResponse (advice_visible=False)
-    CHK->>API: POST /api/v1/cases/{sme_id}/review/decide
-    Note over API: Maker≠Checker (403), backdate/AC-08-01b/FP/SLA AC-08-03/R-19b (409)
-    API->>STORE: APPROVE → advice_visible=True + audit REVIEW_APPROVE
-    API-->>CHK: ReviewStateResponse
-    UI->>API: GET /api/v1/cases/{sme_id}/report?role=sme
-    API->>RAG: select_case_citations()
-    RAG-->>API: case-specific citations
-    API-->>UI: ReportResponse (mask_sme_decision applied)
+    rect rgb(254, 242, 244)
+    Note over SME,GOV: 04. Independent 4-Eyes Checker Review, SLA Lock & Controlled Release
+    CHK->>GOV: Open side-by-side comparison (Engine vs RM, evidence & history)
+    CHK->>GOV: Run Disbursement SLA Check (Review Date + Lead Days <= Due Date)
+    alt SLA Violated (SME1091 on 18/12) OR Unverified Gap (SME1338 A10: 320.74M)
+        Note over CHK,GOV: APPROVE Hard-Locked (Request Changes / Reject Only)
+    end
+    CHK->>GOV: Independent decision (Maker != Checker): Approve / Request Changes / Reject
+    GOV-->>CHK: Append immutable SHA-256 audit & show decision outcome
+    GOV-->>SME: Deliver formal advisory report (Live CIC Gate C2 deferred to Stage 6)
     end
