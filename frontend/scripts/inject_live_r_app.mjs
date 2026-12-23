@@ -4860,6 +4860,7 @@ a[href*="#/linked/"] {
           '<span class="cc-sai-pill">' + tr("✓ Che PII", "✓ PII masked") + '</span>' +
           '<span class="cc-sai-pill">' + tr("✓ Số liệu đối chiếu tất định", "✓ Numbers verified") + '</span>' +
           '<span class="cc-sai-pill">' + tr("✓ Có trích dẫn", "✓ Citations") + '</span>' +
+          '<span class="cc-sai-pill">' + tr("Sandbox tham khảo · Tách biệt tư vấn phát hành (§6.4)", "Stateless sandbox · Separate from released advice (§6.4)") + '</span>' +
         '</div>' +
         '<div class="cc-sai-chips">' +
           '<button type="button" data-kind="short">' + tr("Giải thích ngắn gọn phương án này", "Explain this option simply") + '</button>' +
@@ -5037,6 +5038,24 @@ a[href*="#/linked/"] {
         }
       }
       if (note && note.textContent !== c2Desired) note.textContent = c2Desired;
+      const tierMap = {
+        SME0009: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — Market scope + > 5 tỷ).", "BRD v3.0 tier: ENHANCED (4-Eyes required — Market scope + > VND 5bn)."),
+        SME1091: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — CIC 2 + thiếu 2 chứng từ).", "BRD v3.0 tier: ENHANCED (4-Eyes required — CIC 2 + 2 missing docs)."),
+        SME0007: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — R-19 lỗ cấu trúc).", "BRD v3.0 tier: ENHANCED (4-Eyes required — R-19 structural loss)."),
+        SME1338: tr("Phân tầng BRD v3.0: BLOCKED (Gate A) → ENHANCED (E-05) sau khi gỡ khóa.", "BRD v3.0 tier: BLOCKED (Gate A) → ENHANCED (E-05) once resolved."),
+      };
+      const tierDesired =
+        (tierMap[revId] || tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc).", "BRD v3.0 tier: ENHANCED (4-Eyes required).")) +
+        " " +
+        tr("MVP hiện giữ 100% 4 mắt; nhánh STANDARD (RM tự duyệt + hậu kiểm QA) là Roadmap Phase 2.", "MVP enforces 100% 4-Eyes; STANDARD (RM self-release + QA sampling) is Phase 2 Roadmap.");
+      let tierNote = document.getElementById("cc-r101-tier-note");
+      if (!tierNote && note && note.parentElement) {
+        tierNote = document.createElement("div");
+        tierNote.id = "cc-r101-tier-note";
+        tierNote.style.cssText = "margin-top:6px;padding:6px 10px;border-radius:8px;background:#E3F5EC;border:1px solid #B5DEC7;color:#063729;font-size:11.5px;line-height:1.45;";
+        note.insertAdjacentElement("afterend", tierNote);
+      }
+      if (tierNote && tierNote.textContent !== tierDesired) tierNote.textContent = tierDesired;
     }
   };
 
