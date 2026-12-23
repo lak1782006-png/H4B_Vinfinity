@@ -2802,7 +2802,8 @@ replaceExactHtml(
   "[li.querySelector('.r69-module-link'),['backgroundColor','opacity','height']]",
   "[li.querySelector('.r69-module-link'),['backgroundColor']]",
 );
-// Images 2, 3, 4 & 5: Enable Stage 2 count-up, slow charts/KPIs 50% (1000->2000ms), moderate Stage 3 (1600->2600ms)
+// Images 1–4: Enable Stage 2 count-up, make R90Number count-ups near-instant (~110ms), keep chart/bar reveals smooth.
+// Image 5: Speed up Stage 3 Advisory review process animation by 35% (2600ms / 1.35 ≈ 1926ms).
 replaceExactHtml(
   "R97 enable Stage 2 KPI animation",
   "if(stage===2)return;",
@@ -2811,7 +2812,12 @@ replaceExactHtml(
 replaceExactHtml(
   "R97 slow showcase durations",
   "const start=performance.now()+100,duration=stage===3?1600:1000;",
-  "const start=performance.now()+100,duration=stage===3?2600:2000;",
+  "const start=performance.now()+(stage===3?100:0),duration=stage===3?1926:2000;",
+);
+replaceExactHtml(
+  "R104 near-instant number count-ups",
+  'function R90Number({value,format,prefix=""}){const progress=L.useContext(R90Progress);return prefix+format(value*progress)}',
+  'function R90Number({value,format,prefix=""}){const progress=L.useContext(R90Progress),fast=progress<=0?0:Math.min(1,progress*18);return prefix+format(value*fast)}',
 );
 replaceExactHtml(
   "R97 sequential Stage 3 step fade variables",
