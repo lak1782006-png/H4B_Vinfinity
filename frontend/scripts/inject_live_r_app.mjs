@@ -2948,9 +2948,19 @@ replaceExactHtml(
   "S>=5&&!o&&D(!1)",
 );
 replaceExactHtml(
+  "R99 autoRef guard for auto-consent",
+  ',R=()=>D(!1);L.useEffect(()=>{S>=5&&!o&&D(!1)},[S,o]),L.useEffect(()=>{',
+  ',autoRef=L.useRef(!1),R=()=>{autoRef.current||D(!1)};L.useEffect(()=>{S>=5&&!o&&D(!1)},[S,o]),L.useEffect(()=>{',
+);
+replaceExactHtml(
   "R99 continuous Play timer",
   "if(S===4||S===6||C.durationMs===null){D(!1);return}if(S===5&&!o){D(!1);return}const W=window.setTimeout(()=>{const ee=S+1;if(ee===4&&!o){D(!1),x(4);return}ee===6&&D(!1),x(ee)},C.durationMs)",
-  'if(S===6||(S>=5&&!o)){D(!1);return}if(S===4&&!o){const W=window.setTimeout(()=>{const btn=[...document.querySelectorAll(".ct-device .owner button")].find(b=>/Đồng ý sử dụng dữ liệu|Grant consent/i.test(b.textContent||""));btn&&btn.click()},700);return()=>window.clearTimeout(W)}const W=window.setTimeout(()=>{const ee=S+1;ee===6&&D(!1),x(ee)},C.durationMs??4500)',
+  'if(S===6||(S>=5&&!o)){D(!1);return}if(S===4&&!o){let cancelled=!1,timer=0,tries=0;const run=()=>{if(cancelled)return;const btn=[...document.querySelectorAll(".ct-device .owner button")].find(b=>/Đồng ý sử dụng dữ liệu|Grant consent/i.test(b.textContent||""));if(btn){btn.scrollIntoView({block:"center",behavior:"smooth"});autoRef.current=!0;try{btn.click()}finally{autoRef.current=!1}return}if(tries++<12)timer=window.setTimeout(run,180)};timer=window.setTimeout(run,700);return()=>{cancelled=!0,window.clearTimeout(timer)}}const W=window.setTimeout(()=>{const ee=S+1;ee===6&&D(!1),x(ee)},C.durationMs??4500)',
+);
+replaceExactHtml(
+  "R99 step 4 gate note while auto-playing",
+  'S===4&&!o&&t.jsx("p",{className:"ct-gate-note",role:"status",children:h("Đã tạm dừng tại bước cấp quyền. Tự bật cả hai quyền bên trong mục Hồ sơ rồi bấm Tiếp.","Paused at the consent gate. Enable both permissions in Files, then select Next.")})',
+  'S===4&&!o&&t.jsx("p",{className:"ct-gate-note",role:"status",children:E?h("Đang tự động bấm cấp quyền trên điện thoại và tiếp tục…","Auto-granting consent on the phone and continuing…"):h("Đã tạm dừng tại bước cấp quyền. Tự bật cả hai quyền bên trong mục Hồ sơ rồi bấm Tiếp.","Paused at the consent gate. Enable both permissions in Files, then select Next.")})',
 );
 replaceExactHtml(
   "R99 continuous Play button Replay on Step 6",
