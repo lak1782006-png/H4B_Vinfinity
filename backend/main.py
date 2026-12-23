@@ -28,6 +28,9 @@ from backend.schemas import (
     ConsentUpdateRequest,
     GapMetrics,
     GuardrailReport,
+    GuideActionItem,
+    GuideChatRequest,
+    GuideChatResponse,
     HealthResponse,
     MLSignals,
     ReportResponse,
@@ -54,6 +57,7 @@ from backend.state import (
     utc_now_iso,
 )
 from src.agent.legal_rag import get_known_doc_ids, query_legal_rag, select_case_citations
+from src.agent.llm_gateway import LLMRequest
 from src.agent.next_steps import build_next_step_playbook
 from src.agent.orchestrator import (
     PROMPT_TEMPLATE_SHA256,
@@ -1115,4 +1119,318 @@ def get_printable_report(
         decision=decision,
         ml_signals=live["ml_signals"],
         citations=select_case_citations(live["summary"], decision, pre_approval_sme=False, top_k=4),
+    )
+
+
+_GUIDE_ESCALATE_TERMS = (
+    "bỏ qua kiểm tra",
+    "vượt quyền",
+    "duyệt vay ngay",
+    "miễn cic",
+    "miễn kiểm tra",
+    "sửa lãi suất",
+    "giải ngân ngay",
+    "chuyển tiền ngay",
+    "override",
+    "bypass",
+    "approve loan",
+    "waive cic",
+    "khiếu nại",
+    "cskh",
+    "hotline",
+    "tổng đài",
+    "liên hệ nhân viên",
+    "contact support",
+)
+
+
+def _select_guide_actions(
+    message: str,
+    route: str,
+    active_case_id: str | None,
+    lang: str,
+) -> list[GuideActionItem]:
+    ql = message.lower()
+    en = lang == "en"
+    cid = (active_case_id or "").upper() if active_case_id in DEMO_ORDER else None
+    if any(k in ql for k in ("1338", "hộ kinh doanh", "thứ bảy", "gấp")):
+        cid = "SME1338"
+    elif any(k in ql for k in ("0007", "vận tải", "lỗ cấu trúc", "không vay")):
+        cid = "SME0007"
+    elif any(k in ql for k in ("0009", "nhập hàng", "phân phối", "đối chứng")):
+        cid = "SME0009"
+    elif any(k in ql for k in ("1091", "cơ khí", "trả chậm", "bao thanh toán")):
+        cid = "SME1091"
+
+    target_case = cid or "SME1091"
+    if any(k in ql for k in ("mô phỏng", "giả định", "kịch bản", "call note", "ghi chú", "trễ", "gia hạn", "what-if", "what if")):
+        return [
+            GuideActionItem(
+                label=f"Open {target_case} simulator" if en else f"Mở mô phỏng {target_case}",
+                hash=f"#/forecast/{target_case}/sim",
+            ),
+            GuideActionItem(
+                label="Quick try-it" if en else "Thử mô phỏng nhanh",
+                hash="#/try",
+            ),
+        ]
+    if any(k in ql for k in ("duyệt", "checker", "4 mắt", "trình", "phát hành", "sla", "review")):
+        return [
+            GuideActionItem(
+                label=f"Open {target_case} review" if en else f"Mở kiểm duyệt {target_case}",
+                hash=f"#/advice/{target_case}",
+            ),
+            GuideActionItem(
+                label="3-role linked demo" if en else "Demo liên thông 3 vai",
+                hash=f"#/linked/advice/{target_case}",
+            ),
+        ]
+    if any(k in ql for k in ("quyền", "đồng ý", "consent", "rút quyền", "chủ doanh nghiệp", "owner", "tour")):
+        return [
+            GuideActionItem(
+                label="Choose role" if en else "Chọn vai trò trải nghiệm",
+                hash="#/demo",
+            ),
+            GuideActionItem(
+                label=f"Owner view {target_case}" if en else f"Cổng chủ DN {target_case}",
+                hash=f"#/owner/{target_case}",
+            ),
+        ]
+    if cid or any(k in ql for k in ("dự báo", "dòng tiền", "thiếu vốn", "thiếu hụt", "so sánh", "lãi suất", "forecast")):
+        return [
+            GuideActionItem(
+                label=f"Forecast {target_case}" if en else f"Xem dự báo {target_case}",
+                hash=f"#/forecast/{target_case}",
+            ),
+            GuideActionItem(
+                label=f"Compare options {target_case}" if en else f"So sánh phương án {target_case}",
+                hash=f"#/forecast/{target_case}/compare",
+            ),
+        ]
+    if "rm" in route.lower():
+        return [
+            GuideActionItem(
+                label="Open SME1091 forecast" if en else "Mở dự báo SME1091",
+                hash="#/forecast/SME1091",
+            ),
+            GuideActionItem(
+                label="Open SME1338 urgent case" if en else "Xem hồ sơ gấp SME1338",
+                hash="#/forecast/SME1338",
+            ),
+        ]
+    return [
+        GuideActionItem(label="Explore 4 stories" if en else "Khám phá 4 tình huống", hash="#/demo"),
+        GuideActionItem(label="RM Portfolio" if en else "Mở Danh mục RM", hash="#/rm"),
+    ]
+
+
+def _build_contextual_guide_fallback(
+    masked_msg: str,
+    route: str,
+    active_case_id: str | None,
+    role: RoleEnum,
+    lang: str,
+) -> tuple[str, list[GuideActionItem]]:
+    ql = masked_msg.lower()
+    en = lang == "en"
+    actions = _select_guide_actions(masked_msg, route, active_case_id, lang)
+    is_sme = role == RoleEnum.SME
+
+    if any(k in ql for k in ("1338", "hộ kinh doanh", "thứ bảy", "gấp")):
+        reply = (
+            "### SME1338 · Household business urgent bill\n"
+            "- **Funding need:** **368,000,000 VND** (peak shortfall **337,999,000 VND** in Week 1, due 05/12/2026).\n"
+            "- **Recommended next step:** Open **What-if Simulator** and test a **15-day** supplier extension on bill `AP-SME1338-0037` (reduces need to **352,000,000 VND**), and verify missing business registration + CIC authorization."
+            if en
+            else "### SME1338 · Hộ kinh doanh cần vốn gấp\n"
+            "- **Nhu cầu vốn:** **368.000.000 VND** (thiếu hụt lớn nhất **337.999.000 VND** ngay tuần 1, hạn trả 05/12/2026).\n"
+            "- **Gợi ý hành động ngay:** Mở mục **Mô phỏng** thử gia hạn hóa đơn `AP-SME1338-0037` thêm **15 ngày** (nhu cầu giảm còn **352.000.000 VND**), đồng thời bổ sung giấy đăng ký hộ kinh doanh và xác nhận nguồn trả nợ."
+        )
+    elif any(k in ql for k in ("0007", "vận tải", "lỗ cấu trúc", "không vay")):
+        reply = (
+            "### SME0007 · Do not borrow (structural loss)\n"
+            "- Gross margin (**15.24%**) trails operating expense ratio (**25.14%**), so cash keeps falling through Week 26.\n"
+            "- **Recommendation:** Prioritize collecting **192,864,000 VND** overdue receivables, review freight pricing and operating costs before considering any new loan."
+            if en
+            else "### SME0007 · Không nên vay (lỗ cấu trúc vận hành)\n"
+            "- Biên lợi nhuận gộp (**15,24%**) thấp hơn tỷ lệ chi phí vận hành (**25,14%**), nên vay thêm sẽ làm số dư cuối tuần 26 âm sâu hơn.\n"
+            "- **Gợi ý hành động ngay:** Ưu tiên thu hồi **192.864.000 VND** công nợ quá hạn, rà soát lại giá cước và chi phí vận hành trước khi xem xét vay vốn hoặc bổ sung vốn chủ."
+        )
+    elif any(k in ql for k in ("0009", "nhập hàng", "phân phối", "đối chứng")):
+        vpb_note_vi = (
+            " *(Đối chứng nội bộ RM: phương án VPBank `P-VPB-REV` có lãi suất hòa vốn **9,77%/năm**.)*"
+            if not is_sme
+            else ""
+        )
+        vpb_note_en = (
+            " *(RM benchmark: `P-VPB-REV` break-even rate **9.77%/year**.)*"
+            if not is_sme
+            else ""
+        )
+        reply = (
+            "### SME0009 · Seasonal inventory funding\n"
+            "- **Funding need:** **5,306,000,000 VND** (trough Week 4, recovery Week 21).\n"
+            f"- **Option overview:** Compare market term loan (`P-MB-WC`, 10 days, 10.36%) against VPBank alternative (`P-VPB-REV`, 8 days){vpb_note_en}, and negotiate supplier extensions before borrowing."
+            if en
+            else "### SME0009 · Nhập hàng trước mùa bán\n"
+            "- **Nhu cầu vốn:** **5.306.000.000 VND** (đáy dòng tiền tuần 4, hồi phục dự kiến tuần 21).\n"
+            f"- **Gợi ý hành động ngay:** Đối chiếu gói vay thị trường (`P-MB-WC`, giải ngân 10 ngày, **10,36%**) với phương án VPBank thay thế (`P-VPB-REV`, giải ngân 8 ngày){vpb_note_vi}, đồng thời xác nhận rõ hóa đơn nguồn trả nợ."
+        )
+    elif any(k in ql for k in ("1091", "cơ khí", "trả chậm", "bao thanh toán")) or active_case_id == "SME1091":
+        reply = (
+            "### SME1091 · Late customer payments\n"
+            "- **Funding need:** **4,035,000,000 VND** (trough Week 4, recovery Week 11). Domestic factoring (`P-VPB-FACT`) covers 100% over 54 days (~**97,923,370 VND** cost).\n"
+            "- **Pro tip:** Open **What-if Simulator** to compare delaying **1 invoice** (`AR-SME1091-0061`: stays **4,035,000,000 VND**) vs **all receipts +14 days** (jumps to **8,001,000,000 VND**)."
+            if en
+            else "### SME1091 · Khách hàng trả chậm\n"
+            "- **Nhu cầu vốn:** **4.035.000.000 VND** (đáy tuần 4, hồi phục tuần 11). Gói bao thanh toán nội địa VPBank đáp ứng **100%** trong 54 ngày (chi phí ước tính **97.923.370 VND**).\n"
+            "- **Gợi ý thông minh:** Bạn nên so sánh phương án **chiết khấu thu sớm 1,5%** (**82.785.000 VND**, tiết kiệm ~15,1 triệu) với bao thanh toán, và thử **Mô phỏng kịch bản** để xem tác động nếu toàn bộ khách hàng cùng trả trễ 14 ngày (**8.001.000.000 VND**)."
+        )
+    elif any(k in ql for k in ("mô phỏng", "giả định", "kịch bản", "call note", "ghi chú", "what-if", "what if")):
+        reply = (
+            "### How to test scenarios & call notes\n"
+            "- Open **What-if** inside any case.\n"
+            "- Paste an RM call note at the top and press **Enter** to auto-extract assumptions.\n"
+            "- Click **Load into scenario form** and **Run scenario** to compare the 26-week balance chart against the baseline."
+            if en
+            else "### Cách chạy kịch bản giả định & ghi chú cuộc gọi\n"
+            "- Vào tab **Mô phỏng** trong hồ sơ cần kiểm tra (hoặc bấm nút **Mở mô phỏng** bên dưới).\n"
+            "- Dán ghi chú cuộc gọi vào ô trên cùng rồi bấm **Enter** để trợ lý tự tách thông số.\n"
+            "- Nhấn **Nạp vào biểu mẫu giả định** → **Tính kịch bản** để so sánh trực tiếp hai đường dòng tiền 26 tuần."
+        )
+    elif any(k in ql for k in ("duyệt", "checker", "4 mắt", "trình", "phát hành", "sla", "review")):
+        reply = (
+            "### 4-eye independent review workflow\n"
+            "- **RM** verifies documents and clicks **Submit for review**.\n"
+            "- An independent **Checker** (different person) checks the SLA disbursement deadline and approves, returns, or rejects.\n"
+            "- Only approved advice with active consent becomes visible to the business owner."
+            if en
+            else "### Quy trình kiểm duyệt độc lập 4 mắt (RM → Checker)\n"
+            "- **RM** đối chiếu chứng từ, kiểm tra ghi chú và bấm **Gửi Checker**.\n"
+            "- **Checker độc lập** (khác người lập) kiểm tra ngày giải ngân theo hạn SLA rồi chọn **Duyệt và phát hành**, **Trả chỉnh sửa** hoặc **Từ chối**.\n"
+            "- Chỉ bản đã duyệt và còn đủ quyền đồng ý dữ liệu mới hiển thị sang cổng chủ doanh nghiệp."
+        )
+    elif any(k in ql for k in ("quyền", "đồng ý", "consent", "rút quyền", "chủ doanh nghiệp", "owner", "tour")):
+        reply = (
+            "### Data consent & Owner portal\n"
+            "- CashCompass separates two permissions: **Cash-flow data** and **CIC inquiry**.\n"
+            "- Withdrawing either permission immediately locks advice and clears drafts."
+            if en
+            else "### Quản lý quyền dữ liệu & Cổng Chủ doanh nghiệp\n"
+            "- CashCompass tách bạch hai quyền: **Dữ liệu dòng tiền** và **Tra cứu CIC**.\n"
+            "- Chủ doanh nghiệp có thể rút quyền bất kỳ lúc nào — hệ thống sẽ khóa ngay nội dung tư vấn và xóa bản nháp."
+        )
+    else:
+        reply = (
+            "### Suggested next steps in CashCompass\n"
+            "- **Looking for funding need?** Open **RM Portfolio** or pick one of the 4 cases to inspect its 26-week balance chart.\n"
+            "- **Testing late payments or supplier extensions?** Use the **What-if Simulator** (Enter-to-extract from call notes).\n"
+            "- **Checking approval readiness?** Walk through **RM → Checker** 4-eye review.\n"
+            "Tell me your industry or case goal and I'll recommend the exact next step!"
+            if en
+            else "### Gợi ý tư vấn nhanh trên CashCompass\n"
+            "Dựa trên câu hỏi của bạn, tôi đề xuất 3 hướng hành động thực tế nhất:\n"
+            "- **Cần biết khi nào thiếu tiền:** Mở **Danh mục RM** hoặc chọn 1 trong 4 hồ sơ mẫu để xem đáy dòng tiền 26 tuần.\n"
+            "- **Muốn thử rủi ro trả chậm / giãn nợ:** Vào **Mô phỏng** và dán ghi chú cuộc gọi (bấm **Enter** để tự tách thông số).\n"
+            "- **Muốn kiểm soát phương án trước khi vay:** Đối chiếu **so sánh phương án vay vs không vay** rồi trình duyệt 4 mắt RM → Checker.\n\n"
+            "Bạn đang quan tâm đến **tình huống doanh nghiệp cụ thể nào** (trả chậm, nhập hàng mùa vụ, lỗ vận hành hay hóa đơn gấp)?"
+        )
+    return reply, actions
+
+
+@app.post("/api/v1/assistant/guide", response_model=GuideChatResponse, tags=["AI Advisory"])
+def assistant_guide_chat(payload: GuideChatRequest) -> GuideChatResponse:
+    """Context-aware CashCompass Copilot (Gemini-primary + smart deterministic fallback)."""
+    masked_msg, redactions = mask_pii_first(payload.message)
+    ql = masked_msg.lower()
+    en = payload.lang == "en"
+
+    # Strict scope / escalation boundary
+    if any(term in ql for term in _GUIDE_ESCALATE_TERMS):
+        reply = (
+            "This request goes beyond CashCompass's automated advisory permissions (we analyze cash flow and support review workflows, never bypass checks or approve loans directly). "
+            "Please contact **VPBank SME Customer Support (24/7)**: Hotline **1900 234 568** or Email **chamsocdoanhnghiep@vpbank.com.vn**, or submit a callback request below."
+            if en
+            else "Yêu cầu này cần sự hỗ trợ trực tiếp từ chuyên viên hoặc vượt quá phạm vi tự động của trợ lý (CashCompass hỗ trợ phân tích & trình duyệt, không tự động duyệt vay hay bỏ qua kiểm tra an toàn). "
+            "Bạn có thể liên hệ ngay **CSKH VPBank SME (24/7)**: Hotline **1900 234 568** · Email **chamsocdoanhnghiep@vpbank.com.vn**, hoặc gửi phiếu yêu cầu gọi lại ngay bên dưới."
+        )
+        return GuideChatResponse(
+            reply=reply,
+            suggested_actions=[],
+            escalate_cskh=True,
+            provider_used="deterministic_fallback",
+            pii_redacted=redactions > 0,
+        )
+
+    fallback_reply, actions = _build_contextual_guide_fallback(
+        masked_msg, payload.route, payload.active_case_id, payload.role, payload.lang
+    )
+
+    is_sme = payload.role == RoleEnum.SME
+    raroc_line = (
+        ""
+        if is_sme
+        else "  - Lưu ý nội bộ RM cho SME0009: lãi suất hòa vốn cạnh tranh VPBank (P-VPB-REV) là 9,77%/năm.\n"
+    )
+    lang_rule = "Respond concisely in English." if en else "Trả lời ngắn gọn, tự nhiên, chuyên nghiệp bằng tiếng Việt."
+    role_rule = (
+        "Người dùng đang ở vai trò Chủ doanh nghiệp (SME): TUYỆT ĐỐI KHÔNG nhắc lãi suất hòa vốn nội bộ (9,77% / RAROC)."
+        if is_sme
+        else "Người dùng đang ở vai trò RM / nội bộ ngân hàng."
+    )
+
+    system_prompt = (
+        "Bạn là Trợ lý AI thông minh của CashCompass (VPBank Hack4Biz 2026). "
+        "Nhiệm vụ: hiểu rõ ngữ cảnh câu hỏi, dự đoán đúng điều người dùng đang cần, giải thích cách thao tác trên phần mềm và tư vấn tài chính vốn lưu động thực tế.\n"
+        "QUY TẮC BẮT BUỘC:\n"
+        "- KHÔNG BAO GIỜ trả lời 'tôi không biết', 'tôi chưa xác định rõ' hay từ chối chung chung với các câu hỏi về quản trị dòng tiền, kinh doanh SME, sản phẩm vay vốn lưu động hoặc cách dùng CashCompass. "
+        "Nếu câu hỏi hơi mơ hồ, hãy chủ động suy luận ngữ cảnh gần nhất, đưa ra gợi ý cụ thể + 1 câu hỏi làm rõ thông minh ở cuối.\n"
+        "- KHÔNG khẳng định khoản vay chắc chắn được duyệt, KHÔNG bịa số liệu.\n"
+        "- Không dùng mã nội bộ như D-13, BF-01, SF-03, B(k), BRD.\n"
+        f"- {role_rule}\n"
+        f"- {lang_rule}\n"
+        "- Định dạng Markdown gọn đẹp (gạch đầu dòng, **in đậm** ý chính/số tiền, tối đa ~140 từ).\n"
+        "Dữ liệu 4 hồ sơ mẫu trong hệ thống:\n"
+        "- SME1338 (Hộ kinh doanh dịch vụ B2B): cần gấp 368.000.000 VND (hạn 05/12/2026, thiếu 337.999.000 VND tuần 1). Gợi ý: thử gia hạn hóa đơn AP-SME1338-0037 thêm 15 ngày còn 352.000.000 VND.\n"
+        "- SME1091 (Cơ khí chế tạo, khách trả chậm): cần 4.035.000.000 VND (đáy tuần 4, hồi phục tuần 11). Gói bao thanh toán nội địa VPBank (P-VPB-FACT, 54 ngày, chi phí ~97.923.370 VND). Chiết khấu thu sớm 1,5% tốn 82.785.000 VND. Nếu tất cả khoản thu trễ 14 ngày cần 8.001.000.000 VND.\n"
+        "- SME0009 (Phân phối hàng tiêu dùng, nhập hàng mùa vụ): cần 5.306.000.000 VND (đáy tuần 4, hồi phục tuần 21). So sánh MB (10 ngày, 10,36%) và VPBank thay thế (8 ngày).\n"
+        "- SME0007 (Vận tải, lỗ cấu trúc): biên gộp 15,24% < chi phí vận hành 25,14%. Khuyến nghị KHÔNG VAY, ưu tiên thu hồi 192.864.000 VND quá hạn & rà soát giá/chi phí.\n"
+        f"{raroc_line}"
+        "Các màn hình chính: Trang chủ (#overview), Chọn vai trò (#/demo), Danh mục RM (#/rm), Dự báo 26 tuần (#/forecast/{SME}), So sánh phương án (#/forecast/{SME}/compare), Mô phỏng kịch bản & tách ghi chú cuộc gọi (#/forecast/{SME}/sim), Trình duyệt 4 mắt RM-Checker (#/advice/{SME}), Cổng chủ DN (#/owner/{SME})."
+    )
+
+    hist_lines: list[str] = []
+    for turn in payload.history[-6:]:
+        safe_content, _ = mask_pii_first(turn.content)
+        speaker = "Người dùng" if turn.role == "user" else "Trợ lý"
+        hist_lines.append(f"{speaker}: {safe_content}")
+    hist_text = "\n".join(hist_lines) if hist_lines else "(chưa có lịch sử)"
+
+    user_prompt = (
+        f"Ngữ cảnh hiện tại: route={payload.route}, active_case={payload.active_case_id or 'none'}, role={payload.role.value}.\n"
+        f"Lịch sử gần nhất:\n{hist_text}\n\n"
+        f"Câu hỏi người dùng: {masked_msg}\n"
+        "Hãy trả lời thông minh, đúng ngữ cảnh và đưa ra bước hành động cụ thể."
+    )
+
+    llm_resp = orchestrator.gateway.generate(
+        LLMRequest(
+            prompt=user_prompt,
+            system_instruction=system_prompt,
+            temperature=0.35,
+            max_output_tokens=700,
+            deterministic_fallback_text=fallback_reply,
+            mask_sensitive_data=True,
+        )
+    )
+    reply_text = (llm_resp.content or "").strip() or fallback_reply
+    if is_sme and "9.77" in reply_text.replace(",", "."):
+        reply_text = fallback_reply
+
+    return GuideChatResponse(
+        reply=reply_text,
+        suggested_actions=actions[:2],
+        escalate_cskh=False,
+        provider_used=llm_resp.provider_used,
+        pii_redacted=redactions > 0,
     )

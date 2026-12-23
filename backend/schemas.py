@@ -401,3 +401,30 @@ class ReportResponse(BaseModel):
     decision: DecisionPackage
     ml_signals: MLSignals
     citations: list[LegalCitation]
+
+
+class GuideChatTurn(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., max_length=800)
+
+
+class GuideActionItem(BaseModel):
+    label: str
+    hash: str
+
+
+class GuideChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=1000)
+    route: str = Field(default="#overview", max_length=120)
+    active_case_id: str | None = Field(default=None, max_length=32)
+    role: RoleEnum = RoleEnum.RM
+    lang: Literal["vi", "en"] = "vi"
+    history: list[GuideChatTurn] = Field(default_factory=list, max_length=8)
+
+
+class GuideChatResponse(BaseModel):
+    reply: str
+    suggested_actions: list[GuideActionItem] = Field(default_factory=list)
+    escalate_cskh: bool = False
+    provider_used: str = "deterministic_fallback"
+    pii_redacted: bool = False

@@ -132,6 +132,20 @@ requireExactPatch(
     'className:"r61-back r81-menu-back",onClick:()=>window.ccR61Back(),"aria-label":copy("Quay lại","Back"),title:copy("Quay lại màn hình trước đó","Return to the previous view"),children:copy("Quay lại","Back")',
 );
 
+// Hook 5: Move "Đặt lại phiên RM" directly to the RIGHT of Checker inside .wf-tools (pure JSX, zero React DOM mismatch)
+requireExactPatch(
+  "Hook 5a (Remove Reset RM from rm-links)",
+  /className:"rm-links",children:\[(t\.jsxs\("a",\{className:"back",[\s\S]*?t\.jsx\("a",\{href:"#\/rm",children:x\("Danh mục RM","RM portfolio"\)\}\)),h\?y&&t\.jsxs\("button",\{type:"button",className:"rg-reset-btn",onClick:y,children:\[t\.jsx\(Pt,\{size:14,"aria-hidden":"true"\}\),x\("Đặt lại phiên RM","Reset RM session"\)\]\}\):t\.jsxs\("a",\{href:I,children:\[x\("Cổng chủ doanh nghiệp","Owner portal"\)," ↗"\]\}\)\]/,
+  (_, keepLinks) =>
+    `className:"rm-links",children:[${keepLinks},!h&&t.jsxs("a",{href:I,children:[x("Cổng chủ doanh nghiệp","Owner portal")," ↗"]})]`,
+);
+requireExactPatch(
+  "Hook 5b (Place Reset RM right of Checker in wf-tools)",
+  /(className:"wf-roles",role:"group","aria-label":x\("Vai trò mô phỏng","Simulated roles"\),children:\[[\s\S]*?children:"SME"\}\)\]\}\))(\]\}\))/,
+  (_, rolesJsx, closeWfTools) =>
+    `className:"cc-wf-right-tools",children:[t.jsxs("div",{${rolesJsx},h&&y&&t.jsxs("button",{type:"button",className:"rg-reset-btn",onClick:y,children:[t.jsx(Pt,{size:14,"aria-hidden":"true"}),x("Đặt lại phiên RM","Reset RM session")]})]})${closeWfTools}`,
+);
+
 // =========================================================================
 // Items 1 & 2: Strip internal spec jargon & clean half-VI / half-EN labels
 // (Preserves EN counterparts, API keys, formulas, and audit records)
@@ -243,7 +257,27 @@ const labelReplacements = [
   ['"Live FastAPI · Auto-Fallback"', '"Kết nối trực tuyến"'],
   ['"Đề xuất bổ sung · Chưa ghim"', '"Kịch bản giả định · Chưa lưu"'],
   ['l("Tự thử","Try it")', 'l("Mô phỏng nhanh","Try it")'],
+  ['m("Tự thử","Try it")', 'm("Mô phỏng nhanh","Try it")'],
   ['o("Ngày cần vốn theo API","API need date")', 'o("Ngày cần vốn dự kiến","Projected need date")'],
+
+  // Round 2 Google Doc feedback: replace remaining technical/mixed outcome badges & labels
+  ['outcomeLabel:l("FINANCE · Có đối chứng","FINANCE · Benchmarked")', 'outcomeLabel:l("Tài trợ · Có đối chứng","FINANCE · Benchmarked")'],
+  ['outcomeLabel:l("FINANCE · Bao thanh toán","FINANCE · Factoring")', 'outcomeLabel:l("Tài trợ · Bao thanh toán","FINANCE · Factoring")'],
+  ['outcomeLabel:l("R-19 · Không nên vay","R-19 · Do not borrow")', 'outcomeLabel:l("Lỗ cấu trúc · Không nên vay","Structural loss · Do not borrow")'],
+  ['h("→ Đi tới checklist hồ sơ gốc","→ Go to case checklist")', 'h("Đi tới danh mục hồ sơ gốc","Go to case checklist")'],
+  ['children:"Health "+U.healthScore+"/100"', 'children:f("Điểm dòng tiền ","Health ")+U.healthScore+"/100"'],
+  ['f("Bất thường quá khứ","Past anomaly")', 'f("Biến động cần lưu ý","Past anomaly")'],
+  ['f("Có ngoại lệ","Exception")', 'f("Cần kiểm tra","Needs review")'],
+  ['detailVi:"Thị trường (so sánh kèm VPBank Alternative P-VPB-REV)"', 'detailVi:"Thị trường (so sánh kèm phương án VPBank thay thế)"'],
+  ['đối chứng VPBank Alternative (P-VPB-REV) và hành động không vay.', 'đối chứng phương án VPBank thay thế và hành động không vay.'],
+  ['Mô phỏng What-If tách rõ 1 hóa đơn', 'Mô phỏng kịch bản tách rõ 1 hóa đơn'],
+  ['l("Mô phỏng What-If & so sánh phương án","What-If & policy evaluation")', 'l("Mô phỏng kịch bản & so sánh phương án","What-If & policy evaluation")'],
+  ['_="Mô phỏng What-If (SME1091)"', '_="Mô phỏng kịch bản (SME1091)"'],
+  ['Quy tắc R-19 chặn đề xuất vay', 'Nguyên tắc bảo vệ chặn đề xuất vay'],
+  ['Chờ Rules Engine xác nhận.', 'Chờ hệ thống quy tắc xác nhận.'],
+  ['h("Rules Engine đề xuất","Rules Engine pick")', 'h("Hệ thống quy tắc đề xuất","Rules Engine pick")'],
+  ['h("Giữ nguyên đề xuất của Rules Engine.","Kept the Rules Engine pick.")', 'h("Giữ nguyên đề xuất của hệ thống quy tắc.","Kept the Rules Engine pick.")'],
+  ['h("Thứ tự do Rules Engine xác định.', 'h("Thứ tự do hệ thống quy tắc xác định.'],
 ];
 
 for (const [from, to] of labelReplacements) {
@@ -341,13 +375,78 @@ const polishCss = `<style id="cashcompass-r88-ux-polish">
   }
 }
 
-/* --- Item 7: Resizable & Expandable Assistant Drawer + Rich Formatting + Chart --- */
+/* --- Item 7: Resizable & Expandable Assistant Drawer + Multi-Turn Scroll + Rich Formatting + Chart --- */
 :root dialog.assistant {
   width: var(--cc-assist-w, min(600px, 100vw)) !important;
   max-width: 100vw !important;
   min-width: min(320px, 100vw);
+  height: 100dvh !important;
+  max-height: 100dvh !important;
   transition: width 0.28s cubic-bezier(.2,.8,.25,1);
   overflow: visible;
+}
+:root dialog.assistant[open] {
+  display: flex !important;
+  flex-direction: column !important;
+}
+:root dialog.assistant > header,
+:root dialog.assistant > form {
+  flex: none !important;
+}
+:root dialog.assistant .answers {
+  flex: 1 1 auto !important;
+  min-height: 0 !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+}
+.cc-assist-history {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+  border-bottom: 1px dashed var(--border);
+}
+.cc-assist-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+.cc-assist-clear-btn {
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.cc-assist-clear-btn:hover {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+.cc-assist-turn {
+  display: grid;
+  gap: 7px;
+}
+.cc-assist-q {
+  justify-self: end;
+  max-width: 88%;
+  padding: 8px 12px;
+  border-radius: 13px 13px 4px 13px;
+  background: linear-gradient(135deg, #17603a, #24804a);
+  color: #fff;
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.cc-assist-turn .cc-ai-rich {
+  opacity: 0.94;
+  font-size: 13.5px;
 }
 :root dialog.assistant.cc-resizing {
   transition: none !important;
@@ -605,9 +704,10 @@ dialog.assistant p.answer.cc-raw-hidden {
   --sb-shadow: 0 18px 46px -14px rgba(13,52,32,.35);
   position: fixed;
   right: 18px;
-  bottom: 18px;
+  bottom: var(--cc-fab-bottom, 18px);
   z-index: 950;
   font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+  transition: bottom .14s ease-out;
 }
 :root[data-theme=dark] #cc-support-bot {
   --sb-bg: rgba(17,39,27,.97);
@@ -648,9 +748,10 @@ dialog.assistant p.answer.cc-raw-hidden {
 #cc-bot-panel {
   position: fixed;
   right: 18px;
-  bottom: 78px;
+  bottom: calc(var(--cc-fab-bottom, 18px) + 60px);
   width: min(410px, calc(100vw - 24px));
-  height: min(590px, calc(100dvh - 102px));
+  height: min(590px, calc(100dvh - var(--cc-fab-bottom, 18px) - 84px));
+  max-height: calc(100dvh - var(--cc-fab-bottom, 18px) - 84px);
   display: flex;
   flex-direction: column;
   border-radius: 20px;
@@ -892,7 +993,7 @@ dialog.assistant p.answer.cc-raw-hidden {
 @media (max-width: 480px) {
   #cc-support-bot {
     right: 12px;
-    bottom: 12px;
+    bottom: var(--cc-fab-bottom, 12px);
   }
   #cc-bot-fab span {
     display: none;
@@ -906,10 +1007,178 @@ dialog.assistant p.answer.cc-raw-hidden {
   #cc-bot-panel {
     right: 8px;
     left: 8px;
-    bottom: 68px;
+    bottom: calc(var(--cc-fab-bottom, 12px) + 56px);
     width: auto !important;
-    height: min(74dvh, 560px) !important;
+    height: min(74dvh, calc(100dvh - var(--cc-fab-bottom, 12px) - 72px)) !important;
   }
+}
+
+/* --- Round 2 Google Doc Feedback: Layout Polish, Story Cards, Consent, Reset & Arrows --- */
+/* Compact left-aligned consent card with larger title & subtitle */
+main.rm-case .rm-consent {
+  max-width: 560px !important;
+  margin-inline: 0 auto !important;
+  padding: 26px 30px !important;
+  border-left: 4px solid var(--accent) !important;
+  box-shadow: var(--cc-shadow);
+}
+main.rm-case .rm-consent h1 {
+  font-size: clamp(26px, 2.6vw, 32px) !important;
+  line-height: 1.25 !important;
+  margin-bottom: 10px !important;
+}
+main.rm-case .rm-consent p {
+  font-size: 16px !important;
+  line-height: 1.58 !important;
+  max-width: 48ch !important;
+  margin: 0 !important;
+}
+main.rm-case .rm-consent button {
+  margin-top: 20px !important;
+}
+
+/* Sleek single-row warning banner on Forecast page */
+@media (min-width: 768px) {
+  .forecast-page .r34-sf03 > .row {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 18px !important;
+  }
+  .forecast-page .r34-sf03 > .row > div {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  .forecast-page .r34-sf03 .r34-recheck {
+    flex: none !important;
+    justify-self: auto !important;
+    min-width: 196px !important;
+    min-height: 44px !important;
+  }
+}
+
+/* Centered subtitles & balanced section layouts */
+main.rg-page .rg-head p,
+main.ct-picker .ct-picker-sub,
+main.portfolio .r32-ml-note {
+  text-align: center !important;
+  margin-inline: auto !important;
+  max-width: 64ch !important;
+}
+main.portfolio .r32-ml-note {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+}
+main.rg-page .rg-choices .rg-option {
+  display: flex !important;
+  flex-direction: column !important;
+  height: 100% !important;
+}
+.cc-wf-right-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.cc-wf-right-tools .rg-reset-btn {
+  min-height: 38px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 680;
+  white-space: nowrap;
+}
+
+/* Bigger borderless icons + bigger bold SME codes on 4 story/case cards */
+#root #overview .cpStoryList button[aria-pressed] > svg,
+#root #overview .cpHeroSwitch button[aria-pressed] > svg,
+#root #overview .cpHeroSwitch button > svg,
+main.portfolio .rm-identity > svg {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  width: 34px !important;
+  height: 34px !important;
+  box-sizing: border-box !important;
+}
+/* Prevent 320px horizontal overflow on #/demo role gate */
+@media (max-width: 380px) {
+  main.rg-page {
+    padding-inline: 12px !important;
+    overflow-x: clip !important;
+  }
+  main.rg-page .rg-shell {
+    padding: 18px 14px !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+  main.rg-page .rg-choices {
+    grid-template-columns: 1fr !important;
+  }
+}
+#overview .cpStoryList button[aria-pressed=false] > svg,
+#overview .cpHeroSwitch button[aria-pressed=false] > svg {
+  color: var(--accent, #17603a) !important;
+}
+#overview .cpStoryList button[aria-pressed=true] > svg,
+#overview .cpHeroSwitch button[aria-pressed=true] > svg {
+  color: #fff !important;
+}
+#overview .cpStoryList button {
+  grid-template-columns: 38px minmax(0, 1fr) minmax(0, auto) !important;
+}
+#overview .cpHeroSwitch button {
+  grid-template-columns: 38px minmax(0, 1fr) !important;
+}
+#overview .cpStoryList button > span > small.cc-mono,
+#overview .cpHeroSwitch button small.cc-mono,
+main.portfolio .rm-identity small.cc-mono {
+  font-size: 16px !important;
+  font-weight: 800 !important;
+  letter-spacing: 0.02em !important;
+  line-height: 1.25 !important;
+}
+@media (max-width: 520px) {
+  #overview .cpStoryList button {
+    grid-template-columns: 34px minmax(0, 1fr) !important;
+  }
+  #overview .cpStoryList button[aria-pressed] > svg,
+  #overview .cpHeroSwitch button > svg {
+    width: 30px !important;
+    height: 30px !important;
+  }
+}
+
+/* Remove visually broken arrow design */
+main.ct-picker .ct-card .ct-card-arrow {
+  display: none !important;
+}
+main.rm-case a.wf-jump,
+main.rm-case button.wf-jump-btn {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  padding: 7px 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--border) !important;
+  background: var(--soft) !important;
+  color: var(--accent) !important;
+  text-decoration: none !important;
+  font-weight: 700 !important;
+  font-size: 13px !important;
+  margin-top: 8px !important;
+  width: fit-content !important;
+}
+main.rm-case a.wf-jump:hover,
+main.rm-case button.wf-jump-btn:hover {
+  border-color: var(--accent) !important;
+  filter: brightness(0.97);
 }
 @media print {
   #cc-support-bot { display: none !important; }
@@ -1262,7 +1531,43 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     }
   };
 
-  window.__ccLive = { probe, simulateWhatIf, parseCallNote, chat };
+  const guideChat = async (message, historyTurns, fallbackFn) => {
+    const clean = String(message || "").trim();
+    if (!clean) return fallbackFn();
+    const h = await probe();
+    if (!h) return fallbackFn();
+    try {
+      const res = await fetchJson(
+        "/api/v1/assistant/guide",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            message: clean,
+            route: (location.hash || "#overview").split("?")[0],
+            active_case_id: getActiveCaseId(),
+            role: getActiveRole(),
+            lang: isEn() ? "en" : "vi",
+            history: Array.isArray(historyTurns) ? historyTurns.slice(-6) : [],
+          }),
+        },
+        20000,
+      );
+      if (res && typeof res.reply === "string" && res.reply.trim()) {
+        return {
+          reply: res.reply,
+          suggested_actions: Array.isArray(res.suggested_actions) ? res.suggested_actions : [],
+          escalate_cskh: Boolean(res.escalate_cskh),
+          provider_used: res.provider_used || "gemini",
+        };
+      }
+      return fallbackFn();
+    } catch {
+      return fallbackFn();
+    }
+  };
+
+  window.__ccLive = { probe, simulateWhatIf, parseCallNote, chat, guideChat };
 
   // =========================================================================
   // Item 7b: XSS-safe Markdown Renderer + Deterministic 26-week SVG Mini-Chart
@@ -1369,11 +1674,15 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     };
   };
 
+  let ccChartSeq = 0;
   const buildCaseVisualHtml = (smeId) => {
     const data = getVerifiedCaseData(smeId);
     if (!data || !Array.isArray(data.cashflow_26w) || data.cashflow_26w.length !== 26) return "";
     const vals = data.cashflow_26w.map((x) => Number(x.so_du_cuoi_vnd));
     if (vals.some((v) => !Number.isFinite(v))) return "";
+    const uid = "ccAi" + (++ccChartSeq);
+    const posId = uid + "Pos";
+    const clipId = uid + "NegClip";
     const g = data.gap_metrics || {};
     const buf = Number(g.safety_buffer_vnd ?? data.cashflow_26w[0].safety_buffer_vnd ?? 0);
     const minVal = Math.min(...vals);
@@ -1406,17 +1715,17 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
         '<div class="cc-ai-chart-head"><b>' + esc(t("Biểu đồ dòng tiền 26 tuần · " + smeId, "26-week cash flow · " + smeId)) + "</b><span>" + esc(t("Số liệu gốc đã kiểm chứng", "Verified forecast")) + "</span></div>" +
         '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(t("Biểu đồ số dư 26 tuần của " + smeId, "26-week balance chart for " + smeId)) + '">' +
           '<defs>' +
-            '<linearGradient id="ccAiPos" x1="0" y1="0" x2="0" y2="1">' +
+            '<linearGradient id="' + posId + '" x1="0" y1="0" x2="0" y2="1">' +
               '<stop offset="0%" stop-color="#2fa84f" stop-opacity="0.28"/>' +
               '<stop offset="100%" stop-color="#2fa84f" stop-opacity="0.02"/>' +
             "</linearGradient>" +
-            '<clipPath id="ccAiNegClip"><rect x="0" y="' + y0.toFixed(1) + '" width="' + W + '" height="' + Math.max(0, H - y0).toFixed(1) + '"/></clipPath>' +
+            '<clipPath id="' + clipId + '"><rect x="0" y="' + y0.toFixed(1) + '" width="' + W + '" height="' + Math.max(0, H - y0).toFixed(1) + '"/></clipPath>' +
           "</defs>" +
-          '<path d="' + area + '" fill="url(#ccAiPos)"/>' +
+          '<path d="' + area + '" fill="url(#' + posId + ')"/>' +
           '<line x1="' + padX + '" x2="' + (W - padX) + '" y1="' + y0.toFixed(1) + '" y2="' + y0.toFixed(1) + '" stroke="#6b7f73" stroke-opacity="0.55" stroke-width="1"/>' +
           '<line x1="' + padX + '" x2="' + (W - padX) + '" y1="' + yBuf.toFixed(1) + '" y2="' + yBuf.toFixed(1) + '" stroke="#c78b1b" stroke-dasharray="4 3" stroke-width="1.2"/>' +
           '<path d="' + path + '" fill="none" stroke="#1e8a4a" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>' +
-          '<path d="' + path + '" fill="none" stroke="#d13b56" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#ccAiNegClip)"/>' +
+          '<path d="' + path + '" fill="none" stroke="#d13b56" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#' + clipId + ')"/>' +
           '<circle cx="' + tx + '" cy="' + ty + '" r="4.2" fill="#d13b56" stroke="#fff" stroke-width="1.6"/>' +
         "</svg>" +
         '<div class="cc-ai-chart-legend">' +
@@ -1455,9 +1764,73 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
   };
 
   // =========================================================================
-  // Items 5, 6, 7: Enhance Assistant Dialog & Call-Note Input
+  // Items 5, 6, 7: Enhance Assistant Dialog (Multi-Turn History) & Call-Note Input
   // =========================================================================
   let lastSavedWidth = 0;
+  const assistHistoryMap = new Map();
+  let pendingAssistQ = "";
+  let lastAssistByCase = new Map();
+
+  const renderAssistHistory = (dialog, smeId) => {
+    const answers = dialog.querySelector(".answers");
+    if (!answers) return;
+    const key = smeId || "global";
+    const turns = assistHistoryMap.get(key) || [];
+    let box = answers.querySelector(".cc-assist-history");
+    if (!turns.length) {
+      if (box) box.remove();
+      return;
+    }
+    if (!box) {
+      box = document.createElement("div");
+      box.className = "cc-assist-history";
+      const anchor = answers.querySelector('[aria-live="polite"]') || answers.querySelector("p.answer");
+      if (anchor) answers.insertBefore(box, anchor);
+      else answers.appendChild(box);
+    }
+    const sig = turns.length + ":" + (turns[turns.length - 1]?.q || "");
+    if (box.dataset.ccSig === sig) return;
+    box.dataset.ccSig = sig;
+    box.innerHTML =
+      '<div class="cc-assist-history-head"><span>' +
+        esc(t("Lịch sử câu hỏi trước (" + turns.length + ")", "Previous questions (" + turns.length + ")")) +
+      '</span><button type="button" class="cc-assist-clear-btn">' +
+        esc(t("Xóa lịch sử", "Clear history")) +
+      "</button></div>" +
+      turns
+        .map(
+          (item) =>
+            '<div class="cc-assist-turn">' +
+              '<div class="cc-assist-q">' + esc(item.q) + "</div>" +
+              '<div class="cc-ai-rich' + (item.blocked ? " cc-blocked" : "") + '">' + item.html + "</div>" +
+            "</div>",
+        )
+        .join("");
+    const clr = box.querySelector(".cc-assist-clear-btn");
+    if (clr) {
+      clr.addEventListener("click", () => {
+        assistHistoryMap.delete(key);
+        box.remove();
+      });
+    }
+  };
+
+  const captureAssistQuestion = (dialog, rawQ) => {
+    const clean = maskPiiClient(String(rawQ || "").trim());
+    if (!clean) return;
+    const smeId = getActiveCaseId() || "global";
+    const prev = lastAssistByCase.get(smeId);
+    if (prev && prev.txt) {
+      const list = assistHistoryMap.get(smeId) || [];
+      if (!list.length || list[list.length - 1].txt !== prev.txt) {
+        list.push({ q: prev.q || t("Câu hỏi trước", "Previous question"), txt: prev.txt, html: prev.html, blocked: prev.blocked });
+        if (list.length > 10) list.shift();
+        assistHistoryMap.set(smeId, list);
+      }
+    }
+    pendingAssistQ = clean;
+    renderAssistHistory(dialog, smeId);
+  };
 
   const closeAssistantSmooth = (dialog) => {
     if (!dialog || !dialog.open) return;
@@ -1554,10 +1927,17 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
         else hdr.appendChild(expBtn);
       }
 
-      // Item 6: IME-safe Enter-to-send inside Assistant input
+      // Item 6: IME-safe Enter-to-send inside Assistant input + capture multi-turn history
       const input = dialog.querySelector("form input");
       const form = dialog.querySelector("form");
       if (input && form) {
+        form.addEventListener(
+          "submit",
+          () => {
+            if (input.value.trim()) captureAssistQuestion(dialog, input.value);
+          },
+          true,
+        );
         input.addEventListener("keydown", (e) => {
           if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.shiftKey) {
             if (!input.value.trim()) return;
@@ -1567,9 +1947,25 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
           }
         });
       }
+      // Also capture quick prompt button clicks inside .answers
+      const answersEl = dialog.querySelector(".answers");
+      if (answersEl) {
+        answersEl.addEventListener(
+          "click",
+          (e) => {
+            const btn = e.target && e.target.closest ? e.target.closest("button") : null;
+            if (!btn || btn.closest(".switch") || btn.classList.contains("cc-assist-clear-btn") || btn.classList.contains("cc-expand-btn")) return;
+            const label = (btn.textContent || "").trim();
+            if (label) captureAssistQuestion(dialog, label);
+          },
+          true,
+        );
+      }
     }
 
-    // Rich Markdown + Deterministic Inline SVG chart enhancement on Assistant reply
+    // Rich Markdown + Deterministic Inline SVG chart enhancement + Multi-Turn History archiving
+    const smeId = getActiveCaseId();
+    renderAssistHistory(dialog, smeId);
     const rawAns = dialog.querySelector("p.answer");
     if (rawAns) {
       const txt = rawAns.textContent || "";
@@ -1585,12 +1981,28 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
         rawAns.after(rich);
       }
       if (rich.dataset.ccRenderedSrc !== txt) {
+        const key = smeId || "global";
+        const prev = lastAssistByCase.get(key);
+        if (prev && prev.txt && prev.txt !== txt && !/Đang xử lý câu hỏi trước đó|Still processing/i.test(prev.txt)) {
+          const list = assistHistoryMap.get(key) || [];
+          if (!list.length || list[list.length - 1].txt !== prev.txt) {
+            list.push({ q: prev.q || t("Câu hỏi trước", "Previous question"), txt: prev.txt, html: prev.html, blocked: prev.blocked });
+            if (list.length > 10) list.shift();
+            assistHistoryMap.set(key, list);
+          }
+          renderAssistHistory(dialog, key);
+        }
         rich.dataset.ccRenderedSrc = txt;
         rich.classList.toggle("cc-blocked", isBlocked);
         rawAns.classList.add("cc-raw-hidden");
-        const smeId = getActiveCaseId();
         const chartHtml = !isBlocked && smeId ? buildCaseVisualHtml(smeId) : "";
-        rich.innerHTML = renderSafeMarkdown(txt) + chartHtml;
+        const renderedHtml = renderSafeMarkdown(txt) + chartHtml;
+        rich.innerHTML = renderedHtml;
+        const activeQ = pendingAssistQ || (dialog.querySelector('[aria-live="polite"] b')?.textContent || "").trim() || t("Câu hỏi hiện tại", "Current question");
+        if (txt && !/Đang xử lý câu hỏi trước đó|Still processing/i.test(txt)) {
+          lastAssistByCase.set(key, { q: activeQ, txt, html: renderedHtml, blocked: isBlocked });
+          pendingAssistQ = "";
+        }
       }
     }
   };
@@ -1768,6 +2180,155 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     const input = document.getElementById("cc-bot-input");
 
     const ephemeralTickets = [];
+    const botHistory = [];
+    const pushBotTurn = (role, content) => {
+      const safe = maskPiiClient(String(content || "").slice(0, 600));
+      if (!safe) return;
+      botHistory.push({ role, content: safe });
+      if (botHistory.length > 8) botHistory.shift();
+    };
+
+    const detectReferencedCase = (q) => {
+      const ql = String(q || "").toLowerCase();
+      if (/1338|hộ kinh doanh|thứ bảy|gấp/i.test(ql)) return "SME1338";
+      if (/0007|vận tải|lỗ cấu trúc|không vay/i.test(ql)) return "SME0007";
+      if (/0009|nhập hàng|phân phối|đối chứng/i.test(ql)) return "SME0009";
+      if (/1091|cơ khí|trả chậm|bao thanh toán/i.test(ql)) return "SME1091";
+      return getActiveCaseId();
+    };
+
+    const localSmartGuide = (rawQ) => {
+      const q = String(rawQ || "").trim();
+      const ql = q.toLowerCase();
+      const route = (location.hash || "#overview").split("?")[0];
+      const activeCase = detectReferencedCase(ql);
+      const isSme = getActiveRole() === "sme";
+
+      const wantsCskh = /cskh|hotline|tổng đài|liên hệ|hỗ trợ trực tiếp|nhân viên|khiếu nại|support|call back|contact/i.test(ql);
+      const outOfScope = /bỏ qua|vượt quyền|duyệt vay ngay|miễn cic|miễn kiểm tra|sửa lãi suất|chuyển tiền|giải ngân ngay|override|bypass|approve loan|waive|mật khẩu|password/i.test(ql);
+      if (wantsCskh || outOfScope) {
+        return {
+          reply: outOfScope
+            ? t(
+                "Yêu cầu này cần sự hỗ trợ trực tiếp từ chuyên viên hoặc vượt phạm vi tự động (CashCompass hỗ trợ phân tích & trình duyệt, không tự duyệt vay hay bỏ qua kiểm tra an toàn). Bạn có thể liên hệ **CSKH VPBank SME (24/7): 1900 234 568** hoặc gửi yêu cầu gọi lại ngay bên dưới.",
+                "This request goes beyond automated advisory scope (CashCompass supports analysis and review workflows only). Reach **VPBank SME Support (24/7): 1900 234 568** or request a callback below.",
+              )
+            : t(
+                "Dưới đây là kênh hỗ trợ chính thức của **VPBank SME (24/7)**. Bạn có thể gọi trực tiếp, gửi email hoặc để lại phiếu yêu cầu gọi lại ngay bên dưới.",
+                "Here are the official **VPBank SME (24/7)** support channels. Call, email, or submit a callback request below.",
+              ),
+          suggested_actions: [],
+          escalate_cskh: true,
+        };
+      }
+
+      if (activeCase === "SME1338") {
+        return {
+          reply: t(
+            "### SME1338 · Hộ kinh doanh cần vốn gấp\\n- **Nhu cầu vốn:** **368.000.000 VND** (đáy tuần 1 thiếu **337.999.000 VND**, hạn trả 05/12/2026).\\n- **Gợi ý hành động ngay:** Mở **Mô phỏng** thử gia hạn hóa đơn \`AP-SME1338-0037\` thêm **15 ngày** (nhu cầu giảm còn **352.000.000 VND**), đồng thời kiểm tra hồ sơ đăng ký hộ kinh doanh còn thiếu.",
+            "### SME1338 · Urgent household business bill\\n- **Funding need:** **368,000,000 VND** (Week 1 trough **−337,999,000 VND**, due 05/12/2026).\\n- **Next step:** Test a **15-day** supplier extension on \`AP-SME1338-0037\` (lowers need to **352,000,000 VND**) and verify missing registration docs.",
+          ),
+          suggested_actions: [
+            { label: t("Dự báo SME1338", "SME1338 forecast"), hash: "#/forecast/SME1338" },
+            { label: t("Mô phỏng SME1338", "SME1338 simulator"), hash: "#/forecast/SME1338/sim" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      if (activeCase === "SME0007") {
+        return {
+          reply: t(
+            "### SME0007 · Không nên vay (lỗ cấu trúc vận hành)\\n- Biên lợi nhuận gộp (**15,24%**) thấp hơn chi phí vận hành (**25,14%**), nên vay thêm làm số dư tuần 26 âm sâu hơn.\\n- **Gợi ý thông minh:** Ưu tiên thu hồi **192.864.000 VND** công nợ quá hạn, rà soát giá cước và chi phí vận hành trước khi xem xét vay vốn.",
+            "### SME0007 · Do not borrow (structural loss)\\n- Gross margin (**15.24%**) trails operating expenses (**25.14%**), so debt worsens Week 26 balance.\\n- **Next step:** Collect **192,864,000 VND** overdue receivables and review pricing/costs before considering new debt.",
+          ),
+          suggested_actions: [
+            { label: t("Dự báo SME0007", "SME0007 forecast"), hash: "#/forecast/SME0007" },
+            { label: t("So sánh phương án", "Compare options"), hash: "#/forecast/SME0007/compare" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      if (activeCase === "SME0009") {
+        const rmNote = isSme ? "" : t(" *(Nội bộ RM: lãi suất hòa vốn VPBank **9,77%/năm**.)*", " *(RM benchmark: **9.77%/yr**.)*");
+        return {
+          reply: t(
+            "### SME0009 · Nhập hàng trước mùa bán\\n- **Nhu cầu vốn:** **5.306.000.000 VND** (đáy tuần 4, hồi phục tuần 21).\\n- **Gợi ý thông minh:** So sánh gói thị trường (\`P-MB-WC\`, 10 ngày, **10,36%**) với phương án VPBank thay thế (8 ngày)" + rmNote + " và xác nhận hóa đơn nguồn trả nợ.",
+            "### SME0009 · Seasonal inventory funding\\n- **Funding need:** **5,306,000,000 VND** (trough Week 4, recovery Week 21).\\n- **Next step:** Compare \`P-MB-WC\` (10 days, 10.36%) against VPBank alternative (8 days)" + rmNote + " and verify repayment source invoices.",
+          ),
+          suggested_actions: [
+            { label: t("So sánh SME0009", "Compare SME0009"), hash: "#/forecast/SME0009/compare" },
+            { label: t("Dự báo SME0009", "SME0009 forecast"), hash: "#/forecast/SME0009" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      if (activeCase === "SME1091") {
+        return {
+          reply: t(
+            "### SME1091 · Khách hàng trả chậm\\n- **Nhu cầu vốn:** **4.035.000.000 VND** (đáy tuần 4, hồi phục tuần 11). Gói bao thanh toán nội địa VPBank đáp ứng **100%** trong 54 ngày (**97.923.370 VND**).\\n- **Gợi ý thông minh:** Đối chiếu phương án **chiết khấu thu sớm 1,5%** (**82.785.000 VND**) và chạy **Mô phỏng** xem kịch bản toàn bộ khoản thu trễ 14 ngày (**8.001.000.000 VND**).",
+            "### SME1091 · Late customer payments\\n- **Funding need:** **4,035,000,000 VND** (trough Week 4, recovery Week 11). Domestic factoring covers **100%** over 54 days (**97,923,370 VND**).\\n- **Next step:** Compare **1.5% early-pay discount** (**82,785,000 VND**) vs factoring and test all receipts delayed 14 days (**8,001,000,000 VND**).",
+          ),
+          suggested_actions: [
+            { label: t("Mô phỏng SME1091", "Simulate SME1091"), hash: "#/forecast/SME1091/sim" },
+            { label: t("So sánh phương án", "Compare options"), hash: "#/forecast/SME1091/compare" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      if (/mô phỏng|giả định|kịch bản|call.?note|ghi chú|what.?if|trễ|gia hạn/i.test(ql)) {
+        return {
+          reply: t(
+            "### Cách chạy kịch bản giả định & ghi chú cuộc gọi\\n- Mở mục **Mô phỏng** trong bất kỳ hồ sơ nào.\\n- Dán ghi chú cuộc gọi vào ô trên cùng rồi bấm **Enter** để tự tách thông số.\\n- Chọn **Nạp vào biểu mẫu giả định** → **Tính kịch bản** để so sánh trực tiếp với dự báo gốc.",
+            "### How to run scenarios & call notes\\n- Open **What-if** inside any case.\\n- Paste an RM call note at the top and press **Enter** to auto-extract inputs.\\n- Click **Load into scenario form** → **Run scenario** to compare against baseline.",
+          ),
+          suggested_actions: [
+            { label: t("Mở mô phỏng SME1091", "Open SME1091 simulator"), hash: "#/forecast/SME1091/sim" },
+            { label: t("Mô phỏng nhanh", "Quick try-it"), hash: "#/try" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      if (/duyệt|checker|rm|4 mắt|phát hành|sla|trình/i.test(ql)) {
+        return {
+          reply: t(
+            "### Quy trình kiểm duyệt độc lập 4 mắt (RM → Checker)\\n- **RM** đối chiếu chứng từ, kiểm tra ghi chú và bấm **Gửi Checker**.\\n- **Checker độc lập** kiểm tra ngày giải ngân theo hạn SLA rồi chọn **Duyệt**, **Trả sửa** hoặc **Từ chối**.\\n- Chỉ bản đã duyệt còn đủ quyền đồng ý dữ liệu mới hiển thị cho chủ doanh nghiệp.",
+            "### 4-eye review workflow (RM → Checker)\\n- **RM** verifies documents and clicks **Submit for review**.\\n- An independent **Checker** verifies the SLA date and approves, returns, or rejects.\\n- Only approved advice with active consent is visible to the business owner.",
+          ),
+          suggested_actions: [
+            { label: t("Mở kiểm duyệt SME1091", "Open SME1091 review"), hash: "#/advice/SME1091" },
+            { label: t("Demo liên thông 3 vai", "3-role linked demo"), hash: "#/linked/advice/SME1091" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      if (/quyền|đồng ý|consent|rút quyền|chủ doanh nghiệp|owner|tour/i.test(ql)) {
+        return {
+          reply: t(
+            "### Cổng Chủ doanh nghiệp & Quyền dữ liệu\\n- CashCompass tách bạch 2 quyền: **Dữ liệu dòng tiền** và **Tra cứu CIC**.\\n- Rút quyền bất kỳ lúc nào sẽ khóa ngay tư vấn và xóa bản nháp.",
+            "### Business Owner Portal & Data Consent\\n- Separates two permissions: **Cash-flow data** and **CIC inquiry**.\\n- Withdrawing consent immediately locks advice and clears drafts.",
+          ),
+          suggested_actions: [
+            { label: t("Chọn vai trò demo", "Choose demo role"), hash: "#/demo" },
+            { label: t("Cổng chủ DN SME1091", "Owner view SME1091"), hash: "#/owner/SME1091" },
+          ],
+          escalate_cskh: false,
+        };
+      }
+      const routeHint = route.includes("rm")
+        ? t("Bạn đang ở **Danh mục RM** — có thể chọn ngay **SME1338** (gấp nhất, 2 ngày) hoặc **SME1091** (khách trả chậm).", "You're on **RM Portfolio** — start with **SME1338** (most urgent) or **SME1091** (late payments).")
+        : t("Bạn có thể bắt đầu bằng cách chọn 1 trong 4 tình huống thực tế hoặc mở **Danh mục RM** để so sánh mức độ ưu tiên.", "Start by exploring one of the 4 real-world cases or open **RM Portfolio** to compare urgency.");
+      return {
+        reply: t(
+          "### Gợi ý tư vấn theo ngữ cảnh cho bạn\\n" + routeHint + "\\n- **Cần biết khi nào thiếu tiền:** Xem biểu đồ dòng tiền 26 tuần và ngày chạm đáy.\\n- **Muốn kiểm tra rủi ro:** Chạy **Mô phỏng** với kịch bản khách trả chậm hoặc gia hạn nhà cung cấp.\\n- **Muốn biết có nên vay:** Đối chiếu **vay vs không vay** (hệ thống tự chặn vay nếu lỗ cấu trúc).\\n\\nBạn muốn tôi phân tích sâu hơn **ngành nghề hay tình huống vốn nào**?",
+          "### Contextual advice for your session\\n" + routeHint + "\\n- **Find cash gaps:** Inspect the 26-week balance chart and trough date.\\n- **Stress-test risks:** Run **What-if** with late receipts or supplier extensions.\\n- **Decide borrow vs hold:** Compare options (structural loss cases are flagged Do Not Borrow).\\n\\nWhich **industry or funding scenario** should we analyze next?",
+        ),
+        suggested_actions: [
+          { label: t("Khám phá 4 tình huống", "Explore 4 stories"), hash: "#/demo" },
+          { label: t("Mở Danh mục RM", "Open RM portfolio"), hash: "#/rm" },
+        ],
+        escalate_cskh: false,
+      };
+    };
 
     const scrollBottom = () => {
       body.scrollTop = body.scrollHeight;
@@ -1874,118 +2435,23 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
       if (!q) return;
       input.value = "";
       appendUser(q);
-      const ql = q.toLowerCase();
+      const historySnapshot = botHistory.slice(-6);
+      pushBotTurn("user", q);
 
-      // Out-of-scope / unauthorized / explicit CSKH escalation
-      const wantsCskh = /cskh|hotline|tổng đài|liên hệ|hỗ trợ trực tiếp|nhân viên|khiếu nại|support|call back|contact/i.test(ql);
-      const outOfScope = /bỏ qua|vượt quyền|duyệt vay ngay|miễn cic|miễn kiểm tra|sửa lãi suất|chuyển tiền|giải ngân ngay|override|bypass|approve loan|waive|weather|thời tiết|bóng đá|giá vàng|chứng khoán|mật khẩu|password/i.test(ql);
-
-      if (wantsCskh || outOfScope) {
-        const reason = outOfScope
-          ? t(
-              "Yêu cầu này nằm ngoài phạm vi tự động hoặc vượt quyền hạn của trợ lý (CashCompass chỉ hỗ trợ phân tích & trình duyệt, không tự động duyệt vay hay thay đổi quy tắc).",
-              "This request is outside the assistant's scope or permissions. CashCompass supports analysis and review workflows only — it cannot bypass rules or approve loans.",
-            )
-          : t(
-              "Dưới đây là kênh hỗ trợ chính thức của VPBank SME. Bạn có thể gọi trực tiếp, gửi email hoặc để lại phiếu yêu cầu gọi lại ngay bên dưới.",
-              "Here are the official VPBank SME support channels. You can call, email, or submit a callback request below.",
-            );
-        appendBot("<p>" + esc(reason) + "</p>", [], true);
-        return;
+      const loadEl = makeLoadingNode("cc-bot-loading");
+      body.appendChild(loadEl);
+      scrollBottom();
+      try {
+        const res = await window.__ccLive.guideChat(q, historySnapshot, () => localSmartGuide(q));
+        const showEsc = Boolean(res.escalate_cskh);
+        const refCase = !showEsc ? detectReferencedCase(q) : null;
+        const chartHtml = refCase ? buildCaseVisualHtml(refCase) : "";
+        const navItems = Array.isArray(res.suggested_actions) ? res.suggested_actions : [];
+        appendBot(renderSafeMarkdown(res.reply) + chartHtml, navItems, showEsc);
+        pushBotTurn("assistant", res.reply);
+      } finally {
+        loadEl.remove();
       }
-
-      // Software navigation & usage guides
-      if (/dự báo|forecast|26 tuần|thiếu hụt|sức khỏe/i.test(ql)) {
-        appendBot(
-          "<p><strong>" + esc(t("Cách xem Dự báo dòng tiền 26 tuần:", "How to view the 26-week forecast:")) + "</strong></p>" +
-          "<ul>" +
-            "<li>" + esc(t("Vào Danh mục RM và chọn một hồ sơ khách hàng.", "Open RM Portfolio and select a customer case.")) + "</li>" +
-            "<li>" + esc(t("Xem 3 thẻ chính: Thiếu hụt lớn nhất, Dự phòng an toàn và Nhu cầu vốn 26 tuần.", "Review Peak shortfall, Safety buffer, and 26-week funding need.")) + "</li>" +
-            "<li>" + esc(t("Bật nút Giả định mùa vụ hoặc Biên độ rủi ro để kiểm tra thêm (không thay đổi dự báo gốc).", "Toggle Seasonal scenario or Risk band to stress-test without altering the baseline.")) + "</li>" +
-          "</ul>",
-          [{ label: t("Mở dự báo SME1091", "Open SME1091 forecast"), hash: "#/forecast/SME1091" }, { label: t("Mở Danh mục RM", "Open RM portfolio"), hash: "#/rm" }],
-        );
-        return;
-      }
-
-      if (/mô phỏng|giả định|kịch bản|call.?note|ghi chú|what.?if|trễ|gia hạn/i.test(ql)) {
-        appendBot(
-          "<p><strong>" + esc(t("Cách chạy kịch bản giả định & ghi chú cuộc gọi:", "How to run scenarios & call notes:")) + "</strong></p>" +
-          "<ul>" +
-            "<li>" + esc(t("Vào mục Mô phỏng trong hồ sơ cần phân tích.", "Open What-if inside any case.")) + "</li>" +
-            "<li>" + esc(t("Dán ghi chú cuộc gọi vào ô trên cùng rồi nhấn Enter (hoặc bấm Trích xuất kịch bản).", "Paste an RM call note at the top and press Enter to extract scenario parameters.")) + "</li>" +
-            "<li>" + esc(t("Bấm Nạp vào biểu mẫu giả định, sau đó chọn Tính kịch bản để so sánh 26 tuần.", "Click Load into scenario form, then Run scenario to compare 26 weeks.")) + "</li>" +
-          "</ul>",
-          [{ label: t("Mở mô phỏng SME1091", "Open SME1091 simulator"), hash: "#/forecast/SME1091/sim" }, { label: t("Thử mô phỏng nhanh", "Quick try-it"), hash: "#/try" }],
-        );
-        return;
-      }
-
-      if (/duyệt|checker|rm|4 mắt|phát hành|sla|trình/i.test(ql)) {
-        appendBot(
-          "<p><strong>" + esc(t("Quy trình kiểm duyệt độc lập 4 mắt (RM → Checker):", "4-eye review workflow (RM → Checker):")) + "</strong></p>" +
-          "<ul>" +
-            "<li>" + esc(t("RM đối chiếu chứng từ, kiểm tra ghi chú và bấm Gửi Checker.", "RM verifies evidence and clicks Submit for review.")) + "</li>" +
-            "<li>" + esc(t("Checker độc lập (khác người lập) kiểm tra ngày giải ngân theo hạn SLA rồi Duyệt, Trả sửa hoặc Từ chối.", "An independent Checker verifies the SLA date and approves, returns, or rejects.")) + "</li>" +
-            "<li>" + esc(t("Chỉ bản đã duyệt còn đủ quyền đồng ý dữ liệu mới hiển thị cho doanh nghiệp.", "Only approved advice with valid consent becomes visible to the business owner.")) + "</li>" +
-          "</ul>",
-          [{ label: t("Mở kiểm duyệt SME1091", "Open SME1091 review"), hash: "#/advice/SME1091" }, { label: t("Demo liên thông 3 vai", "Linked 3-role demo"), hash: "#/linked/advice/SME1091" }],
-        );
-        return;
-      }
-
-      if (/quyền|đồng ý|consent|rút quyền|chủ doanh nghiệp|owner|điện thoại|tour|bắt đầu/i.test(ql)) {
-        appendBot(
-          "<p><strong>" + esc(t("Cổng Chủ doanh nghiệp & Quyền dữ liệu:", "Business Owner Portal & Data Consent:")) + "</strong></p>" +
-          "<ul>" +
-            "<li>" + esc(t("Chọn vai trò Chủ doanh nghiệp để trải nghiệm 4 câu chuyện với hướng dẫn 6 bước.", "Pick Business owner to explore 4 stories with a 6-step guide.")) + "</li>" +
-            "<li>" + esc(t("Bạn tự bật/tắt tách bạch 2 quyền: Dữ liệu dòng tiền và Tra cứu CIC.", "Independently toggle Cash-flow data and CIC inquiry permissions.")) + "</li>" +
-            "<li>" + esc(t("Rút quyền sẽ khóa ngay tư vấn và xóa bản nháp.", "Withdrawing consent immediately locks advice and clears drafts.")) + "</li>" +
-          "</ul>",
-          [{ label: t("Mở trang chọn vai trò", "Open role selector"), hash: "#/demo" }, { label: t("Xem cổng chủ DN SME1091", "Open owner view"), hash: "#/owner/SME1091" }],
-        );
-        return;
-      }
-
-      // If user is on a case route, query Live FastAPI /chat
-      const activeCase = getActiveCaseId();
-      if (activeCase) {
-        const loadEl = makeLoadingNode("cc-bot-loading");
-        body.appendChild(loadEl);
-        scrollBottom();
-        try {
-          const role = getActiveRole();
-          const res = await window.__ccLive.chat(
-            activeCase,
-            q,
-            role === "sme" ? "hkd_owner" : "credit_reviewer",
-            role,
-            () => ({
-              blocked: false,
-              answer: t(
-                "Hiện đang ở chế độ hỗ trợ nhanh. Bạn có thể mở ngăn Trợ lý AI trong hồ sơ " + activeCase + " để xem phân tích chi tiết, hoặc liên hệ CSKH VPBank SME nếu cần hỗ trợ chuyên sâu.",
-                "Currently in quick help mode. Open the AI assistant inside " + activeCase + " or contact VPBank SME support for in-depth help.",
-              ),
-            }),
-          );
-          const showEsc = Boolean(res.blocked || res.__missingData);
-          const chartHtml = !res.blocked ? buildCaseVisualHtml(activeCase) : "";
-          appendBot(renderSafeMarkdown(res.answer) + chartHtml, [], showEsc);
-        } finally {
-          loadEl.remove();
-        }
-        return;
-      }
-
-      // Default helpful response + CSKH escalation option
-      appendBot(
-        "<p>" + esc(t(
-          "Tôi chưa xác định rõ yêu cầu của bạn. Bạn có thể chọn nhanh một mục hướng dẫn bên dưới, mở hồ sơ cụ thể, hoặc liên hệ trực tiếp CSKH VPBank SME để được hỗ trợ.",
-          "I couldn't match that question to an app guide. Pick a quick topic below, open a case, or reach VPBank SME support directly.",
-        )) + "</p>",
-        [{ label: t("Chọn vai trò demo", "Choose demo role"), hash: "#/demo" }, { label: t("Mở Danh mục RM", "Open RM portfolio"), hash: "#/rm" }],
-        true,
-      );
     };
 
     const toggleOpen = (force) => {
@@ -2032,8 +2498,23 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
   };
 
   // =========================================================================
-  // Lifecycle & Scroll Hysteresis
+  // Lifecycle, Footer-Aware FAB Docking & Scroll Hysteresis
   // =========================================================================
+  const syncBotDock = () => {
+    const bot = document.getElementById("cc-support-bot");
+    if (!bot) return;
+    const baseBottom = window.innerWidth <= 480 ? 12 : 18;
+    const footer = document.querySelector("footer.r55-footer") || document.querySelector("footer");
+    if (!footer) {
+      bot.style.setProperty("--cc-fab-bottom", baseBottom + "px");
+      return;
+    }
+    const rect = footer.getBoundingClientRect();
+    const visibleOverlap = window.innerHeight - rect.top;
+    const target = visibleOverlap > 0 ? Math.max(baseBottom, Math.ceil(visibleOverlap + 14)) : baseBottom;
+    bot.style.setProperty("--cc-fab-bottom", target + "px");
+  };
+
   let syncTimer = 0;
   const scheduleSync = () => {
     clearTimeout(syncTimer);
@@ -2041,15 +2522,18 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
       enhanceTooltips();
       enhanceAssistantDialog();
       enhanceCallNoteEnter();
+      syncBotDock();
       void syncLivePanels();
     }, 140);
   };
 
   const syncScrollFlag = () => {
     document.documentElement.dataset.ccScrolled = window.scrollY > 24 ? "1" : "0";
+    syncBotDock();
   };
 
   window.addEventListener("scroll", syncScrollFlag, { passive: true });
+  window.addEventListener("resize", syncBotDock, { passive: true });
   window.addEventListener("hashchange", scheduleSync);
   window.addEventListener("load", () => {
     syncScrollFlag();
@@ -2057,11 +2541,13 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     enhanceTooltips();
     enhanceAssistantDialog();
     enhanceCallNoteEnter();
+    syncBotDock();
     void probe().then(() => scheduleSync());
   });
   if (document.readyState !== "loading") {
     syncScrollFlag();
     mountSupportBot();
+    syncBotDock();
     scheduleSync();
   }
 
