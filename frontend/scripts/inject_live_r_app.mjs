@@ -2688,17 +2688,6 @@ html, body {
   position: relative !important;
   z-index: 2 !important;
 }
-:root #root > footer::after,
-:root #root > footer.wrap.r55-footer::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 96px;
-  background: inherit;
-  pointer-events: none;
-}
 /* Ensure anchor jumps land cleanly below fixed header */
 #overview section[id] {
   scroll-margin-top: calc(var(--cc-hdr-h, 76px) + 8px);
