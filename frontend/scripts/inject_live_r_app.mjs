@@ -278,13 +278,42 @@ const labelReplacements = [
   ['h("Rules Engine đề xuất","Rules Engine pick")', 'h("Hệ thống quy tắc đề xuất","Rules Engine pick")'],
   ['h("Giữ nguyên đề xuất của Rules Engine.","Kept the Rules Engine pick.")', 'h("Giữ nguyên đề xuất của hệ thống quy tắc.","Kept the Rules Engine pick.")'],
   ['h("Thứ tự do Rules Engine xác định.', 'h("Thứ tự do hệ thống quy tắc xác định.'],
+
+  // Round 2 follow-up: eliminate ALL remaining R-19, R-19b, FINANCE, DO_NOT_BORROW, SF-03, D-13, BRD, What-If, Call-Note, B(k) in VI UI copy
+  ['Khuyến nghị KHÔNG VAY, Lỗ cấu trúc vận hành (R-19)', 'Khuyến nghị không vay · Lỗ cấu trúc vận hành'],
+  ['ngân mới theo nguyên tắc bảo vệ khách hàng (R-19).', 'ngân mới theo nguyên tắc bảo vệ khách hàng.'],
+  ['nguồn trả cho phần chênh 320,745 triệu (Cổng R-19b)', 'nguồn trả cho phần chênh 320,745 triệu (Cần xác minh nguồn trả)'],
+  ['Đã kích hoạt chặn vay R-19, cần đối soát công nợ quá hạn trước khi đánh giá lại', 'Đã kích hoạt cảnh báo lỗ cấu trúc (không nên vay), cần đối soát công nợ quá hạn trước khi đánh giá lại'],
+  ['titleVi:"Không lỗ cấu trúc (R-19)"', 'titleVi:"Không lỗ cấu trúc vận hành"'],
+  ['detailVi:"Không áp dụng vì chặn R-19"', 'detailVi:"Không áp dụng vì cảnh báo lỗ cấu trúc · không nên vay"'],
+  ['detailVi:"Biên gộp 15,24% < OpEx 25,14%, CHẶN CỨNG DO_NOT_BORROW"', 'detailVi:"Biên gộp 15,24% thấp hơn chi phí vận hành 25,14% · Không nên vay"'],
+  ['detailVi:"Không kích hoạt R-19; đang gắn cờ pre-submit R-19b"', 'detailVi:"Không lỗ cấu trúc; đang chờ xác minh nguồn trả trước khi trình duyệt"'],
+  ['titleVi:"Hồ sơ & nguồn trả (R-19b)"', 'titleVi:"Hồ sơ & xác minh nguồn trả"'],
+  ['vì đây là tư vấn không vay (R-19).', 'vì đây là tư vấn không nên vay.'],
+  ['missingHintVi:"Cổng R-19b đang khóa cứng vì thiếu nguồn trả 320.744.564 đ và chứng từ bắt buộc."', 'missingHintVi:"Đang tạm khóa trình duyệt vì thiếu nguồn trả 320.744.564 đ và chứng từ bắt buộc."'],
+  ['h("Chặn vay cấu trúc R-19","Structural block R-19")', 'h("Lỗ cấu trúc · Không nên vay","Structural loss · Do not borrow")'],
+  ['l("SF-03 tạm giữ khi thiếu chứng từ","SF-03 holds incomplete evidence")', 'l("Tạm giữ trình duyệt khi thiếu chứng từ","Holds incomplete evidence before review")'],
+  ['Đang chạy Chế độ 1 (Cold-Start) theo D-13 / BRD §9.3C: dữ liệu hiện có 12 tháng lịch sử và 0 nhãn vỡ nợ 90+ DPD độc lập.', 'Đánh giá tham khảo dựa trên 12 tháng sao kê gần nhất (không sử dụng dữ liệu CIC/BCTC).'],
+  ['chú cuộc gọi vào mục Mô phỏng để AI bóc tách What-If.', 'chú cuộc gọi vào mục Mô phỏng để AI tách kịch bản giả định.'],
+  ['Dán ghi chú cuộc gọi RM để AI bóc tách kịch bản What-If (cách ly dữ liệu nhập).', 'Dán ghi chú cuộc gọi RM để AI tách kịch bản giả định (tách riêng dữ liệu nhập).'],
+  ['l("Call-Note Parser (cách ly số liệu nhập)","Call-Note Parser (isolated inputs)")', 'l("Tách kịch bản từ ghi chú cuộc gọi","Call-note scenario extractor")'],
+  ['được cách ly, KHÔNG tự động ghi đè baseline B(k).', 'được tách riêng, không tự động thay đổi dự báo gốc.'],
+  ['_="Deterministic Safety Net"', '_="Lớp bảo vệ an toàn"'],
+  ['h("Mã tham chiếu","Reference")," · ",l.advice.traceId', 'h("Mã tham chiếu","Reference")," · ",String(l.advice.traceId||"").replace("/DO_NOT_BORROW_STRUCTURAL",h(" · Không nên vay"," · Do not borrow"))'],
+  [
+    '[Kiểm soát: outcome=${((ee=(te=Qu[l])==null?void 0:te.decision)==null?void 0:ee.recommendation_type)??"FINANCE"}, nguồn=${_}, cần Checker độc lập ký trước phát hành.]',
+    '[Kiểm soát: khuyến nghị=${(((ee=(te=Qu[l])==null?void 0:te.decision)==null?void 0:ee.recommendation_type)==="DO_NOT_BORROW_STRUCTURAL")?"Lỗ cấu trúc · Không nên vay":"Tài trợ"}, nguồn=${_}, cần Checker độc lập ký trước phát hành.]',
+  ],
 ];
 
+let replacedCount = 0;
 for (const [from, to] of labelReplacements) {
   if (modJs.includes(from)) {
     modJs = modJs.split(from).join(to);
+    replacedCount++;
   }
 }
+console.log(`[inject_live_r_app] Applied ${replacedCount}/${labelReplacements.length} label replacements`);
 
 html = html.slice(0, modContentStart) + modJs + html.slice(modEndIdx);
 
@@ -1179,6 +1208,29 @@ main.rm-case a.wf-jump:hover,
 main.rm-case button.wf-jump-btn:hover {
   border-color: var(--accent) !important;
   filter: brightness(0.97);
+}
+
+/* Fix broken native Chrome <select> triangle wrapping to bottom-left */
+:root #root select,
+#cc-support-bot select {
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  -moz-appearance: none !important;
+  padding-right: 36px !important;
+  line-height: 1.3 !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2317603a' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 12px center !important;
+  background-size: 14px 14px !important;
+  text-overflow: ellipsis;
+}
+:root #root select::picker-icon,
+#cc-support-bot select::picker-icon {
+  display: none !important;
+}
+:root[data-theme=dark] #root select,
+:root[data-theme=dark] #cc-support-bot select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%239be6ae' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") !important;
 }
 @media print {
   #cc-support-bot { display: none !important; }
