@@ -124,7 +124,6 @@ export function Advice({
     });
   }
   function updateGranularConsent(key:keyof GranularConsent){
-    if (granular[key] && consent && !window.confirm(t("Rút quyền sẽ khóa tư vấn và xóa bản nháp. Tiếp tục?", "Withdrawal locks advice and clears drafts. Continue?"))) return;
     changeConsent({...granular,[key]:!granular[key],cic_legal_c2:false});
   }
   function toggleConsent(){
@@ -203,7 +202,7 @@ export function Advice({
             <small>{t("Cần quyền dữ liệu dòng tiền và C1 để tư vấn. Nút đồng ý bật hai quyền này.","Advice requires cash flow and C1 permissions. Grant consent enables both.")}</small>
           </div>
           {current?.visible&&<a href={ownerUrl}>{t("Xem tư vấn","View advice")} ↗</a>}
-          <button onClick={()=>{if(!consent||window.confirm(t("Rút quyền và khóa tư vấn?","Withdraw access and lock advice?")))toggleConsent();}}>
+          <button onClick={()=>toggleConsent()}>
             {consent?t("Rút đồng ý","Withdraw consent"):t("Đồng ý sử dụng dữ liệu","Grant consent")}</button>
         </div>:!port?<div className="rm-consent">
           <h1>{t("Xác nhận quyền dữ liệu","Confirm data access")}</h1>
@@ -369,7 +368,7 @@ export function Advice({
                     )}
                   />
                   <div className="row">
-                    <button className="back" onClick={() => { if (window.confirm(t("Xóa ghi chú và đặt lại danh sách kiểm tra của hồ sơ này?", "Clear notes and reset this checklist?"))) edit(initial); }}>
+                    <button className="back" onClick={() => edit(initial)}>
                       <RotateCcw />
                       {t("Đặt lại hồ sơ", "Reset case")}
                     </button>
@@ -385,7 +384,7 @@ export function Advice({
               </p>
             </aside>
           </div>
-        <a className="back" href={"#" + basePrefix + "/advice/"+id} onClick={e=>{e.preventDefault();document.querySelector<HTMLElement>(".wf-review")?.scrollIntoView({block:"center"});}}>{t("Quay lại xác minh","Back to verification")} ↑</a>
+        <a className="back" href={"#" + basePrefix + (reviewing ? "/review/" : "/advice/") + id} onClick={e=>{e.preventDefault();document.querySelector<HTMLElement>(".wf-review")?.scrollIntoView({block:"center"});}}>{reviewing ? t("Quay lại kiểm duyệt","Back to review") : t("Quay lại xác minh","Back to verification")} ↑</a>
       </div>}
     </main>
   );

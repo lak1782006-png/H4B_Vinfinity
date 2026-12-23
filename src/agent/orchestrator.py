@@ -638,33 +638,39 @@ class AgentOrchestrator:
         warnings: list[str] = []
 
         m_delay = re.search(
-            r"(?:tr[ễe]|ch[ậa]m|l[ùu]i|\+)\s*(\d+)\s*tu[ầa]n\b",
+            r"(?:gi[ãa]n|d[ờo]i|tr[ễe]|ch[ậa]m|l[ùu]i|\+)(?:[^,.;\n]{0,35}?)\b(\d+)\s*tu[ầa]n\b"
+            r"|(?:\+|delay(?:ed)?(?:\s+by)?)\s*(\d+)\s*(?:w|weeks?)\b",
             masked_note,
             re.IGNORECASE,
         )
         if m_delay:
-            ar_delay = max(0, min(12, int(m_delay.group(1))))
+            raw_delay = m_delay.group(1) or m_delay.group(2)
+            ar_delay = max(0, min(12, int(raw_delay)))
 
         sup_days = 0
         m_sup = re.search(
-            r"(?:gia\s*h[ạa]n|gi[ãa]n(?:\s*(?:h[ạa]n|thanh\s*to[áa]n|ncc))?)[^,.;\n]{0,60}?\b(\d+)\s*ng[àa]y\b",
+            r"(?:gia\s*h[ạa]n|gi[ãa]n(?:\s*(?:h[ạa]n|thanh\s*to[áa]n|ncc))?)[^,.;\n]{0,60}?\b(\d+)\s*ng[àa]y\b"
+            r"|(?:extend|extension|supplier)[^,.;\n]{0,40}?\+?\s*(\d+)\s*(?:d|days?)\b",
             masked_note,
             re.IGNORECASE,
         )
         if m_sup:
-            sup_days = max(0, min(90, int(m_sup.group(1))))
+            raw_sup = m_sup.group(1) or m_sup.group(2)
+            sup_days = max(0, min(90, int(raw_sup)))
 
         revenue_shock_pct = 0.0
         # Require explicit revenue/seasonal context to avoid misclassifying e.g. "lãi suất giảm 2%"
         m_shock = re.search(
-            r"(?:doanh\s*thu\s*(giảm|sốc|tụt|tăng)|(giảm|sốc|tụt|tăng)\s*doanh\s*thu)\s*(-?\d+(?:[.,]\d+)?)\s*%",
+            r"(?:doanh\s*thu\s*(?:dự\s*kiến\s*)?(giảm|sốc|tụt|tăng)|(giảm|sốc|tụt|tăng)\s*doanh\s*thu(?:\s*dự\s*kiến)?)\s*(-?\d+(?:[.,]\d+)?)\s*%"
+            r"|(?:revenue|sales)\s*(?:expected\s*to\s*)?(drop|drops|dropped|down|decline|declines|fall|falls|increase|increases|up)\s*(?:by\s*)?(-?\d+(?:[.,]\d+)?)\s*%",
             masked_note,
             re.IGNORECASE,
         )
         if m_shock:
-            verb = (m_shock.group(1) or m_shock.group(2) or "").lower()
-            sign = 1.0 if verb == "tăng" else -1.0
-            val = float(m_shock.group(3).replace(",", "."))
+            verb = (m_shock.group(1) or m_shock.group(2) or m_shock.group(4) or "").lower()
+            sign = 1.0 if verb in ("tăng", "increase", "increases", "up") else -1.0
+            raw_val = m_shock.group(3) or m_shock.group(5)
+            val = float(raw_val.replace(",", "."))
             revenue_shock_pct = max(-50.0, min(50.0, sign * abs(val)))
 
         equity_vnd = 0
@@ -718,6 +724,15 @@ class AgentOrchestrator:
                 invoice_id = str(raw_inv).strip().upper()[:64] if raw_inv else None
                 bill_id = str(raw_bill).strip().upper()[:64] if raw_bill else None
                 warnings.append(f"Trích xuất bổ sung bằng {resp.provider_used} — RM cần kiểm tra lại.")
+
+        # Defensive cleanup after deterministic + optional LLM extraction
+        if ar_delay == 0:
+            invoice_id = None
+        elif invoice_id and re.search(r"to[àa]n\s*b[ộo]|all\s+receipts", masked_note, re.IGNORECASE):
+            if not m_inv:
+                invoice_id = None
+        if sup_days == 0:
+            bill_id = None
 
         return {
             "ar_delay_weeks": ar_delay,

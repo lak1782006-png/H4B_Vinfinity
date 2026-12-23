@@ -104,6 +104,8 @@ export function Owner({
   const query = new URLSearchParams(location.hash.split("?")[1]);
   const [sending, setSending] = useState(false);
   const [requestError, setRequestError] = useState(false);
+  const [deferred, setDeferred] = useState(false);
+  const [planReviewed, setPlanReviewed] = useState(false);
   const [localActive, setLocalActive] = useState(demoTab);
   const content = useRef<HTMLDivElement>(null);
 
@@ -234,19 +236,8 @@ export function Owner({
   function consentAction() {
     onInteract?.();
     if (consent) {
-      if (independentMode) {
-        openConfirm({ kind: "withdraw-all" });
-        return;
-      }
-      if (
-        !window.confirm(
-          t(
-            "Rút quyền sẽ khóa tư vấn, xóa bản nháp và đặt lại chứng từ mẫu. Bạn muốn tiếp tục?",
-            "Withdrawal locks advice, clears the draft and resets sample files. Continue?",
-          ),
-        )
-      )
-        return;
+      openConfirm({ kind: "withdraw-all" });
+      return;
     }
     toggleConsent();
   }
@@ -746,23 +737,56 @@ export function Owner({
                 >
                   <strong className="cc-mono">{t("Hành động tiếp theo", "Next action")}</strong>
                   {!requested && <p>{t(verifiedAdvice.fields.nextActionVi, verifiedAdvice.fields.nextActionEn)}</p>}
-                  {verifiedAdvice.requestLoan &&
-                    (requested ? (
+                  {verifiedAdvice.requestLoan ? (
+                    requested ? (
                       <p className="cc-req-sent" role="status">
                         {t(
                           "Đã gửi nhu cầu mô phỏng. Chờ ngân hàng tiếp nhận (không tự động duyệt vay).",
                           "Simulated request sent. Awaiting bank intake (not automatic loan approval).",
                         )}
                       </p>
+                    ) : deferred ? (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+                        <span role="status" className="cc-chip cc-chip-det">
+                          {t("Đã lưu để tham khảo — chưa gửi nhu cầu vay.", "Saved for reference — no financing request sent.")}
+                        </span>
+                        <button type="button" onClick={() => setDeferred(false)}>
+                          {t("Xem lại lựa chọn", "Show options")}
+                        </button>
+                      </div>
+                    ) : (
+                      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                        <button
+                          type="button"
+                          className="button"
+                          onClick={() => openConfirm({ kind: "request-loan" })}
+                        >
+                          {t("Gửi nhu cầu vay", "Request financing")}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setDeferred(true)}
+                        >
+                          {t("Để sau", "Not now")}
+                        </button>
+                      </div>
+                    )
+                  ) : !verifiedAdvice.planId && (
+                    planReviewed ? (
+                      <span role="status" className="cc-chip cc-chip-det">
+                        {t("✓ Đã xác nhận xem kế hoạch · Không phát sinh vay", "✓ Plan reviewed · No financing requested")}
+                      </span>
                     ) : (
                       <button
                         type="button"
                         className="button"
-                        onClick={() => openConfirm({ kind: "request-loan" })}
+                        style={{ background: "#063729" }}
+                        onClick={() => setPlanReviewed(true)}
                       >
-                        {t("Gửi nhu cầu vay", "Request financing")}
+                        {t("Đánh dấu đã xem kế hoạch", "Mark plan reviewed")}
                       </button>
-                    ))}
+                    )
+                  )}
                   {requestError && (
                     <p role="alert" className="loss">
                       {t(

@@ -15,7 +15,7 @@ type Sample = {
 export const samples: Record<string, Sample> = {
   SME0009: {
     scope: "market",
-    repaymentBlocked: true,
+    repaymentBlocked: false,
     need: 5306000000,
     loan: 5306000000,
     due: "25/12/2026",

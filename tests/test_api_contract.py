@@ -640,3 +640,49 @@ def test_chat_english_language_mode() -> None:
     assert inj_res.status_code == 200
     assert inj_res.json()["guardrails"]["injection_blocked"] is True
     assert "Request blocked by security guardrails" in inj_res.json()["reply"]
+
+
+def test_call_note_all_receipts_2w_vietnamese_regex_and_no_stale_invoice() -> None:
+    res = client.post(
+        "/api/v1/cases/SME1091/call-note?role=rm",
+        json={
+            "raw_note": "Toàn bộ khách hàng chuỗi bán lẻ giãn thanh toán thêm 2 tuần, doanh thu dự kiến giảm 5%.",
+            "actor_id": "rm_01",
+        },
+    )
+    assert res.status_code == 200
+    adj = res.json()["extracted_adjustments"]
+    assert adj["ar_delay_weeks"] == 2
+    assert adj["revenue_shock_pct"] == -5.0
+    assert adj["invoice_id"] is None
+
+
+def test_sme_self_service_ai_chat_stateless_and_masks_raroc() -> None:
+    before_audit = client.get("/api/v1/cases/SME0009/audit").json()["entries"]
+    before_gov = client.get("/api/v1/cases/SME0009/analyze?role=rm").json()["governance"]
+
+    res = client.post(
+        "/api/v1/cases/SME0009/chat",
+        headers={"X-Actor-SME-ID": "SME0009"},
+        json={
+            "role": "sme",
+            "persona": "hkd_owner",
+            "lang": "en",
+            "sme_self_service_consent": True,
+            "message": "Explain the recommended option for my business",
+        },
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert body["guardrails"]["pre_approval_firewall_applied"] is False
+    assert body["guardrails"]["numbers_verified"] is True
+    assert "9.77" not in body["reply"].replace(",", ".")
+    assert "raroc" not in body["reply"].lower()
+    assert "5,306,000,000" in body["reply"] or "5.306.000.000" in body["reply"]
+
+    after_audit = client.get("/api/v1/cases/SME0009/audit").json()["entries"]
+    after_gov = client.get("/api/v1/cases/SME0009/analyze?role=rm").json()["governance"]
+    assert len(after_audit) == len(before_audit)
+    assert after_gov["advice_visible"] == before_gov["advice_visible"]
+    assert after_gov["review_status"] == before_gov["review_status"]
+    assert after_gov["consent"] == before_gov["consent"]

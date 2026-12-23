@@ -605,13 +605,20 @@ def parse_call_note(
     extracted, parse_warnings = orchestrator.parse_call_note_assisted(masked_note)
     warnings.extend(parse_warnings)
 
+    # Defensive guard: never carry stale invoice_id / bill_id when delay/extension is 0
+    invoice_id = extracted["invoice_id"] if extracted["ar_delay_weeks"] > 0 else None
+    if invoice_id and re.search(r"to[àa]n\s*b[ộo]|all\s+receipts", masked_note, re.IGNORECASE):
+        if not re.search(r"\bAR-[A-Z0-9-]+\b", masked_note, re.IGNORECASE):
+            invoice_id = None
+    bill_id = extracted["bill_id"] if extracted["supplier_extension_days"] > 0 else None
+
     req = WhatIfRequest(
         ar_delay_weeks=extracted["ar_delay_weeks"],
         supplier_extension_days=extracted["supplier_extension_days"],
         revenue_shock_pct=extracted["revenue_shock_pct"],
         owner_equity_vnd=extracted["owner_equity_vnd"],
-        invoice_id=extracted["invoice_id"],
-        bill_id=extracted["bill_id"],
+        invoice_id=invoice_id,
+        bill_id=bill_id,
         note=masked_note,
     )
     sim = simulate_what_if(sme_id, req, role=role, x_actor_sme_id=x_actor_sme_id)
@@ -836,7 +843,19 @@ def chat_with_agent(
         redactions += turn_red
         masked_history.append(m_turn)
 
-    pre_approval_sme = payload.role == RoleEnum.SME and not gov.advice_visible
+    stateless_sme_unlocked = (
+        payload.role == RoleEnum.SME and bool(payload.sme_self_service_consent)
+    )
+    pre_approval_sme = (
+        payload.role == RoleEnum.SME
+        and not gov.advice_visible
+        and not stateless_sme_unlocked
+    )
+    gov_for_chat = (
+        gov.model_copy(update={"advice_visible": True})
+        if stateless_sme_unlocked
+        else gov
+    )
 
     if scan_multi_turn_injection(masked_msg, masked_history):
         store.append_audit(
@@ -956,7 +975,7 @@ def chat_with_agent(
         masked_message=masked_msg,
         masked_history=masked_history,
         live_eval=live,
-        gov=gov,
+        gov=gov_for_chat,
     )
 
     reply_text = (
@@ -971,25 +990,26 @@ def chat_with_agent(
         else agent_res.reply
     )
 
-    store.append_audit(
-        sme_id,
-        payload.role.value,
-        "AI_CHAT_ANSWERED",
-        {
-            "persona": payload.persona.value,
-            "lang": payload.lang,
-            "pre_approval_firewall_applied": pre_approval_sme,
-            "pii_redactions": redactions,
-            "numbers_verified": agent_res.numbers_verified,
-            "critic_remediated": agent_res.critic_remediated,
-            "unverified_tokens": agent_res.unverified_tokens,
-            "used_tools": agent_res.used_tools,
-            "provider_used": agent_res.provider_used,
-            "trace_id": agent_res.trace_id,
-            "prompt_version": PROMPT_VERSION,
-            "prompt_sha256": PROMPT_TEMPLATE_SHA256,
-        },
-    )
+    if not stateless_sme_unlocked:
+        store.append_audit(
+            sme_id,
+            payload.role.value,
+            "AI_CHAT_ANSWERED",
+            {
+                "persona": payload.persona.value,
+                "lang": payload.lang,
+                "pre_approval_firewall_applied": pre_approval_sme,
+                "pii_redactions": redactions,
+                "numbers_verified": agent_res.numbers_verified,
+                "critic_remediated": agent_res.critic_remediated,
+                "unverified_tokens": agent_res.unverified_tokens,
+                "used_tools": agent_res.used_tools,
+                "provider_used": agent_res.provider_used,
+                "trace_id": agent_res.trace_id,
+                "prompt_version": PROMPT_VERSION,
+                "prompt_sha256": PROMPT_TEMPLATE_SHA256,
+            },
+        )
 
     return ChatResponse(
         sme_id=sme_id,

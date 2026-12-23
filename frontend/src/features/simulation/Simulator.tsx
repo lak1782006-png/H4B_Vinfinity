@@ -164,10 +164,13 @@ export function Simulator({
         if (adj.supplier_extension_days > 0) patch.days = String(adj.supplier_extension_days);
         if (adj.revenue_shock_pct !== 0) patch.percent = String(adj.revenue_shock_pct);
         if (adj.owner_equity_vnd > 0) patch.equity = String(Math.round(adj.owner_equity_vnd / 1e6));
-        if (adj.invoice_id) patch.invoice = adj.invoice_id;
-        if (adj.bill_id) patch.bill = adj.bill_id;
+        if (adj.invoice_id && adj.ar_delay_weeks > 0) patch.invoice = adj.invoice_id;
+        if (adj.bill_id && adj.supplier_extension_days > 0) patch.bill = adj.bill_id;
+        if (Object.keys(patch).length > 0) {
+          change({ ...initial, invoice: "", bill: "", ...patch });
+        }
         const defaultWarn =
-          "Đã đồng bộ qua FastAPI · bấm Áp dụng để nạp vào biểu mẫu mô phỏng.";
+          "Đã tự động điền vào biểu mẫu mô phỏng (chưa ghi đè dữ liệu gốc).";
         setParsed({
           rawNote: clean,
           isolatedUserInput: true,
@@ -176,7 +179,7 @@ export function Simulator({
           summaryVi: `Đã trích xuất kịch bản ${res.suggested_scenario_id} từ ghi chú đã che PII: ${res.pii_masked_note}`,
           summaryEn: `Extracted scenario ${res.suggested_scenario_id} from PII-masked note: ${res.pii_masked_note}`,
           warningsVi: res.warnings.length ? res.warnings : [defaultWarn],
-          warningsEn: res.warnings.length ? res.warnings : [defaultWarn],
+          warningsEn: res.warnings.length ? res.warnings : ["Auto-loaded into scenario form (baseline untouched)."],
           patch,
         });
         return;
@@ -186,7 +189,11 @@ export function Simulator({
     } finally {
       setParsingNote(false);
     }
-    setParsed(parseMockCallNote(id, clean));
+    const fallbackParsed = parseMockCallNote(id, clean);
+    if (Object.keys(fallbackParsed.patch).length > 0) {
+      change({ ...initial, invoice: "", bill: "", ...fallbackParsed.patch });
+    }
+    setParsed(fallbackParsed);
   }
   const label = (d: Draft) =>
     [
@@ -270,13 +277,21 @@ export function Simulator({
             <p style={{ marginTop: 6 }}>{t(parsed.summaryVi, parsed.summaryEn)}</p>
             <small>{t(parsed.warningsVi[0], parsed.warningsEn[0])}</small>
             {Object.keys(parsed.patch).length > 0 && (
-              <button
-                type="button"
-                style={{ marginTop: 8, fontSize: 12, padding: "6px 12px" }}
-                onClick={() => change({ ...initial, ...parsed.patch })}
-              >
-                {t("Áp dụng vào biểu mẫu mô phỏng (chưa ghi đè gốc)", "Load into simulator form (baseline untouched)")}
-              </button>
+              <div className="row" style={{ marginTop: 8, gap: 8, flexWrap: "wrap" }}>
+                <span className="cc-chip cc-chip-det cc-mono" style={{ fontSize: 11 }}>
+                  {t("✓ Đã tự động điền (chưa ghi đè gốc)", "✓ Auto-loaded (baseline untouched)")}
+                </span>
+                <button
+                  type="button"
+                  style={{ fontSize: 12, padding: "5px 10px" }}
+                  onClick={() => {
+                    change({ ...initial, invoice: "", bill: "" });
+                    setParsed(null);
+                  }}
+                >
+                  {t("Hoàn tác trích xuất", "Undo extraction")}
+                </button>
+              </div>
             )}
           </div>
         )}

@@ -185,9 +185,33 @@ export function Options({ data }: { data: AnalyzeResponse }) {
         )}
       </article>
       <article className="card">
+        {stop && (
+          <div
+            role="alert"
+            style={{
+              background: "#FEF2F4",
+              borderLeft: "4px solid #C8102E",
+              borderRadius: 10,
+              padding: "12px 14px",
+              marginBottom: 14,
+            }}
+          >
+            <strong style={{ color: "#C8102E", display: "block", fontSize: 13 }}>
+              {t("R-19 ÁP DỤNG · KHÔNG NÊN VAY", "R-19 OVERRIDE · NON-CREDIT PLAN")}
+            </strong>
+            <p style={{ margin: "4px 0 0", fontSize: 13 }}>
+              {t(
+                `Không nên vay — Đã tạm khóa ${eligible.length} sản phẩm đủ điều kiện lý thuyết vì doanh nghiệp đang lỗ vận hành kéo dài. Ưu tiên thu hồi công nợ và rà soát chi phí.`,
+                `Do not borrow — ${eligible.length} theoretically eligible products are suppressed because operating losses persist. Prioritize receivables collection and cost review.`,
+              )}
+            </p>
+          </div>
+        )}
         <h2>
-          {t("Sản phẩm đáp ứng điều kiện", "Eligible products")} ·{" "}
-          {eligible.length}
+          {stop
+            ? t("Đủ điều kiện lý thuyết (không đề xuất theo R-19)", "Theoretical eligibility only (Not recommended under R-19)")
+            : t("Sản phẩm đáp ứng điều kiện", "Eligible products")}{" "}
+          · {eligible.length}
         </h2>
         <p>
           {t(
@@ -195,7 +219,7 @@ export function Options({ data }: { data: AnalyzeResponse }) {
             "API order. Limits are shown individually. Rates exclude fees.",
           )}
         </p>
-        {eligible.length > 0 && (
+        {eligible.length > 0 && !stop && (
           <div
             className="scroll"
             tabIndex={0}
@@ -261,6 +285,39 @@ export function Options({ data }: { data: AnalyzeResponse }) {
               </tbody>
             </table>
           </div>
+        )}
+        {eligible.length > 0 && stop && (
+          <details style={{ marginBottom: 10 }}>
+            <summary>
+              {t(`Xem ${eligible.length} sản phẩm bị khóa bởi R-19`, `Show ${eligible.length} products suppressed by R-19`)}
+            </summary>
+            <div className="scroll" tabIndex={0} role="region" aria-label={t("Bảng đối chiếu R-19", "R-19 reference table")}>
+              <table>
+                <thead>
+                  <tr>
+                    {[
+                      t("Sản phẩm", "Product"),
+                      t("Hạn mức (VND)", "Limit (VND)"),
+                      t("Lãi suất", "Rate"),
+                      t("Giải ngân", "Disbursement"),
+                    ].map((h) => (
+                      <th key={h} scope="col">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {eligible.map((p) => (
+                    <tr key={p.product_id}>
+                      <th scope="row">{p.provider} · {p.product_id}</th>
+                      <td>{amount(p.recommended_limit_vnd)}</td>
+                      <td>{p.interest_rate_pct}%</td>
+                      <td>{p.disbursement_days} {t("ngày", "days")}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         )}
         <small>
           {t(
