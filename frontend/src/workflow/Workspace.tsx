@@ -110,26 +110,16 @@ export function Workspace({
             : s.advice
               ? 1
               : 0;
-  const steps =
-    s.caseId === "SME0007" || s.advice?.permission?.release === "conditional"
-      ? owner
-        ? [t("Khuyến nghị", "Advice")]
-        : [
-            t("Phân tích & AI", "Analysis & AI"),
-            t("RM xác minh", "RM verification"),
-            t("Kiểm duyệt", "Review"),
-            t("Phát hành", "Release"),
-          ]
-      : owner
-        ? [t("Khuyến nghị", "Advice"), t("Gửi nhu cầu", "Request"), t("Thẩm định", "Appraisal")]
-        : [
-            t("Phân tích & AI", "Analysis & AI"),
-            t("RM xác minh", "RM verification"),
-            t("Kiểm duyệt", "Review"),
-            t("Phát hành", "Release"),
-            t("Gửi nhu cầu", "Request"),
-            t("Thẩm định", "Appraisal"),
-          ];
+  const steps = owner
+    ? s.caseId === "SME0007" || s.advice?.permission?.release === "conditional"
+      ? [t("Khuyến nghị", "Advice")]
+      : [t("Khuyến nghị", "Advice"), t("Gửi nhu cầu", "Request"), t("Thẩm định", "Appraisal")]
+    : [
+        t("Phân tích & AI", "Analysis & AI"),
+        t("RM xác minh", "RM verification"),
+        t("Kiểm duyệt", "Review"),
+        t("Phát hành", "Release"),
+      ];
   const active = owner ? stage - 3 : stage;
   const status =
     s.status === "REJECTED"

@@ -4458,6 +4458,13 @@ r101Replace(
   '"Hạn thanh toán nhà cung cấp AP-SME0009-0037: 25/12/2026 (thứ Sáu).":"Supplier bill AP-SME0009-0037 due date: 25 Dec 2026 (Friday)."',
 );
 
+// --- A2. Keep RM/Checker workflow stepper at 4 advisory steps across all 4 cases (drop steps 5-6) ---
+r101Replace(
+  "RM/Checker 4-step advisory track",
+  '[g("Phân tích & AI","Analysis & AI"),g("RM xác minh","RM verification"),g("Kiểm duyệt","Review"),g("Phát hành","Release"),g("Gửi nhu cầu","Request"),g("Thẩm định","Appraisal")]',
+  '[g("Phân tích & AI","Analysis & AI"),g("RM xác minh","RM verification"),g("Kiểm duyệt","Review"),g("Phát hành","Release")]',
+);
+
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
 r101Replace(
   "__ccLive.chat signature",
