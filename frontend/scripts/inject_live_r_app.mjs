@@ -2826,6 +2826,40 @@ replaceExactHtml(
   't.jsxs("strong",{children:[t.jsx(R90Number,{value:Lp,format:o}),l(" đồng"," VND")]})',
 );
 
+// R98: Boost light-mode background grid wave color and add dynamic thicker tile borders
+replaceExactHtml(
+  "R98 richer light-mode grid wave with thicker tile borders",
+  `ctx.clearRect(0,0,w,h);ctx.fillStyle='#2aaf63';
+   for(const {position,tiles} of diagonals){
+     const t=(position-center)/span+.5;
+     if(t<=0||t>=1)continue;
+     // A broad main crest and a soft trailing crest illuminate whole grid cells.
+     const main=ramp(.30,.58,t)*(1-ramp(.58,1,t));
+     const tail=ramp(0,.15,t)*(1-ramp(.15,.35,t));
+     const alpha=.255*main+.105*tail;
+     if(alpha<.008)continue;
+     ctx.globalAlpha=alpha;ctx.beginPath();
+     for(const [x,y] of tiles)ctx.rect(x,y,47,47);
+     ctx.fill();
+   }`,
+  `ctx.clearRect(0,0,w,h);ctx.fillStyle='#1b8a4b';ctx.strokeStyle='#14693b';
+   for(const {position,tiles} of diagonals){
+     const t=(position-center)/span+.5;
+     if(t<=0||t>=1)continue;
+     // A broad main crest and a soft trailing crest illuminate whole grid cells.
+     const main=ramp(.30,.58,t)*(1-ramp(.58,1,t));
+     const tail=ramp(0,.15,t)*(1-ramp(.15,.35,t));
+     const fillA=.35*main+.15*tail;
+     if(fillA<.008)continue;
+     ctx.beginPath();
+     for(const [x,y] of tiles)ctx.rect(x,y,47,47);
+     ctx.globalAlpha=fillA;ctx.fill();
+     const energy=Math.min(1,main*1.15+tail*.5);
+     ctx.lineWidth=1.15+1.45*energy;
+     ctx.globalAlpha=Math.min(.68,.62*main+.26*tail);ctx.stroke();
+   }`,
+);
+
 const finalBodyCloseIdx = html.lastIndexOf("</body>");
 if (finalBodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
