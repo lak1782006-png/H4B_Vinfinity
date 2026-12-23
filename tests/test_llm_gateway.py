@@ -35,7 +35,7 @@ def test_gemini_primary_success(monkeypatch) -> None:
 
     cfg = LLMGatewayConfig(
         gemini_api_key="test-gemini-key",
-        gemini_model="gemini-4-hydrogen",
+        gemini_model="gemini-3.5-flash-lite",
         openai_api_key="test-openai-key",
         max_retries=0,
     )
@@ -43,12 +43,12 @@ def test_gemini_primary_success(monkeypatch) -> None:
     resp = gw.generate(LLMRequest(prompt="Phân tích nhu cầu vốn lưu động SME0009."))
 
     assert resp.provider_used == "gemini"
-    assert resp.model_used == "gemini-4-hydrogen"
+    assert resp.model_used == "gemini-3.5-flash-lite"
     assert resp.fallback_triggered is False
     assert resp.fallback_reason is None
     assert openai_called is False
     assert captured_kwargs["store"] is False
-    assert captured_kwargs["model"] == "gemini-4-hydrogen"
+    assert captured_kwargs["model"] == "gemini-3.5-flash-lite"
 
 
 def test_fallback_to_openai_on_gemini_error() -> None:

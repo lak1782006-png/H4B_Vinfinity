@@ -41,7 +41,7 @@ Environment variables (see [.env.example](.env.example)):
 | Variable | Default / Example | Purpose |
 | :--- | :--- | :--- |
 | `GEMINI_API_KEY` | *(empty)* | Primary LLM provider (no provider-side conversation storage, `store=False`, via `google-genai` Interactions API). |
-| `GEMINI_MODEL` | `gemini-4-hydrogen` | Primary Gemini model name. |
+| `GEMINI_MODEL` | `gemini-3.5-flash-lite` | Primary Gemini model name. |
 | `OPENAI_API_KEY` | *(empty)* | Fallback LLM provider when Gemini is unavailable/missing. |
 | `OPENAI_MODEL` | `gpt-4o-mini` | Fallback OpenAI model name. |
 | `LLM_TIMEOUT_SECONDS` | `25` | Per-call timeout for external LLM requests. |
@@ -55,7 +55,7 @@ Environment variables (see [.env.example](.env.example)):
 .venv\Scripts\python.exe -m uvicorn backend.main:app --reload
 ```
 - Swagger UI: `http://127.0.0.1:8000/docs`
-- Health check: `http://127.0.0.1:8000/api/v1/health` (`version: 0.3.0-agent-ml-live`, `contract_mode: hybrid_live`, **11** `/api/v1/*` routes)
+- Health check: `http://127.0.0.1:8000/api/v1/health` (`version: 0.3.0-agent-ml-live`, `contract_mode: hybrid_live`, **12** `/api/v1/*` routes)
 
 ### Run & Build the Frontend (React/Vite V3.2)
 ```powershell
@@ -138,7 +138,7 @@ Numbers below are printed directly from `GET /api/v1/cases/{sme_id}/analyze?role
 | **#2** | Business Requirements Document (`BRD v3.0`) | [VINfinity_BRD_FINAL.docx](deliverables/02_BRD/VINfinity_BRD_FINAL.docx) |
 | **#3** | Business Flow (As-Is & To-Be, Risk-Based HITL `v3.3`) | [VINfinity_Business Flow.pdf](deliverables/03_Business_Flow/VINfinity_Business%20Flow.pdf) · [.docx](deliverables/03_Business_Flow/VINfinity_Business%20Flow.docx) · [As-Is.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_As-Is.png) · [To-Be.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_To-Be.png) · [Combined.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_Combined.png) |
 | **#6** | Sequence Diagram (4 core flows) | [VINfinity_Sequence Diagram.png](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.png) · [.svg](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.svg) · [.mmd](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.mmd) |
-| **#7** | API Specification (OpenAPI, 11 endpoints / 40 schemas) | [VINfinity_API Specification.pdf](deliverables/07_API_Specification/VINfinity_API%20Specification.pdf) · [.openapi.json](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.json) · [.openapi.yaml](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.yaml) |
+| **#7** | API Specification (OpenAPI, 12 endpoints / 44 schemas) | [VINfinity_API Specification.pdf](deliverables/07_API_Specification/VINfinity_API%20Specification.pdf) · [.openapi.json](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.json) · [.openapi.yaml](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.yaml) |
 | **#8** | Prompt Engineering & Guardrails (`cashcompass-prompt-v1.0`) | [VINfinity_Prompt Engineering.pdf](deliverables/08_Prompt_Engineering/VINfinity_Prompt%20Engineering.pdf) |
 | **#10** | Repository README | [README.md](README.md) |
 

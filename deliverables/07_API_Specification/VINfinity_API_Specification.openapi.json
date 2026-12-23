@@ -23,6 +23,25 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -133,6 +152,25 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -213,6 +251,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
                 }
               }
             }
@@ -300,6 +395,82 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -374,6 +545,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
                 }
               }
             }
@@ -454,6 +682,63 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -519,6 +804,63 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
                 }
               }
             }
@@ -590,6 +932,63 @@
                 }
               }
             }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -655,6 +1054,82 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Xung đột trạng thái / khóa an toàn (Idempotency-Key, thiếu consent C1, R-19b, sai trạng thái, backdate, thiếu lý do AC-08-01b, lệch fingerprint/generation, vi phạm SLA AC-08-03).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
                 }
               }
             }
@@ -725,6 +1200,63 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }
@@ -789,6 +1321,124 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Từ chối quyền truy cập (IDOR / X-Actor-SME-ID lệch, Maker = Checker, hoặc SME truy cập nội dung trước phê duyệt).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Không tìm thấy hồ sơ sme_id hoặc kịch bản scenario_id.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/assistant/guide": {
+      "post": {
+        "tags": [
+          "AI Advisory"
+        ],
+        "summary": "Assistant Guide Chat",
+        "description": "Context-aware CashCompass Copilot (Gemini-primary + smart deterministic fallback).",
+        "operationId": "assistant_guide_chat_api_v1_assistant_guide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuideChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GuideChatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Vượt giới hạn tần suất sliding-window theo IP (RATE_LIMIT_PER_MIN, mặc định 120 req/phút).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "detail"
+                  ],
+                  "properties": {
+                    "detail": {
+                      "type": "string",
+                      "description": "Mô tả chi tiết nguyên nhân từ chối hoặc lỗi nghiệp vụ / bảo mật."
+                    }
+                  }
                 }
               }
             }
@@ -1323,6 +1973,20 @@
               }
             ],
             "title": "Scenario Id"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "vi"
+          },
+          "sme_self_service_consent": {
+            "type": "boolean",
+            "title": "Sme Self Service Consent",
+            "default": false
           }
         },
         "type": "object",
@@ -1916,6 +2580,136 @@
         },
         "type": "object",
         "title": "GuardrailReport"
+      },
+      "GuideActionItem": {
+        "properties": {
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "hash": {
+            "type": "string",
+            "title": "Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "label",
+          "hash"
+        ],
+        "title": "GuideActionItem"
+      },
+      "GuideChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "route": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Route",
+            "default": "#overview"
+          },
+          "active_case_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 32
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Active Case Id"
+          },
+          "role": {
+            "$ref": "#/components/schemas/RoleEnum",
+            "default": "rm"
+          },
+          "lang": {
+            "type": "string",
+            "enum": [
+              "vi",
+              "en"
+            ],
+            "title": "Lang",
+            "default": "vi"
+          },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/GuideChatTurn"
+            },
+            "type": "array",
+            "maxItems": 8,
+            "title": "History"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "GuideChatRequest"
+      },
+      "GuideChatResponse": {
+        "properties": {
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "suggested_actions": {
+            "items": {
+              "$ref": "#/components/schemas/GuideActionItem"
+            },
+            "type": "array",
+            "title": "Suggested Actions"
+          },
+          "escalate_cskh": {
+            "type": "boolean",
+            "title": "Escalate Cskh",
+            "default": false
+          },
+          "provider_used": {
+            "type": "string",
+            "title": "Provider Used",
+            "default": "deterministic_fallback"
+          },
+          "pii_redacted": {
+            "type": "boolean",
+            "title": "Pii Redacted",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply"
+        ],
+        "title": "GuideChatResponse"
+      },
+      "GuideChatTurn": {
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "assistant"
+            ],
+            "title": "Role"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 800,
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "role",
+          "content"
+        ],
+        "title": "GuideChatTurn"
       },
       "HTTPValidationError": {
         "properties": {
@@ -2728,5 +3522,45 @@
         "title": "WhatIfResponse"
       }
     }
-  }
+  },
+  "servers": [
+    {
+      "url": "http://127.0.0.1:8000",
+      "description": "Local Development / Sandbox FastAPI Server"
+    },
+    {
+      "url": "https://cashcompass-api.onrender.com",
+      "description": "Cloud Demo Server (Render Free Tier — ~30–50s cold start)"
+    }
+  ],
+  "tags": [
+    {
+      "name": "System",
+      "description": "Kiểm tra trạng thái máy chủ, chế độ chạy và danh sách 4 ca demo."
+    },
+    {
+      "name": "Cases",
+      "description": "Truy vấn danh mục hồ sơ SME/HKD với che tên pháp lý mặc định và sắp xếp theo mức độ khẩn cấp."
+    },
+    {
+      "name": "Analysis",
+      "description": "Phân tích đầy đủ 3 lớp A + B + C (dòng tiền 26 tuần, chênh lệch vốn, tín hiệu ML cold-start, khuyến nghị & quản trị)."
+    },
+    {
+      "name": "Simulation",
+      "description": "Mô phỏng kịch bản What-If tất định theo hóa đơn AR/AP hoặc giả định vĩ mô, gắn SHA-256 fingerprint."
+    },
+    {
+      "name": "AI Advisory",
+      "description": "Phân tách ghi chú cuộc gọi RM (PII-First), hỏi đáp Agent theo vai trò/ngôn ngữ và trợ lý điều hướng Guide Copilot."
+    },
+    {
+      "name": "Governance",
+      "description": "Consent tách rời C1/C2, trình duyệt Maker, quyết định Checker độc lập 4 mắt, khóa SLA/fingerprint và chuỗi Audit SHA-256."
+    },
+    {
+      "name": "Reports",
+      "description": "Xuất dữ liệu báo cáo tư vấn in được kèm trích dẫn pháp lý hiệu lực sau khi hoàn tất kiểm duyệt."
+    }
+  ]
 }

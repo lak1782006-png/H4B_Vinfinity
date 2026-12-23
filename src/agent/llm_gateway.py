@@ -44,7 +44,7 @@ class LLMGatewayConfig:
     """Configuration for Gemini-Primary + OpenAI-Fallback LLM Gateway."""
 
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-4-hydrogen"
+    gemini_model: str = "gemini-3.5-flash-lite"
     openai_api_key: str = ""
     openai_model: str = "gpt-4o-mini"
     timeout_seconds: float = 25.0
@@ -55,8 +55,8 @@ class LLMGatewayConfig:
         """Load gateway configuration from environment variables."""
         return cls(
             gemini_api_key=os.getenv("GEMINI_API_KEY", "").strip(),
-            gemini_model=os.getenv("GEMINI_MODEL", "gemini-4-hydrogen").strip()
-            or "gemini-4-hydrogen",
+            gemini_model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+            or "gemini-3.5-flash-lite",
             openai_api_key=os.getenv("OPENAI_API_KEY", "").strip(),
             openai_model=os.getenv("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini",
             timeout_seconds=float(os.getenv("LLM_TIMEOUT_SECONDS", "25")),
