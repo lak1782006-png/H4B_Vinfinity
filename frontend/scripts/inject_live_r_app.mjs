@@ -2620,7 +2620,60 @@ const bodyCloseIdx = html.lastIndexOf("</body>");
 if (bodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
 }
-html = html.slice(0, bodyCloseIdx) + bridgeScript + html.slice(bodyCloseIdx);
+// R89: Desktop Back hover area follows the 400 x 148 reference frame.
+const backZoneMarkup = `
+<style id="cashcompass-r89-back-zone">
+/* Match the 400 x 148 reference frame, without an invisible hit-test overlay. */
+@media (hover: hover) and (pointer: fine) {
+  #root header .r81-brand-wrap:has(.r81-menu-back):is(:hover,:focus-within)::before { content: none; }
+  :root #root header .r81-brand-wrap .r81-menu-back,
+  :root #root header .r81-brand-wrap:is(:hover,:focus-within) .r81-menu-back {
+    visibility: visible; opacity: 0; pointer-events: none;
+    transform: translateX(-12px) scale(.94);
+    transition: opacity .38s ease, transform .60s cubic-bezier(.22,.75,.26,1);
+  }
+  :root[data-cc-back-zone="1"] #root header .r81-brand-wrap .r81-menu-back,
+  :root #root header .r81-brand-wrap .r81-menu-back:focus-visible {
+    opacity: 1; pointer-events: auto; transform: translateX(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root #root header .r81-brand-wrap .r81-menu-back { transition: none !important; transform: none !important; }
+}
+</style>
+<script id="cashcompass-r89-back-zone-pointer">
+(() => {
+  const root = document.documentElement;
+  const desktop = matchMedia("(hover: hover) and (pointer: fine)");
+  let point = null;
+  const sync = () => {
+    const brand = document.querySelector("#root header .r81-brand-wrap");
+    // Reference frame starts at the viewport edge at the reference width.
+    // For a wider, centered navigation bar, retain its relationship to the logo.
+    const left = Math.max(0, (brand?.getBoundingClientRect().left ?? 0) - 103);
+    const inside = desktop.matches && point && point.x >= left && point.x < left + 400 &&
+      point.y >= 0 && point.y < 148;
+    const next = inside ? "1" : "0";
+    if (root.dataset.ccBackZone !== next) root.dataset.ccBackZone = next;
+  };
+  document.addEventListener("pointermove", (event) => {
+    if (event.pointerType === "touch") return;
+    point = { x: event.clientX, y: event.clientY };
+    sync();
+  }, { passive: true, capture: true });
+  document.addEventListener("pointerout", (event) => {
+    if (!event.relatedTarget) { point = null; sync(); }
+  }, { passive: true });
+  window.addEventListener("blur", () => { point = null; sync(); });
+  window.addEventListener("resize", sync, { passive: true });
+  window.addEventListener("hashchange", () => requestAnimationFrame(sync));
+  desktop.addEventListener("change", sync);
+  sync();
+})();
+</script>
+
+`;
+html = html.slice(0, bodyCloseIdx) + bridgeScript + backZoneMarkup + html.slice(bodyCloseIdx);
 
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");
