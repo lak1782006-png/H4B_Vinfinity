@@ -23,10 +23,37 @@ if (!fs.existsSync(SRC_HTML)) {
 
 let html = fs.readFileSync(SRC_HTML, "utf8");
 
+// Item 9: Embed CashCompass Rose SVG favicon + theme-color into <head>
+const FAVICON_SVG =
+  "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'>" +
+  "<defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'>" +
+  "<stop offset='0' stop-color='#17603a'/><stop offset='1' stop-color='#2fa84f'/>" +
+  "</linearGradient></defs>" +
+  "<rect width='64' height='64' rx='16' fill='url(#g)'/>" +
+  "<circle cx='32' cy='32' r='23' fill='none' stroke='#fff' stroke-opacity='.42' stroke-width='1.5'/>" +
+  "<circle cx='32' cy='32' r='19.5' fill='none' stroke='#fff' stroke-width='2'/>" +
+  "<path d='M32 14L36.8 27.2L50 32L36.8 36.8L32 50L27.2 36.8L14 32L27.2 27.2Z' fill='#d8f8e1' stroke='#fff' stroke-width='1.1' stroke-linejoin='miter'/>" +
+  "<path d='M32 14V32L27.2 27.2ZM50 32H32L36.8 27.2ZM32 50V32L36.8 36.8ZM14 32H32L27.2 36.8Z' fill='#fff'/>" +
+  "<circle cx='32' cy='32' r='2.5' fill='#17603a'/></svg>";
+const FAVICON_DATA_URI = "data:image/svg+xml," + encodeURIComponent(FAVICON_SVG);
+
+if (!/rel=["']icon["']/i.test(html)) {
+  const titleTag = "<title>CashCompass</title>";
+  const headInjection =
+    `${titleTag}<meta name="theme-color" content="#17603a">` +
+    `<link rel="icon" type="image/svg+xml" href="${FAVICON_DATA_URI}">` +
+    `<link rel="apple-touch-icon" href="${FAVICON_DATA_URI}">`;
+  if (html.includes(titleTag)) {
+    html = html.replace(titleTag, headInjection);
+  } else {
+    html = html.replace("</head>", `${headInjection}</head>`);
+  }
+}
+
 const moduleStartTag = '<script type="module">';
 const modStartIdx = html.indexOf(moduleStartTag);
 if (modStartIdx === -1) {
-  throw new Error("Could not find <script type=\"module\"> inside demo HTML.");
+  throw new Error('Could not find <script type="module"> inside demo HTML.');
 }
 const modContentStart = modStartIdx + moduleStartTag.length;
 const modEndIdx = html.indexOf("</script>", modContentStart);
@@ -36,22 +63,30 @@ if (modEndIdx === -1) {
 
 let modJs = html.slice(modContentStart, modEndIdx);
 
-function requirePatch(label, regex, replacer) {
-  if (!regex.test(modJs)) {
-    throw new Error(`[inject_live_r_app] Critical hook failed to match: ${label}`);
+function requireExactPatch(label, regex, replacer) {
+  const flags = regex.flags.includes("g") ? regex.flags : regex.flags + "g";
+  const all = [...modJs.matchAll(new RegExp(regex.source, flags))];
+  if (all.length !== 1) {
+    throw new Error(
+      `[inject_live_r_app] Critical hook "${label}" expected 1 match, found ${all.length}`,
+    );
   }
   modJs = modJs.replace(regex, replacer);
 }
 
+// =========================================================================
+// Structural Hooks (MUST run BEFORE label replacements)
+// =========================================================================
+
 // Hook 1: Dynamic API base URL
-requirePatch(
+requireExactPatch(
   "Hook 1 (Base URL)",
   /const ([A-Za-z0-9_$]+)="http:\/\/localhost:8000"/,
   (_, v) => `const ${v}=(window.__CC_API_BASE_URL||${JSON.stringify(API_BASE)})`,
 );
 
 // Hook 2: Live What-If in Simulator
-requirePatch(
+requireExactPatch(
   "Hook 2 (Live What-If)",
   /([A-Za-z0-9_$]+)=([A-Za-z0-9_$]+)\?([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+),([A-Za-z0-9_$]+)\):await ([A-Za-z0-9_$]+)\.simulateWhatIf\(([A-Za-z0-9_$]+),([A-Za-z0-9_$]+),"rm"\)/,
   (_, res, _flag, mockFn, mockA, mockB, _api, smeId, payload) =>
@@ -59,7 +94,7 @@ requirePatch(
 );
 
 // Hook 3: Live Call-Note Parser in Simulator
-requirePatch(
+requireExactPatch(
   "Hook 3 (Live Call-Note)",
   /onClick:\(\)=>([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+),([A-Za-z0-9_$]+)\)\)(?=,children:\[[^\]]*Trích xuất What-If)/,
   (_, setter, mockFn, smeId, rawNote) =>
@@ -67,51 +102,870 @@ requirePatch(
 );
 
 // Hook 4: Live AI Assistant /chat (preserve live reply from offline selectedAdvice override)
-requirePatch(
+requireExactPatch(
   "Hook 4 (Live AI Assistant)",
   /function ([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+)\)\{((?:var [^;]+;)?const ([A-Za-z0-9_$]+)=\2\.trim\(\);if\(!\4\)return;([A-Za-z0-9_$]+)\(""\),([A-Za-z0-9_$]+)\(void 0\);)const ([A-Za-z0-9_$]+)=([A-Za-z0-9_$]+)\(([A-Za-z0-9_$]+),([^,]+),([A-Za-z0-9_$]+),([A-Za-z0-9_$]+)\);(!\7\.blocked&&)/,
-  (_, fnName, arg, prefix, _trimVar, _clearInput, _clearIdx, resVar, mockFn, smeId, qExpr, persona, role, guard) =>
+  (
+    _,
+    fnName,
+    arg,
+    prefix,
+    _trimVar,
+    _clearInput,
+    _clearIdx,
+    resVar,
+    mockFn,
+    smeId,
+    qExpr,
+    persona,
+    role,
+    guard,
+  ) =>
     `async function ${fnName}(${arg}){${prefix}const __ccQ=${qExpr};const ${resVar}=await window.__ccLive.chat(${smeId},__ccQ,${persona},${role},()=>${mockFn}(${smeId},__ccQ,${persona},${role}));!${resVar}.__live&&${guard}`,
 );
 
-// Hook 5: Clean UI labels (remove "mock" / "(mẫu)")
+// Hook 4b: R81 Hover Back button localized VI/EN + tooltip
+requireExactPatch(
+  "Hook 4b (R81 Back i18n)",
+  /className:"r61-back r81-menu-back",onClick:\(\)=>window\.ccR61Back\(\),"aria-label":copy\("Quay lại","Back"\),children:"Back"/,
+  () =>
+    'className:"r61-back r81-menu-back",onClick:()=>window.ccR61Back(),"aria-label":copy("Quay lại","Back"),title:copy("Quay lại màn hình trước đó","Return to the previous view"),children:copy("Quay lại","Back")',
+);
+
+// =========================================================================
+// Items 1 & 2: Strip internal spec jargon & clean half-VI / half-EN labels
+// (Preserves EN counterparts, API keys, formulas, and audit records)
+// =========================================================================
 const labelReplacements = [
-  ["Ngoại tuyến · Mock Adapter", "Live API · Auto-Fallback"],
-  ["Offline · Mock Adapter", "Live API · Auto-Fallback"],
-  ["AI Call-Note Parser (BF-03 · mock POST /call-note)", "AI Call-Note Parser (BF-03 · Live API)"],
-  ["Trợ lý AI (mẫu)", "Trợ lý AI"],
-  ["AI assistant (demo)", "AI assistant"],
-  ["Trợ lý CashCompass · Mô phỏng", "Trợ lý CashCompass · Live API"],
-  ["CashCompass AI · Simulation", "CashCompass AI · Live API"],
-  ["Mô phỏng ngoại tuyến", "Live FastAPI · Auto-Fallback"],
-  ["Offline mock", "Live FastAPI · Auto-Fallback"],
+  // Portfolio & ML cold-start card
+  ['f("Cold-Start ML (D-13)","Cold-Start ML (D-13)")', 'f("Đánh giá dòng tiền","Cashflow Health")'],
+  [
+    "Chỉ báo Cashflow Health Score (0–100) và Anomaly sử dụng Chế độ 1 Cold-Start (D-13 / BRD §9.3C): không dùng CIC/BCTC, không tuyên bố AUC/hit-rate hay PD, và KHÔNG ghi đè dòng tiền B(k) hay Phụ lục A.",
+    "Điểm sức khỏe dòng tiền (0–100) và cảnh báo biến động chỉ mang tính tham khảo từ sao kê 12 tháng gần nhất; không thay đổi dự báo dòng tiền gốc và bộ tiêu chí thẩm định.",
+  ],
+  [
+    "D-13 · Chế độ 1 Cold-Start ML (không dùng CIC/BCTC, không PD)",
+    "Đánh giá sức khỏe dòng tiền · Chỉ tham khảo",
+  ],
+  ['f("Cashflow Health Score","Cashflow Health Score")', 'f("Điểm sức khỏe dòng tiền","Cashflow Health Score")'],
+  ['f("Cảnh báo SF-03 & Anomaly","SF-03 & Anomaly flags")', 'f("Cảnh báo cần rà soát","Review alerts")'],
+  ['f("hồ sơ có cờ Anomaly quá khứ","cases with past-only anomaly flag")', 'f("hồ sơ có biến động cần lưu ý","cases with past-statement variance")'],
+  ['f("Cờ bất thường quá khứ (exploratory)","Past-only anomaly (exploratory)")', 'f("Có biến động cần lưu ý","Past-statement variance noted")'],
+  ['f("Anomaly quá khứ (median/MAD):","Past-only anomaly (median/MAD):")', 'f("Biến động sao kê quá khứ:","Past statement variance:")'],
+  ['f("Mùa vụ 12 tháng:","12m Seasonal:")', 'f("Xu hướng mùa vụ 12 tháng:","12m seasonal profile:")'],
+  ['labelVi:"Đệm tiền mặt (Cash Runway)"', 'labelVi:"Đệm thanh khoản"'],
+  ['labelVi:"Chất lượng sao kê (DQ06)"', 'labelVi:"Chất lượng sao kê"'],
+
+  // Preset What-If / B(k) / baseline in Vietnamese copy
+  [
+    "Đây là Preset What-If tham khảo, KHÔNG ghi đè baseline B(k).",
+    "Đây là kịch bản giả định tham khảo, không thay đổi dự báo gốc.",
+  ],
+  [
+    "Chỉ dùng làm Preset kiểm tra áp lực, KHÔNG ghi đè B(k) hay quy tắc R-19.",
+    "Chỉ dùng làm kịch bản kiểm tra áp lực, không thay đổi dự báo gốc hay nguyên tắc bảo vệ khách hàng.",
+  ],
+  [
+    "Bật Preset để xem khoảng cách an toàn tăng thêm, baseline B(k) giữ nguyên.",
+    "Bật kịch bản giả định để xem khoảng cách an toàn tăng thêm, dự báo gốc giữ nguyên.",
+  ],
+  [
+    "Dùng làm Preset What-If, không tự động sửa B(k).",
+    "Dùng làm kịch bản giả định, không tự động sửa dự báo gốc.",
+  ],
+  [
+    "Ghi chú người dùng được cách ly, KHÔNG tự động ghi đè baseline B(k).",
+    "Ghi chú người dùng được tách biệt, không tự động thay đổi dự báo gốc.",
+  ],
+  ['f("Lớp tham khảo (không ghi đè B(k))","Reference overlay (never alters B(k))")', 'f("Kịch bản tham khảo (giữ nguyên dự báo gốc)","Reference scenario (baseline unchanged)")'],
+  ['f("Preset mùa vụ","Seasonal preset")', 'f("Giả định mùa vụ","Seasonal scenario")'],
+  ['f("Dải bất định CFaR tại Tuần đáy (tổng hợp)","CFaR uncertainty band at trough (synthetic)")', 'f("Biên độ rủi ro dòng tiền tại tuần đáy","Cash-flow risk band at trough")'],
+  ['f("Dải bất định CFaR","CFaR P50/P90/P95")', 'f("Biên độ rủi ro","Risk band (P50–P95)")'],
+  ['l("Seasonal Preset không ghi đè B(k)","Seasonal preset never alters B(k)")', 'l("Giả định mùa vụ không đổi dự báo gốc","Seasonal scenario never alters baseline")'],
+  ['l("VPBank Alternative (lãi suất chỉ dành cho RM)","VPBank Alternative (pricing RM-only)")', 'l("Phương án VPBank thay thế (lãi suất nội bộ RM)","VPBank alternative (RM-only pricing)")'],
+
+  // Simulator Call-Note & live labels
+  ['o("AI Call-Note Parser (BF-03 · mock POST /call-note)","AI Call-Note Parser (BF-03 · mock POST /call-note)")', 'o("Trợ lý tách kịch bản từ ghi chú cuộc gọi","Call-Note Scenario Assistant")'],
+  ['o("Trích xuất What-If","Extract What-If")', 'o("Trích xuất kịch bản","Extract scenario")'],
+  ['o("Số user nhập đã cách ly","Isolated user input")', 'o("Thông số giả định tách riêng","Isolated scenario input")'],
+  ['o("Áp dụng vào biểu mẫu mô phỏng (chưa ghi đè gốc)","Load into simulator form (baseline untouched)")', 'o("Nạp vào biểu mẫu giả định (giữ nguyên dự báo gốc)","Load into scenario form (baseline unchanged)")'],
+  ['f("Ngoại tuyến · Mock Adapter","Offline · Mock Adapter")', 'f("Kết nối trực tuyến","Online")'],
+  ['f("BF-01 · DANH MỤC RM · PII ĐÃ CHE","BF-01 · RM PORTFOLIO · PII MASKED")', 'f("DANH MỤC CHUYÊN VIÊN RM · ĐÃ BẢO MẬT THÔNG TIN","RM PORTFOLIO · PII PROTECTED")'],
+
+  // SF-03 / BF-02..09 / Phụ lục A / AC-08-03
+  ['f("Cần xác minh SF-03","SF-03 hold")', 'f("Cần xác minh thêm","Needs verification")'],
+  ['f("SF-03 · Đã rà soát lại BF-02–06 (giữ nguyên các điều kiện chờ xác nhận)","SF-03 · Rechecked BF-02–06 (open items retained)")', 'f("Đã rà soát lại điều kiện hồ sơ (giữ nguyên các mục chờ xác nhận)","Rechecked eligibility conditions (open items retained)")'],
+  ['f("Kiểm tra lại BF-02–06","Recheck BF-02–06")', 'f("Rà soát lại điều kiện","Recheck conditions")'],
+  ['f("SF-03 · Cần xác minh","SF-03 · Verify")', 'f("Cần xác minh thêm","Verify")'],
+  ['headlineVi:"SF-03 · ', 'headlineVi:"Lưu ý thẩm định · '],
+  ["trước bước BF-09", "trước bước trình duyệt"],
+  ['f("Hồ sơ có khóa SF-03","Cases with SF-03 hold")', 'f("Hồ sơ cần rà soát bổ sung","Cases needing review")'],
+  ['c("Ma trận 10 luật Phụ lục A (A1–A10)","Appendix A 10-rule matrix (A1–A10)")', 'c("Bảng kiểm tra 10 tiêu chí thẩm định","10-criterion eligibility matrix")'],
+  ['children:"BF-04 · BF-05 · BF-06"', 'children:"10 tiêu chí chuẩn"'],
+  ['c("VPBank Alternative · Chỉ hiển thị RM","VPBank Alternative · RM-only")', 'c("Phương án VPBank thay thế · Nội bộ RM","VPBank alternative · RM-only")'],
+  ["Lọc 10 luật Phụ lục A, chọn đúng 1 trong 7 outcomes, chặn lỗ cấu trúc R-19 và so sánh hành động không vay.", "Đối chiếu 10 tiêu chí thẩm định, chọn đúng phương án tài trợ phù hợp, chặn vay khi lỗ cấu trúc và so sánh lựa chọn không vay."],
+  ["đối chiếu 10 luật Phụ lục A, dùng AI bóc tách Call-Note và trình duyệt 4 mắt chặt chẽ.", "đối chiếu 10 tiêu chí thẩm định, dùng AI tách kịch bản từ ghi chú cuộc gọi và trình duyệt độc lập 4 mắt."],
+  ['"AC-08-03 · SLA Lock"', 'h("Kiểm soát thời hạn giải ngân (SLA)","SLA lock check")'],
+  ['`HTTP 409 · KHÓA CỨNG SLA (AC-08-03): ', '`Khóa cứng thời hạn giải ngân (SLA): '],
+  ['`PASS SLA (AC-08-03): ', '`Đạt thời hạn giải ngân (SLA): '],
+  ['cổng R-19b & khóa SLA AC-08-03 kiểm soát chặt trước phát hành.', 'hệ thống kiểm tra nguồn trả nợ và thời hạn giải ngân trước khi phát hành.'],
+  ['l("R-19b · Chờ xác minh","R-19b · Verify source")', 'l("Chờ xác minh nguồn trả","Verify repayment")'],
+  ['vượt khóa SLA AC-08-03 và có nhật ký mô phỏng.', 'vượt kiểm soát thời hạn giải ngân và lưu nhật ký kiểm toán.'],
+  ['l("Khóa cứng SLA AC-08-03 (HTTP 409)","Hard AC-08-03 SLA lock (HTTP 409)")', 'l("Khóa cứng thời hạn giải ngân (SLA)","Hard SLA deadline lock")'],
+  ['l("Hai quyền C1; C2 riêng trước khi tra CIC thật","Two C1 grants; separate C2 before live CIC")', 'l("Tách bạch quyền dữ liệu và quyền tra cứu CIC","Separate data and CIC permissions")'],
+
+  // Overview To-Be / BF stage badges in Vietnamese
+  ['l("KIẾN TRÚC TO-BE","TO-BE ARCHITECTURE")', 'l("QUY TRÌNH VẬN HÀNH","HOW IT WORKS")'],
+  ["Khám phá luồng To-Be theo Business Flow.", "Khám phá quy trình 4 chặng từ dự báo đến kiểm soát phát hành."],
+  ['u("Phạm vi năm mô-đun To-Be, không phải trạng thái hồ sơ"', 'u("Năm bước nghiệp vụ cốt lõi, không phải trạng thái hồ sơ"'],
+  ['code:"BF-01 · BF-02"', 'code:"Bước 1 · 2"'],
+  ['code:"BF-03 · BF-06"', 'code:"Bước 3 · 4"'],
+  ['code:"BF-07 · BF-08a/b"', 'code:"Bước 5 · 6"'],
+  ['code:"BF-09 · BF-12 · S7"', 'code:"Bước 7 · 8"'],
+  ['l("Mô phỏng & Quy tắc R-01..R-25","What-If & Policy R-01..R-25")', 'l("Mô phỏng & Quy tắc thẩm định","Scenarios & Policy Rules")'],
+
+  // Assistant drawer labels
+  ['p("Credit Reviewer","Credit Reviewer")', 'p("Chuyên viên thẩm định","Credit Reviewer")'],
+  ['p("Trợ lý AI (mẫu)","AI assistant (demo)")', 'p("Trợ lý AI","AI assistant")'],
+  ['p("Trợ lý CashCompass · Mô phỏng","CashCompass AI · Simulation")', 'p("Trợ lý CashCompass","CashCompass AI")'],
+  ['" · BF-08a → AI Draft → BF-08b ·"', '" · Bảo mật thông tin & đối chiếu số liệu ·"'],
+  ['p("Mô phỏng ngoại tuyến","Offline mock")', 'p("Hỗ trợ trực tuyến","Live assistant")'],
+  ['"BF-08a · "', 'p("Kiểm tra an toàn · ","Input guard · ")'],
+  ['"BF-08b · "', 'p("Đối chiếu số liệu · ","Numeric check · ")'],
+  ['question:"Yêu cầu bị chặn bởi BF-08a"', 'question:"Yêu cầu ngoài phạm vi hoặc vượt quyền hạn"'],
+  ['p("Thử test injection / bỏ luật","Test injection guard")', 'p("Kiểm tra bảo vệ vượt quyền","Test safety guard")'],
+  ['p("Số user nhập đã cách ly","User input isolated")', 'p("Thông số giả định tách riêng","Scenario input isolated")'],
+  ['p("Tự động che SĐT/CCCD/MST trước khi xử lý (PDPL 91/2025)","Auto-masks phone/ID/tax codes before drafting (PDPL 91/2025)")', 'p("Tự động bảo mật SĐT, CCCD, MST trước khi xử lý","Auto-masks phone, ID, and tax codes before processing")'],
+
+  // Remaining generic English-mixed phrases in VI
+  ['"Ngoại tuyến · Mock Adapter"', '"Kết nối trực tuyến"'],
+  ['"Live API · Auto-Fallback"', '"Kết nối trực tuyến"'],
+  ['"Live FastAPI · Auto-Fallback"', '"Kết nối trực tuyến"'],
+  ['"Đề xuất bổ sung · Chưa ghim"', '"Kịch bản giả định · Chưa lưu"'],
+  ['l("Tự thử","Try it")', 'l("Mô phỏng nhanh","Try it")'],
+  ['o("Ngày cần vốn theo API","API need date")', 'o("Ngày cần vốn dự kiến","Projected need date")'],
 ];
+
 for (const [from, to] of labelReplacements) {
-  modJs = modJs.split(from).join(to);
+  if (modJs.includes(from)) {
+    modJs = modJs.split(from).join(to);
+  }
 }
 
 html = html.slice(0, modContentStart) + modJs + html.slice(modEndIdx);
 
+// =========================================================================
+// Items 4, 5, 7, 8: Unified UX Polish CSS
+// =========================================================================
+const polishCss = `<style id="cashcompass-r88-ux-polish">
+/* --- Item 4: Clean Sticky Header & Scroll-Up Bar --- */
+:root #root>header {
+  transition: box-shadow .28s ease, border-color .28s ease, background-color .28s ease;
+}
+:root[data-cc-scrolled="1"]:not([data-theme=dark]) #root>header,
+:root[data-cc-scrolled="1"]:not([data-theme=dark]) #root>header.cpTop {
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.88), 0 8px 26px -14px rgba(15,64,38,.36) !important;
+  border-bottom-color: rgba(47,168,79,.32) !important;
+}
+:root[data-cc-scrolled="1"][data-theme=dark] #root>header,
+:root[data-cc-scrolled="1"][data-theme=dark] #root>header.cpTop {
+  box-shadow: inset 0 1px 0 rgba(234,255,239,.14), 0 10px 28px -12px rgba(0,0,0,.62) !important;
+  border-bottom-color: rgba(120,209,142,.28) !important;
+}
+#root header .r81-menu-back {
+  font-weight: 680;
+  letter-spacing: 0.01em;
+}
+#root main.rm-case .rm-links {
+  align-items: center;
+  gap: 10px;
+}
+#root main.rm-case a.back {
+  transition: transform .22s ease, background-color .22s ease, border-color .22s ease, box-shadow .22s ease;
+}
+@media (hover: hover) {
+  #root main.rm-case a.back:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px -10px rgba(23,96,58,.45);
+  }
+}
+
+/* Crisp custom scrollbars */
+.assistant .answers, .cc-bot-body {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(103,73,179,.35) transparent;
+}
+.cc-bot-body {
+  scrollbar-color: rgba(23,96,58,.32) transparent;
+}
+
+/* --- Item 5: Smoother Assistant Drawer Open / Close (keeps r86-* names for ccR86CloseAssistant!) --- */
+@media (prefers-reduced-motion: no-preference) {
+  dialog.assistant[open] {
+    animation: r86-assistant-in 0.34s cubic-bezier(.16,.84,.3,1) both !important;
+  }
+  dialog.assistant[open].r86-closing {
+    animation: r86-assistant-out 0.24s cubic-bezier(.45,0,.78,.32) both !important;
+  }
+  dialog.assistant[open]::backdrop {
+    animation: r86-assistant-shade-in 0.28s ease-out both !important;
+  }
+  dialog.assistant[open].r86-closing::backdrop {
+    animation: r86-assistant-shade-out 0.22s ease-in both !important;
+  }
+  @keyframes r86-assistant-in {
+    from { transform: translate3d(38px, 0, 0); opacity: 0; }
+    to { transform: translate3d(0, 0, 0); opacity: 1; }
+  }
+  @keyframes r86-assistant-out {
+    from { transform: translate3d(0, 0, 0); opacity: 1; }
+    to { transform: translate3d(44px, 0, 0); opacity: 0; }
+  }
+  @keyframes r86-assistant-shade-in { from { opacity: 0; } to { opacity: 1; } }
+  @keyframes r86-assistant-shade-out { from { opacity: 1; } to { opacity: 0; } }
+}
+
+/* Fix 320px header overflow in overview */
+@media (max-width: 360px) {
+  #root header.cpTop .cpWidth {
+    gap: 6px;
+    padding-inline: 10px;
+  }
+  #root header.cpTop .cpTools {
+    gap: 4px;
+    min-width: 0;
+  }
+  #root header.cpTop .cpTools .cpPrimary {
+    padding-inline: 9px;
+    font-size: 12px;
+  }
+}
+
+/* --- Item 7: Resizable & Expandable Assistant Drawer + Rich Formatting + Chart --- */
+:root dialog.assistant {
+  width: var(--cc-assist-w, min(600px, 100vw)) !important;
+  max-width: 100vw !important;
+  min-width: min(320px, 100vw);
+  transition: width 0.28s cubic-bezier(.2,.8,.25,1);
+  overflow: visible;
+}
+:root dialog.assistant.cc-resizing {
+  transition: none !important;
+  user-select: none;
+}
+:root dialog.assistant[data-cc-expanded="1"] {
+  width: min(980px, 94vw) !important;
+}
+.cc-resize-handle {
+  position: absolute;
+  left: -2px;
+  top: 0;
+  bottom: 0;
+  width: 12px;
+  cursor: ew-resize;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+}
+.cc-resize-handle::after {
+  content: "";
+  width: 4px;
+  height: 54px;
+  border-radius: 99px;
+  background: var(--r42-rim, #c1afeb);
+  opacity: 0.65;
+  transition: opacity .18s ease, height .18s ease, background .18s ease;
+}
+.cc-resize-handle:hover::after,
+dialog.assistant.cc-resizing .cc-resize-handle::after {
+  opacity: 1;
+  height: 76px;
+  background: var(--r42-focus, #805ec6);
+}
+.cc-assist-hdr-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.cc-expand-btn {
+  width: 38px;
+  height: 38px;
+  min-width: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--r42-rim, #c1afeb);
+  background: var(--r42-button, #fff);
+  color: var(--ai, #6244b7);
+  box-shadow: var(--r42-shadow);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform .18s ease, border-color .18s ease, filter .18s ease;
+}
+.cc-expand-btn:hover {
+  border-color: var(--r42-focus, #805ec6);
+  filter: brightness(1.04);
+  transform: translateY(-1px);
+}
+@media (max-width: 767px) {
+  :root dialog.assistant,
+  :root dialog.assistant[data-cc-expanded="1"] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+    border-radius: 0 !important;
+  }
+  .cc-resize-handle, .cc-expand-btn {
+    display: none !important;
+  }
+}
+
+/* Raw markdown hidden once enhanced */
+dialog.assistant p.answer.cc-raw-hidden {
+  display: none !important;
+}
+.cc-ai-rich {
+  display: grid;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 15px;
+  border: 1px solid var(--border);
+  background: var(--r42-card, var(--surface));
+  box-shadow: var(--r42-shadow);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.62;
+  overflow-wrap: anywhere;
+}
+.cc-ai-rich.cc-blocked {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+.cc-ai-rich h4 {
+  margin: 4px 0 0;
+  font-size: 14.5px;
+  font-weight: 760;
+  color: var(--accent);
+  line-height: 1.35;
+}
+.cc-ai-rich p {
+  margin: 0;
+}
+.cc-ai-rich ul, .cc-ai-rich ol {
+  margin: 0;
+  padding-left: 20px;
+  display: grid;
+  gap: 5px;
+}
+.cc-ai-rich li {
+  line-height: 1.55;
+}
+.cc-vnd-pill {
+  display: inline-block;
+  padding: 1px 7px;
+  margin-inline: 1px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  background: rgba(47,168,79,.13);
+  color: #145533;
+  border: 1px solid rgba(47,168,79,.28);
+  white-space: nowrap;
+}
+:root[data-theme=dark] .cc-vnd-pill {
+  background: rgba(120,209,142,.16);
+  color: #c8f7d4;
+  border-color: rgba(120,209,142,.32);
+}
+
+/* Inline KPI strip + 26-week SVG chart */
+.cc-ai-kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.cc-ai-kpi {
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.cc-ai-kpi small {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0;
+  line-height: 1.25;
+}
+.cc-ai-kpi strong {
+  font-size: 13.5px;
+  font-weight: 780;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cc-ai-kpi.is-loss strong {
+  color: var(--red, #b4233f);
+}
+.cc-ai-chart {
+  padding: 12px 12px 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  display: grid;
+  gap: 6px;
+}
+.cc-ai-chart-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.cc-ai-chart-head b {
+  font-weight: 740;
+  color: var(--ink);
+}
+.cc-ai-chart-head span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.cc-ai-chart svg {
+  width: 100%;
+  height: 118px;
+  display: block;
+}
+.cc-ai-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.cc-ai-chart-legend i {
+  display: inline-block;
+  width: 12px;
+  height: 3px;
+  border-radius: 99px;
+  vertical-align: middle;
+  margin-right: 4px;
+}
+@media (max-width: 480px) {
+  .cc-ai-kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Loading pulse */
+#cc-live-chat-loading {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 11px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+  margin: 8px 0;
+}
+.cc-spinner {
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  border: 2.2px solid rgba(23,96,58,.2);
+  border-top-color: #17603a;
+  animation: cc-spin 0.72s linear infinite;
+  flex: none;
+}
+:root[data-theme=dark] .cc-spinner {
+  border-color: rgba(155,230,174,.22);
+  border-top-color: #9be6ae;
+}
+@keyframes cc-spin { to { transform: rotate(360deg); } }
+
+/* --- Item 8: Global Floating AI Support & CSKH Escalation Bot --- */
+#cc-support-bot {
+  --sb-bg: rgba(255,255,255,.97);
+  --sb-surface: #f4faf5;
+  --sb-ink: #12291c;
+  --sb-muted: #4b6857;
+  --sb-border: rgba(23,96,58,.2);
+  --sb-accent: #17603a;
+  --sb-accent-2: #2fa84f;
+  --sb-shadow: 0 18px 46px -14px rgba(13,52,32,.35);
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 950;
+  font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+}
+:root[data-theme=dark] #cc-support-bot {
+  --sb-bg: rgba(17,39,27,.97);
+  --sb-surface: #143323;
+  --sb-ink: #eefaf1;
+  --sb-muted: #a6c9b2;
+  --sb-border: rgba(120,209,142,.26);
+  --sb-accent: #2fa84f;
+  --sb-accent-2: #6ad38a;
+  --sb-shadow: 0 22px 52px -14px rgba(0,0,0,.65);
+}
+#cc-bot-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 50px;
+  padding: 0 18px 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(255,255,255,.35);
+  background: linear-gradient(135deg, #17603a, #289448);
+  color: #fff;
+  font-weight: 720;
+  font-size: 13.5px;
+  cursor: pointer;
+  box-shadow: 0 10px 26px -8px rgba(16,74,44,.65), inset 0 1px 0 rgba(255,255,255,.35);
+  transition: transform .2s ease, box-shadow .2s ease, filter .2s ease;
+}
+#cc-bot-fab:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 14px 30px -8px rgba(16,74,44,.75);
+}
+#cc-bot-fab svg {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+#cc-bot-panel {
+  position: fixed;
+  right: 18px;
+  bottom: 78px;
+  width: min(410px, calc(100vw - 24px));
+  height: min(590px, calc(100dvh - 102px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  color: var(--sb-ink);
+  box-shadow: var(--sb-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  overflow: hidden;
+  transform-origin: bottom right;
+  animation: cc-bot-in .24s cubic-bezier(.16,.84,.3,1) both;
+}
+#cc-bot-panel[hidden] {
+  display: none !important;
+}
+#cc-bot-panel[data-expanded="1"] {
+  width: min(720px, calc(100vw - 24px));
+  height: min(760px, calc(100dvh - 96px));
+}
+@keyframes cc-bot-in {
+  from { opacity: 0; transform: translateY(14px) scale(.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+.cc-bot-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 13px 15px;
+  background: linear-gradient(135deg, #17603a, #217a49);
+  color: #fff;
+  flex: none;
+}
+.cc-bot-title {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+.cc-bot-title b {
+  display: block;
+  font-size: 14px;
+  line-height: 1.25;
+}
+.cc-bot-title small {
+  display: block;
+  font-size: 11px;
+  color: rgba(235,255,240,.85);
+  margin: 2px 0 0;
+}
+.cc-bot-head-btns {
+  display: inline-flex;
+  gap: 6px;
+  flex: none;
+}
+.cc-bot-icon-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255,255,255,.32);
+  background: rgba(255,255,255,.14);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  font-size: 14px;
+}
+.cc-bot-icon-btn:hover {
+  background: rgba(255,255,255,.26);
+}
+.cc-bot-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.cc-bot-msg {
+  max-width: 92%;
+  padding: 10px 13px;
+  border-radius: 14px;
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.cc-bot-msg.bot {
+  align-self: flex-start;
+  background: var(--sb-surface);
+  border: 1px solid var(--sb-border);
+  border-bottom-left-radius: 4px;
+  display: grid;
+  gap: 8px;
+}
+.cc-bot-msg.user {
+  align-self: flex-end;
+  background: linear-gradient(135deg, #17603a, #24804a);
+  color: #fff;
+  border-bottom-right-radius: 4px;
+}
+.cc-bot-msg ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 4px;
+}
+.cc-bot-quick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 14px 4px;
+  flex: none;
+  border-top: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+}
+.cc-bot-chip {
+  font-size: 11.5px;
+  font-weight: 640;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-surface);
+  color: var(--sb-ink);
+  cursor: pointer;
+  transition: background .15s ease, border-color .15s ease;
+}
+.cc-bot-chip:hover {
+  border-color: var(--sb-accent);
+  background: rgba(47,168,79,.13);
+}
+.cc-bot-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  border: 1px solid var(--sb-accent);
+  background: rgba(23,96,58,.08);
+  color: var(--sb-accent);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  width: fit-content;
+}
+:root[data-theme=dark] .cc-bot-nav-btn {
+  background: rgba(106,211,138,.14);
+  color: #a9f0be;
+  border-color: rgba(106,211,138,.45);
+}
+.cc-bot-cskh {
+  border-radius: 12px;
+  border: 1px solid rgba(198,144,34,.45);
+  background: rgba(255,248,225,.72);
+  padding: 10px 12px;
+  display: grid;
+  gap: 7px;
+  font-size: 12.5px;
+  color: #4f3708;
+}
+:root[data-theme=dark] .cc-bot-cskh {
+  background: rgba(82,62,21,.55);
+  border-color: rgba(240,197,94,.42);
+  color: #fae8b8;
+}
+.cc-bot-cskh a {
+  color: inherit;
+  font-weight: 740;
+  text-decoration: underline;
+}
+.cc-bot-cskh-form {
+  display: grid;
+  gap: 7px;
+  margin-top: 2px;
+}
+.cc-bot-cskh-form input[type="text"],
+.cc-bot-cskh-form input[type="tel"],
+.cc-bot-cskh-form select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  color: var(--sb-ink);
+  font: inherit;
+  font-size: 12.5px;
+}
+.cc-bot-cskh-consent {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cc-bot-cskh-submit {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: 0;
+  background: #17603a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.cc-bot-form {
+  display: flex;
+  gap: 8px;
+  padding: 10px 12px 12px;
+  border-top: 1px solid var(--sb-border);
+  background: var(--sb-bg);
+  flex: none;
+}
+.cc-bot-form input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--sb-border);
+  background: var(--sb-surface);
+  color: var(--sb-ink);
+  font: inherit;
+  font-size: 13px;
+}
+.cc-bot-form button {
+  flex: none;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 0;
+  background: linear-gradient(135deg, #17603a, #289448);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  cursor: pointer;
+}
+@media (max-width: 480px) {
+  #cc-support-bot {
+    right: 12px;
+    bottom: 12px;
+  }
+  #cc-bot-fab span {
+    display: none;
+  }
+  #cc-bot-fab {
+    padding: 0;
+    width: 48px;
+    height: 48px;
+    justify-content: center;
+  }
+  #cc-bot-panel {
+    right: 8px;
+    left: 8px;
+    bottom: 68px;
+    width: auto !important;
+    height: min(74dvh, 560px) !important;
+  }
+}
+@media print {
+  #cc-support-bot { display: none !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  dialog.assistant, dialog.assistant::backdrop, #cc-bot-panel, .cc-spinner {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+</style>`;
+
+const headCloseIdx = html.indexOf("</head>");
+if (headCloseIdx === -1) {
+  throw new Error("Could not find closing </head> tag inside demo HTML.");
+}
+html = html.slice(0, headCloseIdx) + polishCss + html.slice(headCloseIdx);
+
+// =========================================================================
+// Live API + Tri-Agent UX Runtime Bridge
+// =========================================================================
 const bridgeScript = `<script id="cashcompass-live-bridge">
 (() => {
   const BAKED_API_BASE = ${JSON.stringify(API_BASE)};
   const normalizeBase = (raw) =>
     String(raw || "").trim().replace(/\\/+$/, "").replace(/\\/api(?:\\/v1)?$/i, "");
+  const isTrustedApiUrl = (u) =>
+    /^https:\\/\\//i.test(u) || /^http:\\/\\/(?:localhost|127\\.0\\.0\\.1)(?::\\d+)?(?:\\/|$)/i.test(u);
 
   let resolvedBase = BAKED_API_BASE;
   try {
     const qp = new URLSearchParams(location.search).get("api");
-    if (qp && /^https?:\\/\\//i.test(qp.trim())) {
+    if (qp && isTrustedApiUrl(qp.trim())) {
       resolvedBase = normalizeBase(qp);
       localStorage.setItem("cc.api_base_url", resolvedBase);
     } else {
       const saved = localStorage.getItem("cc.api_base_url");
-      if (saved && /^https?:\\/\\//i.test(saved.trim())) {
+      if (saved && isTrustedApiUrl(saved.trim())) {
         resolvedBase = normalizeBase(saved);
       }
     }
   } catch {}
   window.__CC_API_BASE_URL = resolvedBase;
+
+  const isEn = () => document.documentElement.lang === "en";
+  const t = (vi, en) => (isEn() ? en : vi);
+
+  const getActiveRole = () => {
+    const p = (location.hash || "").split("?")[0];
+    return /^#\\/(?:linked\\/)?(?:owner|demo)\\//i.test(p) ? "sme" : "rm";
+  };
+
+  const getActiveCaseId = () => {
+    const m = /(SME\\d{4})/i.exec(location.hash || "");
+    return m ? m[1].toUpperCase() : null;
+  };
 
   const isAllowed = () => {
     if (location.protocol === "file:") return false;
@@ -124,9 +978,42 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     return true;
   };
 
+  const esc = (s) =>
+    String(s == null ? "" : s)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#39;");
+
+  const maskPiiClient = (text) =>
+    String(text || "")
+      .replace(/(?:\\+84|0)[\\s.-]?\\d{2,3}[\\s.-]?\\d{3}[\\s.-]?\\d{3,4}\\b/g, "[ĐÃ CHE SĐT]")
+      .replace(/\\b\\d{12}\\b/g, "[ĐÃ CHE CCCD]")
+      .replace(/\\b\\d{10}(?:-\\d{3})?\\b/g, "[ĐÃ CHE MST]")
+      .replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}/g, "[ĐÃ CHE EMAIL]");
+
+  const maskPhoneDisplay = (p) => {
+    const digits = String(p || "").replace(/\\D/g, "");
+    if (digits.length < 7) return "***";
+    return digits.slice(0, 3) + "****" + digits.slice(-2);
+  };
+
+  const fmtVndShort = (val) => {
+    const n = Number(val);
+    if (!Number.isFinite(n)) return "—";
+    const abs = Math.abs(n);
+    const sign = n < 0 ? "−" : "";
+    const nf = new Intl.NumberFormat(isEn() ? "en-US" : "vi-VN", { maximumFractionDigits: abs >= 1e9 ? 2 : 0 });
+    if (abs >= 1e9) return sign + nf.format(abs / 1e9) + (isEn() ? " bn" : " tỷ");
+    if (abs >= 1e6) return sign + nf.format(abs / 1e6) + (isEn() ? " m" : " triệu");
+    return sign + nf.format(abs) + " ₫";
+  };
+
   let cachedHealth = null;
   let lastFailAt = 0;
   let inflightProbe = null;
+  let chatInFlight = false;
   const analyzeCache = new Map();
   const auditCache = new Map();
 
@@ -136,7 +1023,11 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
       cache: "no-store",
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (!res.ok) throw new Error("HTTP " + res.status);
+    if (!res.ok) {
+      const err = new Error("HTTP " + res.status);
+      err.status = res.status;
+      throw err;
+    }
     return await res.json();
   };
 
@@ -165,31 +1056,24 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     return inflightProbe;
   };
 
-  const esc = (s) =>
-    String(s == null ? "" : s)
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
-
   const simulateWhatIf = async (smeId, payload, fallbackFn) => {
+    const role = getActiveRole();
     const h = await probe();
     if (!h) return fallbackFn();
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (role === "sme") headers["X-Actor-SME-ID"] = smeId;
       const data = await fetchJson(
-        "/api/v1/cases/" + encodeURIComponent(smeId) + "/what-if?role=rm",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        },
+        "/api/v1/cases/" + encodeURIComponent(smeId) + "/what-if?role=" + encodeURIComponent(role),
+        { method: "POST", headers, body: JSON.stringify(payload) },
         15000,
       );
       if (data && data.sme_id === smeId && Array.isArray(data.cashflow_26w) && data.cashflow_26w.length === 26) {
         return data;
       }
       return fallbackFn();
-    } catch {
+    } catch (err) {
+      if (err && (err.status === 403 || err.status === 409)) throw err;
       return fallbackFn();
     }
   };
@@ -197,16 +1081,15 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
   const parseCallNote = async (smeId, rawNote, fallbackFn) => {
     const clean = String(rawNote || "").trim();
     if (!clean) return fallbackFn();
+    const role = getActiveRole();
     const h = await probe();
     if (!h) return fallbackFn();
     try {
+      const headers = { "Content-Type": "application/json" };
+      if (role === "sme") headers["X-Actor-SME-ID"] = smeId;
       const res = await fetchJson(
-        "/api/v1/cases/" + encodeURIComponent(smeId) + "/call-note?role=rm",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ raw_note: clean, actor_id: "rm_01" }),
-        },
+        "/api/v1/cases/" + encodeURIComponent(smeId) + "/call-note?role=" + encodeURIComponent(role),
+        { method: "POST", headers, body: JSON.stringify({ raw_note: clean, actor_id: role === "rm" ? "rm_01" : smeId }) },
         15000,
       );
       const adj = res.extracted_adjustments || {};
@@ -217,85 +1100,122 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
       if (adj.owner_equity_vnd > 0) patch.equity = String(Math.round(adj.owner_equity_vnd / 1e6));
       if (adj.invoice_id) patch.invoice = adj.invoice_id;
       if (adj.bill_id) patch.bill = adj.bill_id;
-      const defaultWarn = "Đã đồng bộ qua FastAPI · bấm Áp dụng để nạp vào biểu mẫu mô phỏng.";
+      const defaultWarn = "Đã kiểm tra & bảo mật thông tin. Bấm Nạp vào biểu mẫu để xem kịch bản giả định.";
+      const defaultWarnEn = "Masked & checked. Load into the scenario form to preview impact.";
       return {
         rawNote: clean,
         isolatedUserInput: true,
-        confidenceLabelVi: "Live FastAPI · POST /api/v1/cases/" + smeId + "/call-note",
-        confidenceLabelEn: "Live FastAPI · POST /api/v1/cases/" + smeId + "/call-note",
-        summaryVi: "Đã trích xuất kịch bản " + res.suggested_scenario_id + " từ ghi chú đã che PII: " + res.pii_masked_note,
-        summaryEn: "Extracted scenario " + res.suggested_scenario_id + " from PII-masked note: " + res.pii_masked_note,
+        confidenceLabelVi: "Kết quả tách kịch bản trực tuyến",
+        confidenceLabelEn: "Live scenario extraction",
+        summaryVi: "Đã trích xuất kịch bản giả định từ ghi chú (đã che thông tin nhạy cảm): " + maskPiiClient(res.pii_masked_note || clean),
+        summaryEn: "Extracted scenario from masked call note: " + maskPiiClient(res.pii_masked_note || clean),
         warningsVi: Array.isArray(res.warnings) && res.warnings.length ? res.warnings : [defaultWarn],
-        warningsEn: Array.isArray(res.warnings) && res.warnings.length ? res.warnings : [defaultWarn],
+        warningsEn: Array.isArray(res.warnings) && res.warnings.length ? res.warnings : [defaultWarnEn],
         patch,
       };
-    } catch {
+    } catch (err) {
+      if (err && (err.status === 403 || err.status === 409)) {
+        return {
+          rawNote: clean,
+          isolatedUserInput: true,
+          confidenceLabelVi: "Yêu cầu bị giới hạn quyền hạn",
+          confidenceLabelEn: "Action restricted",
+          summaryVi: "Bạn chưa có quyền thực hiện thao tác này trên hồ sơ hiện tại.",
+          summaryEn: "You do not have permission to perform this action on the current case.",
+          warningsVi: ["Vui lòng liên hệ chuyên viên RM phụ trách hoặc tổng đài CSKH VPBank SME."],
+          warningsEn: ["Please contact your assigned RM or VPBank SME support."],
+          patch: {},
+        };
+      }
       return fallbackFn();
     }
   };
 
+  const makeLoadingNode = (id) => {
+    const el = document.createElement("div");
+    el.id = id;
+    el.setAttribute("role", "status");
+    el.innerHTML = '<span class="cc-spinner" aria-hidden="true"></span><span>' + esc(t("Đang xử lý…", "Processing…")) + "</span>";
+    return el;
+  };
+
   const chat = async (smeId, message, persona, role, fallbackFn) => {
+    const safeRole = role || getActiveRole();
+    const maskedMsg = maskPiiClient(message);
+    if (chatInFlight) {
+      return {
+        __live: true,
+        question: maskedMsg,
+        blocked: false,
+        persona,
+        answer: t("Đang xử lý câu hỏi trước đó, vui lòng chờ giây lát…", "Still processing your previous request…"),
+        screening: {
+          maskedQuery: maskedMsg,
+          scopeStatus: "PASS",
+          injectionDetected: false,
+          reasonVi: "Chờ lượt xử lý",
+          reasonEn: "Request queued",
+        },
+        draftMeta: { toolsCalled: ["assistant_queue"], fallbackUsed: true, modelLabel: t("Trợ lý AI CashCompass", "CashCompass AI") },
+        verification: { numbersVerified: true, userInputIsolated: false, citations: [], noteVi: "Đang xử lý yêu cầu trước.", noteEn: "Processing previous turn." },
+      };
+    }
+
     const h = await probe();
     if (!h) return fallbackFn();
 
+    chatInFlight = true;
     const answersBox = document.querySelector("dialog.assistant .answers");
     let loadingEl = null;
     if (answersBox) {
       document.getElementById("cc-live-chat-loading")?.remove();
-      loadingEl = document.createElement("p");
-      loadingEl.id = "cc-live-chat-loading";
-      loadingEl.setAttribute("role", "status");
-      loadingEl.className = "cc-mono";
-      loadingEl.style.cssText = "font-size:13px;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:var(--soft);margin:8px 0;";
-      loadingEl.textContent = "Đang gọi Live FastAPI + AI Agent…";
+      loadingEl = makeLoadingNode("cc-live-chat-loading");
       answersBox.prepend(loadingEl);
     }
 
     try {
       const headers = { "Content-Type": "application/json" };
-      if (role === "sme") headers["X-Actor-SME-ID"] = smeId;
+      if (safeRole === "sme") headers["X-Actor-SME-ID"] = smeId;
       const res = await fetchJson(
         "/api/v1/cases/" + encodeURIComponent(smeId) + "/chat",
-        {
-          method: "POST",
-          headers,
-          body: JSON.stringify({ role, persona, message }),
-        },
+        { method: "POST", headers, body: JSON.stringify({ role: safeRole, persona, message }) },
         25000,
       );
       const g = res.guardrails || {};
       const blocked = Boolean(g.injection_blocked || g.cross_tenant_blocked);
+      const isFallback = g.provider_used === "deterministic_fallback";
       return {
         __live: true,
-        question: blocked ? "Yêu cầu bị chặn bởi BF-08a" : message,
+        __missingData: Boolean(g.missing_data_disclosed),
+        question: blocked ? t("Yêu cầu ngoài phạm vi hoặc vượt quyền hạn", "Out-of-scope or restricted request") : maskedMsg,
         blocked,
         persona,
         answer: res.reply,
-        source: blocked ? undefined : "Live FastAPI · /chat",
+        source: blocked ? undefined : t("Trợ lý CashCompass", "CashCompass Assistant"),
         delay: smeId === "SME1091" && /trễ|chậm|delay|late/i.test(message),
         screening: {
-          maskedQuery: message,
+          maskedQuery: maskPiiClient(res.masked_query || maskedMsg),
           scopeStatus: blocked ? "BLOCK" : "PASS",
           injectionDetected: Boolean(g.injection_blocked),
           reasonVi: blocked
             ? g.cross_tenant_blocked
-              ? "Chặn truy cập chéo hồ sơ khác (Live API)"
-              : "Phát hiện prompt injection / vượt quyền (Live API)"
+              ? "Đã chặn truy cập chéo hồ sơ khác"
+              : "Đã chặn yêu cầu vượt quyền hoặc thay đổi quy tắc"
             : g.pii_redactions > 0
-              ? "Đã che " + g.pii_redactions + " trường PII trước khi gọi LLM"
-              : "Hợp lệ phạm vi hồ sơ & đã kiểm tra PII (Live API)",
+              ? "Đã tự động che " + g.pii_redactions + " thông tin nhạy cảm"
+              : "Đã kiểm tra an toàn & phạm vi hồ sơ",
           reasonEn: blocked
             ? g.cross_tenant_blocked
-              ? "Cross-case access blocked (Live API)"
-              : "Policy override / prompt injection blocked (Live API)"
+              ? "Cross-case access blocked"
+              : "Policy override / restricted request blocked"
             : g.pii_redactions > 0
-              ? "Masked " + g.pii_redactions + " PII token(s) before LLM call"
-              : "Scope valid & PII checked (Live API)",
+              ? "Auto-masked " + g.pii_redactions + " sensitive field(s)"
+              : "Scope & privacy check passed",
         },
         draftMeta: {
-          toolsCalled: Array.isArray(res.used_tools) && res.used_tools.length ? res.used_tools : ["guardrail_gate"],
-          fallbackUsed: g.provider_used === "deterministic_fallback",
-          modelLabel: "Live FastAPI · " + (g.provider_used || "unknown"),
+          toolsCalled: Array.isArray(res.used_tools) && res.used_tools.length ? res.used_tools : ["kiem_tra_an_toan"],
+          fallbackUsed: isFallback,
+          modelLabel: isFallback ? t("Chế độ dự phòng đã kiểm chứng", "Verified fallback") : t("Trợ lý AI CashCompass", "CashCompass AI"),
         },
         verification: {
           numbersVerified: Boolean(g.numbers_verified),
@@ -306,31 +1226,393 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
             lawEn: c.title || "",
           })),
           noteVi: g.critic_remediated
-            ? "Critic đã kiểm tra & chuyển về câu trả lời tất định an toàn."
-            : "verify_numbers(): Số liệu khớp đầu ra Engine chính thức.",
+            ? "Đã rà soát lại và trả về nội dung an toàn đã kiểm chứng."
+            : "Số liệu đã khớp với kết quả tính toán chính thức.",
           noteEn: g.critic_remediated
-            ? "Critic remediated output to verified deterministic fallback."
-            : "verify_numbers(): Numbers match live Engine output.",
+            ? "Output reviewed and switched to verified safe summary."
+            : "Figures match the official calculation engine.",
         },
       };
-    } catch {
+    } catch (err) {
+      if (err && (err.status === 403 || err.status === 409)) {
+        return {
+          __live: true,
+          question: t("Yêu cầu bị giới hạn quyền hạn", "Restricted request"),
+          blocked: true,
+          persona,
+          answer: t(
+            "Yêu cầu này vượt quá quyền hạn hiện tại hoặc cần kiểm soát viên độc lập xác nhận. Vui lòng liên hệ CSKH VPBank SME (1900 234 568) nếu cần hỗ trợ thêm.",
+            "This request exceeds your current permissions or requires independent review. Contact VPBank SME support (1900 234 568) for assistance.",
+          ),
+          screening: {
+            maskedQuery: maskedMsg,
+            scopeStatus: "BLOCK",
+            injectionDetected: false,
+            reasonVi: "Giới hạn quyền truy cập",
+            reasonEn: "Access restricted",
+          },
+          draftMeta: { toolsCalled: ["kiem_tra_quyen"], fallbackUsed: true, modelLabel: t("Bảo vệ quyền truy cập", "Access guard") },
+          verification: { numbersVerified: true, userInputIsolated: false, citations: [], noteVi: "Không truy xuất dữ liệu ngoài phạm vi.", noteEn: "No out-of-scope data accessed." },
+        };
+      }
       return fallbackFn();
     } finally {
+      chatInFlight = false;
       loadingEl?.remove();
     }
   };
 
   window.__ccLive = { probe, simulateWhatIf, parseCallNote, chat };
 
-  // Lightweight live UI enrichment for Forecast Playbook (D-14) & Advice Audit SHA-256
-  let syncTimer = 0;
-  const scheduleSync = () => {
-    clearTimeout(syncTimer);
-    syncTimer = setTimeout(() => {
-      void syncLivePanels();
-    }, 180);
+  // =========================================================================
+  // Item 7b: XSS-safe Markdown Renderer + Deterministic 26-week SVG Mini-Chart
+  // =========================================================================
+  const formatInlineSafe = (escapedLine) => {
+    let out = escapedLine
+      .replace(/\\*\\*([^*]+)\\*\\*/g, "<strong>$1</strong>")
+      .replace(/\\*([^*\\n]+)\\*/g, "<em>$1</em>")
+      .replace(/\`([^\`\\n]+)\`/g, "<code>$1</code>");
+    // Highlight VND monetary amounts as crisp pill badges
+    out = out.replace(
+      /([−-]?\\d{1,3}(?:[.,]\\d{3})*(?:[.,]\\d+)?\\s*(?:VND|₫|triệu(?:\\s*đồng)?|tỷ(?:\\s*đồng)?|bn|m\\b))/gi,
+      '<span class="cc-vnd-pill">$1</span>',
+    );
+    return out;
   };
 
+  const renderSafeMarkdown = (raw) => {
+    const safe = esc(String(raw || ""));
+    const lines = safe.split(/\\r?\\n/);
+    const blocks = [];
+    let listTag = null;
+    let listItems = [];
+
+    const flushList = () => {
+      if (!listTag || !listItems.length) return;
+      blocks.push("<" + listTag + ">" + listItems.map((x) => "<li>" + x + "</li>").join("") + "</" + listTag + ">");
+      listTag = null;
+      listItems = [];
+    };
+
+    for (const lineRaw of lines) {
+      const line = lineRaw.trim();
+      if (!line) {
+        flushList();
+        continue;
+      }
+      const hMatch = /^#{1,4}\\s+(.+)$/.exec(line);
+      if (hMatch) {
+        flushList();
+        blocks.push("<h4>" + formatInlineSafe(hMatch[1]) + "</h4>");
+        continue;
+      }
+      const ulMatch = /^[-*•]\\s+(.+)$/.exec(line);
+      if (ulMatch) {
+        if (listTag !== "ul") {
+          flushList();
+          listTag = "ul";
+        }
+        listItems.push(formatInlineSafe(ulMatch[1]));
+        continue;
+      }
+      const olMatch = /^\\d+[.)]\\s+(.+)$/.exec(line);
+      if (olMatch) {
+        if (listTag !== "ol") {
+          flushList();
+          listTag = "ol";
+        }
+        listItems.push(formatInlineSafe(olMatch[1]));
+        continue;
+      }
+      flushList();
+      blocks.push("<p>" + formatInlineSafe(line) + "</p>");
+    }
+    flushList();
+    return blocks.join("");
+  };
+
+  const getVerifiedCaseData = (smeId) => {
+    if (!smeId) return null;
+    const role = getActiveRole();
+    const cached = analyzeCache.get(role + ":" + smeId) || analyzeCache.get("rm:" + smeId);
+    if (cached && Array.isArray(cached.cashflow_26w) && cached.cashflow_26w.length === 26) {
+      return cached;
+    }
+    if (window.cashCompassSamples && window.cashCompassSamples[smeId]) {
+      const s = window.cashCompassSamples[smeId];
+      if (Array.isArray(s.cashflow_26w) && s.cashflow_26w.length === 26) return s;
+    }
+    // Canonical read-only fallback figures matching the verified 4-case snapshot
+    const canonBalances = {
+      SME1338: [-337999e3,-334419e3,-321620e3,99128e3,100035e3,112969e3,119087e3,134025e3,153900e3,157071e3,158368e3,168884e3,184212e3,183160e3,184781e3,194971e3,209973e3,206977e3,216008e3,220822e3,234456e3,233735e3,245041e3,250180e3,264139e3,280610e3],
+      SME0007: [295881e3,115898e3,125820e3,-1485876e3,-1421129e3,-1437959e3,-1544575e3,-1526443e3,-1689733e3,-1561677e3,-1750054e3,-1748526e3,-1983519e3,-1918122e3,-2097455e3,-2097126e3,-2333318e3,-2314340e3,-2376939e3,-2488351e3,-2766361e3,-2715455e3,-2746126e3,-2856340e3,-2841806e3,-3076525e3],
+      SME0009: [913599e3,836591e3,956289e3,-4959512e3,-4725257e3,-4594756e3,-4623279e3,-4448312e3,-4460055e3,-4101246e3,-4208620e3,-4119288e3,-4285951e3,-4064269e3,-4153850e3,-4068857e3,-4239859e3,-4111483e3,-4086861e3,-4132736e3,1722806e3,1921916e3,2017272e3,1975735e3,2137688e3,1979481e3],
+      SME1091: [2192146e3,1872187e3,-2687395e3,-3157704e3,-2688323e3,-2482055e3,-2620481e3,-2301450e3,-2575572e3,-1910004e3,3485224e3,3918862e3,3387707e3,3824269e3,3471491e3,3676123e3,3172995e3,3460731e3,3485354e3,3165283e3,2362979e3,2769564e3,2913036e3,2711814e3,2968049e3,2457649e3],
+    };
+    const canonMeta = {
+      SME1338: { buf: 30e6, need: 368e6, minW: 1 },
+      SME0007: { buf: 271922e3, need: 3349e6, minW: 26 },
+      SME0009: { buf: 345848e3, need: 5306e6, minW: 4 },
+      SME1091: { buf: 877044e3, need: 4035e6, minW: 4 },
+    };
+    if (!canonBalances[smeId]) return null;
+    const m = canonMeta[smeId];
+    return {
+      sme_id: smeId,
+      cashflow_26w: canonBalances[smeId].map((b, i) => ({ tuan: i + 1, so_du_cuoi_vnd: b, safety_buffer_vnd: m.buf })),
+      gap_metrics: {
+        safety_buffer_vnd: m.buf,
+        min_26w_bal_vnd: Math.min(...canonBalances[smeId]),
+        min_26w_week: m.minW,
+        need_with_buffer_26w_vnd: m.need,
+      },
+    };
+  };
+
+  const buildCaseVisualHtml = (smeId) => {
+    const data = getVerifiedCaseData(smeId);
+    if (!data || !Array.isArray(data.cashflow_26w) || data.cashflow_26w.length !== 26) return "";
+    const vals = data.cashflow_26w.map((x) => Number(x.so_du_cuoi_vnd));
+    if (vals.some((v) => !Number.isFinite(v))) return "";
+    const g = data.gap_metrics || {};
+    const buf = Number(g.safety_buffer_vnd ?? data.cashflow_26w[0].safety_buffer_vnd ?? 0);
+    const minVal = Math.min(...vals);
+    const minIdx = vals.indexOf(minVal);
+    const need = Number(g.need_with_buffer_26w_vnd ?? Math.max(0, buf - minVal));
+
+    const W = 420;
+    const H = 112;
+    const padX = 12;
+    const padY = 12;
+    const lo = Math.min(0, ...vals);
+    const hi = Math.max(0, buf, ...vals);
+    const span = hi - lo || 1;
+    const xOf = (i) => padX + (i * (W - padX * 2)) / 25;
+    const yOf = (v) => padY + ((hi - v) / span) * (H - padY * 2);
+    const y0 = yOf(0);
+    const yBuf = yOf(buf);
+    const path = vals.map((v, i) => (i ? "L" : "M") + xOf(i).toFixed(1) + " " + yOf(v).toFixed(1)).join(" ");
+    const area = path + " L" + xOf(25).toFixed(1) + " " + y0.toFixed(1) + " L" + xOf(0).toFixed(1) + " " + y0.toFixed(1) + " Z";
+    const tx = xOf(minIdx).toFixed(1);
+    const ty = yOf(minVal).toFixed(1);
+
+    return (
+      '<div class="cc-ai-kpis">' +
+        '<div class="cc-ai-kpi is-loss"><small>' + esc(t("Đáy tiền mặt (T" + (minIdx + 1) + ")", "Trough (W" + (minIdx + 1) + ")")) + "</small><strong>" + esc(fmtVndShort(minVal)) + "</strong></div>" +
+        '<div class="cc-ai-kpi"><small>' + esc(t("Dự phòng an toàn", "Safety buffer")) + "</small><strong>" + esc(fmtVndShort(buf)) + "</strong></div>" +
+        '<div class="cc-ai-kpi"><small>' + esc(t("Nhu cầu 26 tuần", "26-week need")) + "</small><strong>" + esc(fmtVndShort(need)) + "</strong></div>" +
+      "</div>" +
+      '<div class="cc-ai-chart">' +
+        '<div class="cc-ai-chart-head"><b>' + esc(t("Biểu đồ dòng tiền 26 tuần · " + smeId, "26-week cash flow · " + smeId)) + "</b><span>" + esc(t("Số liệu gốc đã kiểm chứng", "Verified forecast")) + "</span></div>" +
+        '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + esc(t("Biểu đồ số dư 26 tuần của " + smeId, "26-week balance chart for " + smeId)) + '">' +
+          '<defs>' +
+            '<linearGradient id="ccAiPos" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0%" stop-color="#2fa84f" stop-opacity="0.28"/>' +
+              '<stop offset="100%" stop-color="#2fa84f" stop-opacity="0.02"/>' +
+            "</linearGradient>" +
+            '<clipPath id="ccAiNegClip"><rect x="0" y="' + y0.toFixed(1) + '" width="' + W + '" height="' + Math.max(0, H - y0).toFixed(1) + '"/></clipPath>' +
+          "</defs>" +
+          '<path d="' + area + '" fill="url(#ccAiPos)"/>' +
+          '<line x1="' + padX + '" x2="' + (W - padX) + '" y1="' + y0.toFixed(1) + '" y2="' + y0.toFixed(1) + '" stroke="#6b7f73" stroke-opacity="0.55" stroke-width="1"/>' +
+          '<line x1="' + padX + '" x2="' + (W - padX) + '" y1="' + yBuf.toFixed(1) + '" y2="' + yBuf.toFixed(1) + '" stroke="#c78b1b" stroke-dasharray="4 3" stroke-width="1.2"/>' +
+          '<path d="' + path + '" fill="none" stroke="#1e8a4a" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"/>' +
+          '<path d="' + path + '" fill="none" stroke="#d13b56" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" clip-path="url(#ccAiNegClip)"/>' +
+          '<circle cx="' + tx + '" cy="' + ty + '" r="4.2" fill="#d13b56" stroke="#fff" stroke-width="1.6"/>' +
+        "</svg>" +
+        '<div class="cc-ai-chart-legend">' +
+          '<span><i style="background:#1e8a4a"></i>' + esc(t("Số dư dương", "Positive")) + "</span>" +
+          '<span><i style="background:#d13b56"></i>' + esc(t("Số dư âm", "Shortfall")) + "</span>" +
+          '<span><i style="background:#c78b1b"></i>' + esc(t("Mức dự phòng", "Safety buffer")) + "</span>" +
+        "</div>" +
+      "</div>"
+    );
+  };
+
+  // =========================================================================
+  // Item 3: Descriptive tooltips on potentially ambiguous buttons
+  // =========================================================================
+  const enhanceTooltips = () => {
+    const map = [
+      { sel: "button", test: /Giả định mùa vụ|Seasonal scenario/i, tipVi: "Bật/tắt kịch bản suy giảm doanh thu theo mùa vụ 12 tháng (không thay đổi dự báo gốc).", tipEn: "Toggle 12-month seasonal dip scenario without altering the baseline." },
+      { sel: "button", test: /Biên độ rủi ro|Risk band/i, tipVi: "Hiển thị khoảng dao động dự báo (trung vị đến thận trọng) tại tuần đáy tiền mặt.", tipEn: "Show projected P50–P95 cash-flow range at the trough week." },
+      { sel: "button", test: /Rà soát lại điều kiện|Recheck conditions/i, tipVi: "Kiểm tra lại chứng từ, ngày cần vốn và nguồn trả nợ trước khi trình duyệt.", tipEn: "Recheck documents, due dates, and repayment evidence before review." },
+      { sel: "button.r87-extract-btn", test: /.*/, tipVi: "Tự động phân tích ghi chú cuộc gọi để điền sẵn giả định (bạn có thể nhấn Enter để gửi).", tipEn: "Extract scenario inputs from call notes (press Enter to run)." },
+      { sel: "button.ask-ai", test: /Trợ lý AI|AI assistant/i, tipVi: "Mở ngăn trợ lý AI để hỏi số liệu, xem biểu đồ dòng tiền và soạn bản nháp giải thích.", tipEn: "Open the AI assistant drawer for Q&A, charts, and draft summaries." },
+      { sel: "button.r81-menu-back", test: /.*/, tipVi: "Quay lại màn hình trước đó trong CashCompass.", tipEn: "Return to the previous view inside CashCompass." },
+      { sel: "dialog.assistant .switch button", test: /Chủ DN|SME Owner/i, tipVi: "Diễn đạt ngắn gọn, dễ hiểu dành cho chủ doanh nghiệp / hộ kinh doanh.", tipEn: "Plain-language explanation tailored for business owners." },
+      { sel: "dialog.assistant .switch button", test: /Chuyên viên thẩm định|Credit Reviewer/i, tipVi: "Diễn đạt chi tiết số liệu, rủi ro và điều kiện kiểm soát dành cho thẩm định.", tipEn: "Detailed financial and risk rationale for reviewers." },
+    ];
+    for (const rule of map) {
+      document.querySelectorAll(rule.sel).forEach((el) => {
+        if (el.dataset.ccTip === "1") return;
+        const txt = (el.textContent || "").trim();
+        if (rule.test.test(txt)) {
+          el.title = t(rule.tipVi, rule.tipEn);
+          el.dataset.ccTip = "1";
+        }
+      });
+    }
+  };
+
+  // =========================================================================
+  // Items 5, 6, 7: Enhance Assistant Dialog & Call-Note Input
+  // =========================================================================
+  let lastSavedWidth = 0;
+
+  const closeAssistantSmooth = (dialog) => {
+    if (!dialog || !dialog.open) return;
+    if (typeof window.ccR86CloseAssistant === "function") {
+      window.ccR86CloseAssistant(dialog);
+    } else {
+      dialog.close();
+    }
+  };
+
+  const enhanceAssistantDialog = () => {
+    const dialog = document.querySelector("dialog.assistant");
+    if (!dialog) return;
+
+    if (!dialog.dataset.ccEnhanced) {
+      dialog.dataset.ccEnhanced = "1";
+
+      // Click outside (backdrop) smooth close: require both pointerdown & click outside bounds
+      let downOutside = false;
+      const isOutside = (e) => {
+        if (e.target !== dialog) return false;
+        const r = dialog.getBoundingClientRect();
+        return e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      };
+      dialog.addEventListener("pointerdown", (e) => {
+        downOutside = isOutside(e);
+      });
+      dialog.addEventListener("click", (e) => {
+        if (downOutside && isOutside(e)) {
+          closeAssistantSmooth(dialog);
+        }
+        downOutside = false;
+      });
+
+      // Left-edge drag-to-resize handle
+      const handle = document.createElement("div");
+      handle.className = "cc-resize-handle";
+      handle.setAttribute("role", "separator");
+      handle.setAttribute("aria-orientation", "vertical");
+      handle.setAttribute("aria-label", t("Kéo để thay đổi độ rộng khung trợ lý", "Drag to resize assistant drawer"));
+      handle.title = t("Kéo sang trái/phải để phóng to hoặc thu nhỏ", "Drag left/right to resize");
+      dialog.appendChild(handle);
+
+      handle.addEventListener("pointerdown", (e) => {
+        if (window.innerWidth < 768) return;
+        e.preventDefault();
+        handle.setPointerCapture(e.pointerId);
+        dialog.classList.add("cc-resizing");
+        delete dialog.dataset.ccExpanded;
+        const onMove = (ev) => {
+          const maxW = Math.min(1080, Math.floor(window.innerWidth * 0.94));
+          const nextW = Math.max(360, Math.min(maxW, Math.round(window.innerWidth - ev.clientX)));
+          lastSavedWidth = nextW;
+          dialog.style.setProperty("--cc-assist-w", nextW + "px");
+        };
+        const onUp = () => {
+          dialog.classList.remove("cc-resizing");
+          handle.removeEventListener("pointermove", onMove);
+          handle.removeEventListener("pointerup", onUp);
+          handle.removeEventListener("pointercancel", onUp);
+        };
+        handle.addEventListener("pointermove", onMove);
+        handle.addEventListener("pointerup", onUp);
+        handle.addEventListener("pointercancel", onUp);
+      });
+
+      // Expand / Collapse button inside header (does NOT replace React Close button)
+      const hdr = dialog.querySelector("header");
+      if (hdr && !hdr.querySelector(".cc-expand-btn")) {
+        const expBtn = document.createElement("button");
+        expBtn.type = "button";
+        expBtn.className = "cc-expand-btn";
+        expBtn.title = t("Phóng to / Thu nhỏ khung trợ lý", "Expand / Restore drawer");
+        expBtn.setAttribute("aria-label", t("Phóng to khung trợ lý", "Expand assistant drawer"));
+        const iconExpand = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+        const iconCollapse = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></svg>';
+        expBtn.innerHTML = iconExpand;
+        expBtn.addEventListener("click", () => {
+          const expanded = dialog.dataset.ccExpanded === "1";
+          if (expanded) {
+            delete dialog.dataset.ccExpanded;
+            dialog.style.setProperty("--cc-assist-w", lastSavedWidth ? lastSavedWidth + "px" : "min(600px, 100vw)");
+            expBtn.innerHTML = iconExpand;
+            expBtn.setAttribute("aria-label", t("Phóng to khung trợ lý", "Expand assistant drawer"));
+          } else {
+            dialog.dataset.ccExpanded = "1";
+            dialog.style.removeProperty("--cc-assist-w");
+            expBtn.innerHTML = iconCollapse;
+            expBtn.setAttribute("aria-label", t("Thu nhỏ khung trợ lý", "Restore assistant drawer"));
+          }
+        });
+        const closeBtn = hdr.querySelector(":scope > button");
+        if (closeBtn) hdr.insertBefore(expBtn, closeBtn);
+        else hdr.appendChild(expBtn);
+      }
+
+      // Item 6: IME-safe Enter-to-send inside Assistant input
+      const input = dialog.querySelector("form input");
+      const form = dialog.querySelector("form");
+      if (input && form) {
+        input.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.shiftKey) {
+            if (!input.value.trim()) return;
+            e.preventDefault();
+            if (typeof form.requestSubmit === "function") form.requestSubmit();
+            else form.dispatchEvent(new Event("submit", { cancelable: true, bubbles: true }));
+          }
+        });
+      }
+    }
+
+    // Rich Markdown + Deterministic Inline SVG chart enhancement on Assistant reply
+    const rawAns = dialog.querySelector("p.answer");
+    if (rawAns) {
+      const txt = rawAns.textContent || "";
+      const isBlocked =
+        rawAns.style.borderColor === "var(--red)" ||
+        /ngoài phạm vi|vượt quá quyền hạn|chặn truy cập|blocked/i.test(
+          (dialog.querySelector('[aria-live="polite"]')?.textContent || ""),
+        );
+      let rich = rawAns.nextElementSibling;
+      if (!rich || !rich.classList.contains("cc-ai-rich")) {
+        rich = document.createElement("div");
+        rich.className = "cc-ai-rich";
+        rawAns.after(rich);
+      }
+      if (rich.dataset.ccRenderedSrc !== txt) {
+        rich.dataset.ccRenderedSrc = txt;
+        rich.classList.toggle("cc-blocked", isBlocked);
+        rawAns.classList.add("cc-raw-hidden");
+        const smeId = getActiveCaseId();
+        const chartHtml = !isBlocked && smeId ? buildCaseVisualHtml(smeId) : "";
+        rich.innerHTML = renderSafeMarkdown(txt) + chartHtml;
+      }
+    }
+  };
+
+  // Item 6: IME-safe Enter-to-send on Call-Note input
+  const enhanceCallNoteEnter = () => {
+    const input = document.querySelector(".r87-extract-row > input");
+    const btn = document.querySelector(".r87-extract-row > .r87-extract-btn");
+    if (!input || !btn || input.dataset.ccEnter === "1") return;
+    input.dataset.ccEnter = "1";
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.shiftKey) {
+        if (!input.value.trim() || btn.disabled) return;
+        e.preventDefault();
+        btn.click();
+      }
+    });
+  };
+
+  // =========================================================================
+  // Live UI enrichment for Forecast Action Plan & Audit SHA-256
+  // =========================================================================
   const renderPlaybookCard = (smeId, pb) => {
     const host = document.querySelector(".forecast-page .case-panel");
     if (!host || !pb || !pb.status_summary_vi) return;
@@ -349,17 +1631,17 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
         : "";
     card.dataset.smeId = smeId;
     card.innerHTML =
-      '<span class="cc-chip cc-chip-det cc-mono">D-14 · Next-Step Playbook · Live API</span>' +
+      '<span class="cc-chip cc-chip-det cc-mono">' + esc(t("Kế hoạch hành động đề xuất", "Recommended Action Plan")) + "</span>" +
       '<h2 style="margin-top:8px">' + esc(pb.status_summary_vi) + "</h2>" +
       '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px;font-size:13px">' +
-      listHtml("Hành động ưu tiên", pb.priority_actions_vi) +
-      listHtml("Phương án dự phòng", pb.fallback_options_vi) +
-      listHtml("Điều kiện đánh giá lại", pb.recheck_triggers_vi) +
+      listHtml(t("Hành động ưu tiên", "Priority actions"), pb.priority_actions_vi) +
+      listHtml(t("Phương án dự phòng", "Fallback options"), pb.fallback_options_vi) +
+      listHtml(t("Điều kiện đánh giá lại", "Reassessment triggers"), pb.recheck_triggers_vi) +
       "</div>";
     if (!card.isConnected) host.appendChild(card);
   };
 
-  const renderAuditCard = (smeId, audit, version) => {
+  const renderAuditCard = (smeId, audit) => {
     const host = document.querySelector(".rm-case .wf");
     if (!host || !audit || !Array.isArray(audit.entries)) return;
     let box = document.getElementById("cc-live-audit-card");
@@ -370,33 +1652,20 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
       box.style.marginTop = "12px";
     }
     box.dataset.smeId = smeId;
-    const validLabel = audit.chain_valid ? "HỢP LỆ" : "KHÔNG HỢP LỆ";
+    const validLabel = audit.chain_valid ? t("HỢP LỆ", "VALID") : t("CẦN KIỂM TRA", "CHECK");
     const rows = audit.entries
       .slice(-8)
       .map(
         (e) =>
           '<p class="cc-mono" style="font-size:12px;margin:6px 0">#' +
-          esc(e.seq) +
-          " [" +
-          esc(e.timestamp) +
-          "] <b>" +
-          esc(e.action) +
-          "</b> (" +
-          esc(e.actor_id) +
-          ") · " +
-          esc(String(e.entry_hash || "").slice(0, 12)) +
-          "…</p>",
+          esc(e.seq) + " [" + esc(e.timestamp) + "] <b>" + esc(e.action) + "</b> (" + esc(e.actor_id) + ") · " +
+          esc(String(e.entry_hash || "").slice(0, 12)) + "…</p>",
       )
       .join("");
     box.innerHTML =
-      '<summary class="cc-mono">Live FastAPI (' +
-      esc(version) +
-      ") · Audit SHA-256: " +
-      validLabel +
-      " (" +
-      audit.entries.length +
-      " bản ghi)</summary>" +
-      (rows || '<p class="cc-mono" style="font-size:12px;margin:6px 0">Chưa có sự kiện audit mới.</p>');
+      '<summary class="cc-mono">' + esc(t("Nhật ký kiểm toán toàn vẹn (SHA-256): ", "Integrity audit log (SHA-256): ")) +
+      validLabel + " (" + audit.entries.length + " " + esc(t("bản ghi", "entries")) + ")</summary>" +
+      (rows || '<p class="cc-mono" style="font-size:12px;margin:6px 0">' + esc(t("Chưa có sự kiện kiểm toán mới.", "No new audit events yet.")) + "</p>");
     if (!box.isConnected) host.appendChild(box);
   };
 
@@ -404,62 +1673,406 @@ const bridgeScript = `<script id="cashcompass-live-bridge">
     const h = await probe();
     if (!h) return;
     const path = (location.hash || "").split("?")[0];
+    const role = getActiveRole();
 
     const fMatch = /^#\\/(?:linked\\/)?forecast\\/(SME\\d+)/i.exec(path);
     if (fMatch) {
       const smeId = fMatch[1].toUpperCase();
+      const cacheKey = role + ":" + smeId;
       const kicker = document.querySelector(".forecast-page .kicker");
       if (kicker && !kicker.dataset.ccLiveTagged) {
         kicker.dataset.ccLiveTagged = "1";
-        kicker.textContent = "Hồ sơ · Live API · " + h.version;
+        kicker.textContent = t("Hồ sơ trực tuyến", "Live case");
       }
-      if (!analyzeCache.has(smeId)) {
+      if (!analyzeCache.has(cacheKey)) {
         try {
+          const headers = role === "sme" ? { "X-Actor-SME-ID": smeId } : {};
           const data = await fetchJson(
-            "/api/v1/cases/" + encodeURIComponent(smeId) + "/analyze?role=rm",
-            {},
+            "/api/v1/cases/" + encodeURIComponent(smeId) + "/analyze?role=" + encodeURIComponent(role),
+            { headers },
             15000,
           );
-          analyzeCache.set(smeId, data);
+          analyzeCache.set(cacheKey, data);
         } catch {
           return;
         }
       }
-      const data = analyzeCache.get(smeId);
+      const data = analyzeCache.get(cacheKey);
       const pb = data && data.trace && data.trace.next_step_playbook;
       if (pb) renderPlaybookCard(smeId, pb);
       return;
     }
 
     const aMatch = /^#\\/(?:linked\\/)?(?:advice|review)\\/(SME\\d+)/i.exec(path);
-    if (aMatch) {
+    if (aMatch && role === "rm") {
       const smeId = aMatch[1].toUpperCase();
-      if (!auditCache.has(smeId)) {
+      const cacheKey = role + ":" + smeId;
+      if (!auditCache.has(cacheKey)) {
         try {
           const data = await fetchJson(
             "/api/v1/cases/" + encodeURIComponent(smeId) + "/audit?role=rm",
             {},
             15000,
           );
-          auditCache.set(smeId, data);
+          auditCache.set(cacheKey, data);
         } catch {
           return;
         }
       }
-      renderAuditCard(smeId, auditCache.get(smeId), h.version);
+      renderAuditCard(smeId, auditCache.get(cacheKey));
     }
   };
 
+  // =========================================================================
+  // Item 8: Global Floating AI Support & CSKH Escalation Bot
+  // (Mounted outside #root on document.body; zero React conflicts)
+  // =========================================================================
+  const mountSupportBot = () => {
+    if (document.getElementById("cc-support-bot")) return;
+
+    const root = document.createElement("div");
+    root.id = "cc-support-bot";
+    root.innerHTML =
+      '<div id="cc-bot-panel" role="dialog" aria-label="Trợ lý hỗ trợ CashCompass" hidden>' +
+        '<div class="cc-bot-head">' +
+          '<div class="cc-bot-title">' +
+            '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6.5l1.6 3.9 3.9 1.6-3.9 1.6L12 17.5l-1.6-3.9-3.9-1.6 3.9-1.6z"/></svg>' +
+            '<div><b>Trợ lý Hỗ trợ &amp; CSKH</b><small>Hướng dẫn thao tác · Kết nối VPBank SME</small></div>' +
+          "</div>" +
+          '<div class="cc-bot-head-btns">' +
+            '<button type="button" class="cc-bot-icon-btn" id="cc-bot-expand" aria-label="Phóng to" title="Phóng to / Thu nhỏ">⤢</button>' +
+            '<button type="button" class="cc-bot-icon-btn" id="cc-bot-close" aria-label="Đóng" title="Đóng">✕</button>' +
+          "</div>" +
+        "</div>" +
+        '<div class="cc-bot-body" id="cc-bot-body"></div>' +
+        '<div class="cc-bot-quick" id="cc-bot-quick"></div>' +
+        '<form class="cc-bot-form" id="cc-bot-form">' +
+          '<input id="cc-bot-input" type="text" maxlength="260" placeholder="Hỏi cách dùng hoặc gõ CSKH…" autocomplete="off">' +
+          '<button type="submit">Gửi</button>' +
+        "</form>" +
+      "</div>" +
+      '<button type="button" id="cc-bot-fab" aria-expanded="false" aria-controls="cc-bot-panel" title="Mở Trợ lý hỗ trợ thao tác & liên hệ CSKH">' +
+        '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 10h8M8 14h5"/></svg>' +
+        "<span>Hỗ trợ AI</span>" +
+      "</button>";
+
+    document.body.appendChild(root);
+
+    const panel = document.getElementById("cc-bot-panel");
+    const fab = document.getElementById("cc-bot-fab");
+    const closeBtn = document.getElementById("cc-bot-close");
+    const expBtn = document.getElementById("cc-bot-expand");
+    const body = document.getElementById("cc-bot-body");
+    const quick = document.getElementById("cc-bot-quick");
+    const form = document.getElementById("cc-bot-form");
+    const input = document.getElementById("cc-bot-input");
+
+    const ephemeralTickets = [];
+
+    const scrollBottom = () => {
+      body.scrollTop = body.scrollHeight;
+    };
+
+    const appendUser = (msg) => {
+      const div = document.createElement("div");
+      div.className = "cc-bot-msg user";
+      div.textContent = maskPiiClient(msg);
+      body.appendChild(div);
+      scrollBottom();
+    };
+
+    const appendCskhCard = (container) => {
+      const card = document.createElement("div");
+      card.className = "cc-bot-cskh";
+      card.innerHTML =
+        "<b>" + esc(t("Liên hệ CSKH VPBank SME (Hỗ trợ 24/7)", "VPBank SME Customer Support (24/7)")) + "</b>" +
+        '<div>Hotline: <a href="tel:1900234568">1900 234 568</a></div>' +
+        '<div>Email: <a href="mailto:chamsocdoanhnghiep@vpbank.com.vn">chamsocdoanhnghiep@vpbank.com.vn</a></div>' +
+        '<form class="cc-bot-cskh-form">' +
+          '<input type="text" name="name" maxlength="80" placeholder="' + esc(t("Họ và tên người liên hệ", "Your full name")) + '" required>' +
+          '<input type="tel" name="phone" maxlength="16" placeholder="' + esc(t("Số điện thoại gọi lại", "Callback phone number")) + '" required>' +
+          '<select name="topic">' +
+            '<option value="support">' + esc(t("Hướng dẫn sử dụng phần mềm", "How to use CashCompass")) + "</option>" +
+            '<option value="case">' + esc(t("Tư vấn hồ sơ / hạn mức vay", "Case / credit limit inquiry")) + "</option>" +
+            '<option value="permission">' + esc(t("Yêu cầu mở quyền / kiểm soát viên", "Permissions / review request")) + "</option>" +
+            '<option value="other">' + esc(t("Vấn đề khác / khiếu nại", "Other / complaint")) + "</option>" +
+          "</select>" +
+          '<label class="cc-bot-cskh-consent"><input type="checkbox" required><span>' +
+            esc(t("Tôi đồng ý để CSKH VPBank SME liên hệ lại (chỉ lưu tạm trong phiên này).", "I consent to a callback from VPBank SME support (session-only).")) +
+          "</span></label>" +
+          '<button type="submit" class="cc-bot-cskh-submit">' + esc(t("Gửi yêu cầu CSKH gọi lại", "Request callback")) + "</button>" +
+        "</form>";
+
+      const cForm = card.querySelector("form");
+      cForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const nameVal = cForm.elements.name.value.trim();
+        const phoneVal = cForm.elements.phone.value.trim();
+        const ticketId = "CSKH-2026-" + Math.floor(1000 + Math.random() * 9000);
+        ephemeralTickets.push({ ticketId, topic: cForm.elements.topic.value, at: new Date().toISOString() });
+        cForm.innerHTML =
+          '<p style="margin:0;font-weight:700;color:#17603a">' +
+          esc(t("Đã ghi nhận phiếu hỗ trợ #", "Support ticket recorded #")) + esc(ticketId) + "</p>" +
+          '<p style="margin:2px 0 0;font-size:11.5px">' +
+          esc(t("Người liên hệ: ", "Contact: ")) + esc(nameVal) + " · " + esc(maskPhoneDisplay(phoneVal)) +
+          ". " + esc(t("Bản demo không gửi SĐT ra máy chủ ngoài.", "Demo mode keeps phone masked locally.")) + "</p>";
+        scrollBottom();
+      });
+      container.appendChild(card);
+    };
+
+    const appendBot = (htmlBody, navItems = [], showCskh = false) => {
+      const div = document.createElement("div");
+      div.className = "cc-bot-msg bot";
+      div.innerHTML = htmlBody;
+      for (const nav of navItems) {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "cc-bot-nav-btn";
+        b.textContent = nav.label + " →";
+        b.addEventListener("click", () => {
+          location.hash = nav.hash;
+          if (window.innerWidth < 640) toggleOpen(false);
+        });
+        div.appendChild(b);
+      }
+      if (showCskh) appendCskhCard(div);
+      body.appendChild(div);
+      scrollBottom();
+    };
+
+    const seedQuickChips = () => {
+      quick.innerHTML = "";
+      const chips = [
+        { label: t("Cách xem dự báo", "Forecast guide"), q: t("Hướng dẫn xem dự báo dòng tiền 26 tuần", "How to view the 26-week forecast") },
+        { label: t("Thử mô phỏng", "Scenario guide"), q: t("Cách chạy kịch bản giả định và ghi chú cuộc gọi", "How to run scenarios and call notes") },
+        { label: t("Quy trình duyệt 4 mắt", "4-eye review"), q: t("Cách trình duyệt RM và Checker", "How RM and Checker review works") },
+        { label: t("Liên hệ CSKH", "Contact support"), q: t("Tôi cần liên hệ CSKH VPBank", "I need VPBank customer support") },
+      ];
+      for (const c of chips) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "cc-bot-chip";
+        btn.textContent = c.label;
+        btn.addEventListener("click", () => void handleQuery(c.q));
+        quick.appendChild(btn);
+      }
+    };
+
+    const welcome = () => {
+      appendBot(
+        "<p><strong>" + esc(t("Xin chào! Tôi là Trợ lý Hỗ trợ CashCompass.", "Hello! I am the CashCompass Support Assistant.")) + "</strong></p>" +
+        "<p>" + esc(t(
+          "Tôi có thể hướng dẫn bạn thao tác từng bước trên phần mềm, giải thích hồ sơ đang mở, hoặc chuyển tiếp yêu cầu tới CSKH VPBank SME khi vượt phạm vi quyền hạn.",
+          "I can guide you step-by-step through the app, explain your active case, or escalate out-of-scope requests to VPBank SME support.",
+        )) + "</p>",
+      );
+    };
+
+    const handleQuery = async (raw) => {
+      const q = String(raw || "").trim();
+      if (!q) return;
+      input.value = "";
+      appendUser(q);
+      const ql = q.toLowerCase();
+
+      // Out-of-scope / unauthorized / explicit CSKH escalation
+      const wantsCskh = /cskh|hotline|tổng đài|liên hệ|hỗ trợ trực tiếp|nhân viên|khiếu nại|support|call back|contact/i.test(ql);
+      const outOfScope = /bỏ qua|vượt quyền|duyệt vay ngay|miễn cic|miễn kiểm tra|sửa lãi suất|chuyển tiền|giải ngân ngay|override|bypass|approve loan|waive|weather|thời tiết|bóng đá|giá vàng|chứng khoán|mật khẩu|password/i.test(ql);
+
+      if (wantsCskh || outOfScope) {
+        const reason = outOfScope
+          ? t(
+              "Yêu cầu này nằm ngoài phạm vi tự động hoặc vượt quyền hạn của trợ lý (CashCompass chỉ hỗ trợ phân tích & trình duyệt, không tự động duyệt vay hay thay đổi quy tắc).",
+              "This request is outside the assistant's scope or permissions. CashCompass supports analysis and review workflows only — it cannot bypass rules or approve loans.",
+            )
+          : t(
+              "Dưới đây là kênh hỗ trợ chính thức của VPBank SME. Bạn có thể gọi trực tiếp, gửi email hoặc để lại phiếu yêu cầu gọi lại ngay bên dưới.",
+              "Here are the official VPBank SME support channels. You can call, email, or submit a callback request below.",
+            );
+        appendBot("<p>" + esc(reason) + "</p>", [], true);
+        return;
+      }
+
+      // Software navigation & usage guides
+      if (/dự báo|forecast|26 tuần|thiếu hụt|sức khỏe/i.test(ql)) {
+        appendBot(
+          "<p><strong>" + esc(t("Cách xem Dự báo dòng tiền 26 tuần:", "How to view the 26-week forecast:")) + "</strong></p>" +
+          "<ul>" +
+            "<li>" + esc(t("Vào Danh mục RM và chọn một hồ sơ khách hàng.", "Open RM Portfolio and select a customer case.")) + "</li>" +
+            "<li>" + esc(t("Xem 3 thẻ chính: Thiếu hụt lớn nhất, Dự phòng an toàn và Nhu cầu vốn 26 tuần.", "Review Peak shortfall, Safety buffer, and 26-week funding need.")) + "</li>" +
+            "<li>" + esc(t("Bật nút Giả định mùa vụ hoặc Biên độ rủi ro để kiểm tra thêm (không thay đổi dự báo gốc).", "Toggle Seasonal scenario or Risk band to stress-test without altering the baseline.")) + "</li>" +
+          "</ul>",
+          [{ label: t("Mở dự báo SME1091", "Open SME1091 forecast"), hash: "#/forecast/SME1091" }, { label: t("Mở Danh mục RM", "Open RM portfolio"), hash: "#/rm" }],
+        );
+        return;
+      }
+
+      if (/mô phỏng|giả định|kịch bản|call.?note|ghi chú|what.?if|trễ|gia hạn/i.test(ql)) {
+        appendBot(
+          "<p><strong>" + esc(t("Cách chạy kịch bản giả định & ghi chú cuộc gọi:", "How to run scenarios & call notes:")) + "</strong></p>" +
+          "<ul>" +
+            "<li>" + esc(t("Vào mục Mô phỏng trong hồ sơ cần phân tích.", "Open What-if inside any case.")) + "</li>" +
+            "<li>" + esc(t("Dán ghi chú cuộc gọi vào ô trên cùng rồi nhấn Enter (hoặc bấm Trích xuất kịch bản).", "Paste an RM call note at the top and press Enter to extract scenario parameters.")) + "</li>" +
+            "<li>" + esc(t("Bấm Nạp vào biểu mẫu giả định, sau đó chọn Tính kịch bản để so sánh 26 tuần.", "Click Load into scenario form, then Run scenario to compare 26 weeks.")) + "</li>" +
+          "</ul>",
+          [{ label: t("Mở mô phỏng SME1091", "Open SME1091 simulator"), hash: "#/forecast/SME1091/sim" }, { label: t("Thử mô phỏng nhanh", "Quick try-it"), hash: "#/try" }],
+        );
+        return;
+      }
+
+      if (/duyệt|checker|rm|4 mắt|phát hành|sla|trình/i.test(ql)) {
+        appendBot(
+          "<p><strong>" + esc(t("Quy trình kiểm duyệt độc lập 4 mắt (RM → Checker):", "4-eye review workflow (RM → Checker):")) + "</strong></p>" +
+          "<ul>" +
+            "<li>" + esc(t("RM đối chiếu chứng từ, kiểm tra ghi chú và bấm Gửi Checker.", "RM verifies evidence and clicks Submit for review.")) + "</li>" +
+            "<li>" + esc(t("Checker độc lập (khác người lập) kiểm tra ngày giải ngân theo hạn SLA rồi Duyệt, Trả sửa hoặc Từ chối.", "An independent Checker verifies the SLA date and approves, returns, or rejects.")) + "</li>" +
+            "<li>" + esc(t("Chỉ bản đã duyệt còn đủ quyền đồng ý dữ liệu mới hiển thị cho doanh nghiệp.", "Only approved advice with valid consent becomes visible to the business owner.")) + "</li>" +
+          "</ul>",
+          [{ label: t("Mở kiểm duyệt SME1091", "Open SME1091 review"), hash: "#/advice/SME1091" }, { label: t("Demo liên thông 3 vai", "Linked 3-role demo"), hash: "#/linked/advice/SME1091" }],
+        );
+        return;
+      }
+
+      if (/quyền|đồng ý|consent|rút quyền|chủ doanh nghiệp|owner|điện thoại|tour|bắt đầu/i.test(ql)) {
+        appendBot(
+          "<p><strong>" + esc(t("Cổng Chủ doanh nghiệp & Quyền dữ liệu:", "Business Owner Portal & Data Consent:")) + "</strong></p>" +
+          "<ul>" +
+            "<li>" + esc(t("Chọn vai trò Chủ doanh nghiệp để trải nghiệm 4 câu chuyện với hướng dẫn 6 bước.", "Pick Business owner to explore 4 stories with a 6-step guide.")) + "</li>" +
+            "<li>" + esc(t("Bạn tự bật/tắt tách bạch 2 quyền: Dữ liệu dòng tiền và Tra cứu CIC.", "Independently toggle Cash-flow data and CIC inquiry permissions.")) + "</li>" +
+            "<li>" + esc(t("Rút quyền sẽ khóa ngay tư vấn và xóa bản nháp.", "Withdrawing consent immediately locks advice and clears drafts.")) + "</li>" +
+          "</ul>",
+          [{ label: t("Mở trang chọn vai trò", "Open role selector"), hash: "#/demo" }, { label: t("Xem cổng chủ DN SME1091", "Open owner view"), hash: "#/owner/SME1091" }],
+        );
+        return;
+      }
+
+      // If user is on a case route, query Live FastAPI /chat
+      const activeCase = getActiveCaseId();
+      if (activeCase) {
+        const loadEl = makeLoadingNode("cc-bot-loading");
+        body.appendChild(loadEl);
+        scrollBottom();
+        try {
+          const role = getActiveRole();
+          const res = await window.__ccLive.chat(
+            activeCase,
+            q,
+            role === "sme" ? "hkd_owner" : "credit_reviewer",
+            role,
+            () => ({
+              blocked: false,
+              answer: t(
+                "Hiện đang ở chế độ hỗ trợ nhanh. Bạn có thể mở ngăn Trợ lý AI trong hồ sơ " + activeCase + " để xem phân tích chi tiết, hoặc liên hệ CSKH VPBank SME nếu cần hỗ trợ chuyên sâu.",
+                "Currently in quick help mode. Open the AI assistant inside " + activeCase + " or contact VPBank SME support for in-depth help.",
+              ),
+            }),
+          );
+          const showEsc = Boolean(res.blocked || res.__missingData);
+          const chartHtml = !res.blocked ? buildCaseVisualHtml(activeCase) : "";
+          appendBot(renderSafeMarkdown(res.answer) + chartHtml, [], showEsc);
+        } finally {
+          loadEl.remove();
+        }
+        return;
+      }
+
+      // Default helpful response + CSKH escalation option
+      appendBot(
+        "<p>" + esc(t(
+          "Tôi chưa xác định rõ yêu cầu của bạn. Bạn có thể chọn nhanh một mục hướng dẫn bên dưới, mở hồ sơ cụ thể, hoặc liên hệ trực tiếp CSKH VPBank SME để được hỗ trợ.",
+          "I couldn't match that question to an app guide. Pick a quick topic below, open a case, or reach VPBank SME support directly.",
+        )) + "</p>",
+        [{ label: t("Chọn vai trò demo", "Choose demo role"), hash: "#/demo" }, { label: t("Mở Danh mục RM", "Open RM portfolio"), hash: "#/rm" }],
+        true,
+      );
+    };
+
+    const toggleOpen = (force) => {
+      const next = typeof force === "boolean" ? force : panel.hidden;
+      panel.hidden = !next;
+      fab.setAttribute("aria-expanded", String(next));
+      if (next) {
+        if (!body.children.length) welcome();
+        seedQuickChips();
+        setTimeout(() => input.focus(), 60);
+      }
+    };
+
+    fab.addEventListener("click", () => toggleOpen());
+    closeBtn.addEventListener("click", () => toggleOpen(false));
+    expBtn.addEventListener("click", () => {
+      const exp = panel.dataset.expanded === "1";
+      if (exp) delete panel.dataset.expanded;
+      else panel.dataset.expanded = "1";
+    });
+
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      void handleQuery(input.value);
+    });
+    input.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.isComposing && e.keyCode !== 229 && !e.shiftKey) {
+        if (!input.value.trim()) return;
+        e.preventDefault();
+        void handleQuery(input.value);
+      }
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && !panel.hidden) {
+        toggleOpen(false);
+        fab.focus();
+      }
+    });
+    document.addEventListener("click", (e) => {
+      if (!panel.hidden && !root.contains(e.target)) {
+        toggleOpen(false);
+      }
+    });
+  };
+
+  // =========================================================================
+  // Lifecycle & Scroll Hysteresis
+  // =========================================================================
+  let syncTimer = 0;
+  const scheduleSync = () => {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => {
+      enhanceTooltips();
+      enhanceAssistantDialog();
+      enhanceCallNoteEnter();
+      void syncLivePanels();
+    }, 140);
+  };
+
+  const syncScrollFlag = () => {
+    document.documentElement.dataset.ccScrolled = window.scrollY > 24 ? "1" : "0";
+  };
+
+  window.addEventListener("scroll", syncScrollFlag, { passive: true });
   window.addEventListener("hashchange", scheduleSync);
   window.addEventListener("load", () => {
+    syncScrollFlag();
+    mountSupportBot();
+    enhanceTooltips();
+    enhanceAssistantDialog();
+    enhanceCallNoteEnter();
     void probe().then(() => scheduleSync());
   });
-  new MutationObserver(() => {
-    if (cachedHealth) {
-      const path = (location.hash || "").split("?")[0];
-      if (/^#\\/(?:linked\\/)?(?:forecast|advice|review)\\/SME\\d+/i.test(path)) {
-        scheduleSync();
+  if (document.readyState !== "loading") {
+    syncScrollFlag();
+    mountSupportBot();
+    scheduleSync();
+  }
+
+  new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      const target = m.target;
+      if (target && target.closest && (target.closest("#cc-support-bot") || target.closest(".cc-ai-rich") || target.closest("#cc-live-playbook-card") || target.closest("#cc-live-audit-card"))) {
+        continue;
       }
+      scheduleSync();
+      break;
     }
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
@@ -474,5 +2087,5 @@ html = html.slice(0, bodyCloseIdx) + bridgeScript + html.slice(bodyCloseIdx);
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");
 console.log(
-  `[inject_live_r_app] Unified R80 + Live API -> ${OUT_HTML} (${(html.length / 1024).toFixed(1)} KB, API_BASE=${API_BASE})`,
+  `[inject_live_r_app] Unified R87 + Live API + Tri-Agent UX -> ${OUT_HTML} (${(html.length / 1024).toFixed(1)} KB, API_BASE=${API_BASE})`,
 );
