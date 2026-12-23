@@ -76,15 +76,10 @@ export function Staff({
       <div className="wf-inline" role="status">
         <ShieldCheck aria-hidden="true" />
         <span>
-          {s.caseId === "SME1338"
-            ? t(
-                "Hồ sơ này đang bị khóa tại bước xác minh RM nên chưa thể gửi sang hàng đợi Checker.",
-                "This case is locked at RM verification and cannot enter the Checker queue.",
-              )
-            : t(
-                "Chưa có bản trình duyệt. RM cần hoàn tất xác minh và gửi trước.",
-                "Waiting for the RM to verify and submit.",
-              )}
+          {t(
+            "Chưa có bản trình duyệt. RM cần hoàn tất xác minh và gửi trước.",
+            "Waiting for the RM to verify and submit.",
+          )}
         </span>
         {onSwitchRole && (
           <button type="button" onClick={() => onSwitchRole("rm")}>
@@ -203,7 +198,14 @@ export function Staff({
     }
   };
 
-  const checkerApproveLock = dateLock ?? (!mayRelease(s.advice)
+  const sme1338ApproveLock =
+    s.caseId === "SME1338"
+      ? t(
+          "Khóa duyệt phát hành (A10): còn thiếu 320.744.564 đ nguồn trả chưa xác minh — Checker chỉ có thể Yêu cầu chỉnh sửa hoặc Từ chối.",
+          "Release approval locked (A10): VND 320,744,564 repayment gap unverified — Checker may only Request changes or Reject.",
+        )
+      : null;
+  const checkerApproveLock = dateLock ?? sme1338ApproveLock ?? (!mayRelease(s.advice)
     ? t("Phương án chưa có quyền phát hành.", "Release permission unavailable.")
     : !verified
       ? t("Cần xác nhận đã kiểm tra độc lập trước khi duyệt.", "Confirm independent check before approving.")
@@ -638,7 +640,7 @@ export function Staff({
                           <button type="button" className="wf-jump-btn" onClick={() => focusField("checker-sla-date")}>
                             {t("Sửa ngày", "Edit date")}
                           </button>
-                        ) : !verified && (
+                        ) : !sme1338ApproveLock && !verified && (
                           <button
                             type="button"
                             className="wf-jump-btn"

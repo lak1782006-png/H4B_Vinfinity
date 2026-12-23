@@ -21,7 +21,10 @@ const demoGrants: Record<string, Record<string, Omit<NonNullable<NonNullable<Sna
     "P-VPB-FACT": {release:"eligible", requestLoan:true, shortageVnd:0},
     "P-VPB-LIMIT": {release:"conditional", requestLoan:false, shortageVnd:3900741000}
   },
-  SME0007: {noncredit:{release:"eligible", requestLoan:false, shortageVnd:null}}
+  SME0007: {noncredit:{release:"eligible", requestLoan:false, shortageVnd:null}},
+  SME1338: {
+    "P-VPB-OD-HDDT": {release:"conditional", requestLoan:false, shortageVnd:320744564}
+  }
 };
 
 // Only called after a demo owner grants access. Never substitute this for a live response.
@@ -55,7 +58,7 @@ function prepare(id:string){
     plans,preferred:credit?rank.preferred:null,selected:credit?rank.preferred:null,
     excluded:rank.excluded,override:"",comment:"",maker:null,needVnd:sample.need,
     coveragePct:credit?Object.fromEntries(eligible.map(p=>[p.product_id,p.coverage_pct])):{},
-    blockers:id==="SME0009"||id==="SME1091"?[sample.warning[0]]:sample.repaymentBlocked?[sample.warning[0]]:[],fixedBlock:!!sample.repaymentBlocked
+    blockers:id==="SME0009"||id==="SME1091"||id==="SME1338"?[sample.warning[0]]:sample.repaymentBlocked?[sample.warning[0]]:[],fixedBlock:!!sample.repaymentBlocked
   };
   const explain=()=>{
     const p=f.plans.find(p=>p.id===f.selected);

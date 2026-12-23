@@ -4442,6 +4442,47 @@ r101Replace(
   'l.caseId==="SME0009"||l.caseId==="SME1338"',
   'l.caseId==="SME1338"',
 );
+// --- Option 2: Allow SME1338 RM -> Checker submission while locking Checker Approve (A10 gap) ---
+r101Replace(
+  "SME1338 demoGrants",
+  'SME0007:{noncredit:{release:"eligible",requestLoan:!1,shortageVnd:null}}}',
+  'SME0007:{noncredit:{release:"eligible",requestLoan:!1,shortageVnd:null}},SME1338:{"P-VPB-OD-HDDT":{release:"conditional",requestLoan:!1,shortageVnd:320744564}}}',
+);
+r101Replace(
+  "SME1338 samples repaymentBlocked",
+  'SME1338:{scope:"vpbank",repaymentBlocked:!0,',
+  'SME1338:{scope:"vpbank",repaymentBlocked:!1,',
+);
+r101Replace(
+  "SME1338 initial blockers",
+  'blockers:l==="SME0009"?[o.warning[0]]:l==="SME1091"?[o.warning[0]]:o.repaymentBlocked?[o.warning[0]]:[],',
+  'blockers:l==="SME0009"||l==="SME1091"||l==="SME1338"?[o.warning[0]]:o.repaymentBlocked?[o.warning[0]]:[],',
+);
+r101Replace(
+  "SME1338 Staff checker DRAFT message",
+  'children:l.caseId==="SME1338"?h("Hồ sơ này đang bị khóa tại bước xác minh RM nên chưa thể gửi sang hàng đợi Checker.","This case is locked at RM verification and cannot enter the Checker queue."):h("Chưa có bản trình duyệt. RM cần hoàn tất xác minh và gửi trước.","Waiting for the RM to verify and submit.")',
+  'children:h("Chưa có bản trình duyệt. RM cần hoàn tất xác minh và gửi trước.","Waiting for the RM to verify and submit.")',
+);
+r101Replace(
+  "SME1338 Checker approve lock H",
+  ',H=D?q.blocked?h(q.messageVi,q.messageEn):Wn(l.advice)?R?null:h("Cần tích xác nhận kiểm tra độc lập trước khi duyệt.","Confirm independent check before approving."):h("Phương án chưa có quyền phát hành.","Release permission unavailable."):h("Cần chọn ngày kiểm tra.","Select a review date.");',
+  ',H=D?q.blocked?h(q.messageVi,q.messageEn):l.caseId==="SME1338"?h("Khóa duyệt phát hành (A10): còn thiếu 320.744.564 đ nguồn trả chưa xác minh — Checker chỉ có thể Yêu cầu chỉnh sửa hoặc Từ chối.","Release approval locked (A10): VND 320,744,564 repayment gap unverified — Checker may only Request changes or Reject."):Wn(l.advice)?R?null:h("Cần tích xác nhận kiểm tra độc lập trước khi duyệt.","Confirm independent check before approving."):h("Phương án chưa có quyền phát hành.","Release permission unavailable."):h("Cần chọn ngày kiểm tra.","Select a review date.");',
+);
+r101Replace(
+  "SME1338 Checker approve disabled",
+  'disabled:!R||q.blocked||!D||!Wn(l.advice),className:"wf-primary",onClick:()=>c({type:"APPROVE",comment:z,reviewDate:D})',
+  'disabled:!R||q.blocked||!D||!Wn(l.advice)||l.caseId==="SME1338",className:"wf-primary",onClick:()=>c({type:"APPROVE",comment:z,reviewDate:D})',
+);
+r101Replace(
+  "SME1338 Checker jump button guard",
+  '!R&&!q.blocked&&t.jsx("button",{type:"button",className:"wf-jump-btn",onClick:()=>ne("checker-verify"),children:h("Đi tới ô xác nhận","Jump to checkbox")})',
+  '!R&&!q.blocked&&l.caseId!=="SME1338"&&t.jsx("button",{type:"button",className:"wf-jump-btn",onClick:()=>ne("checker-verify"),children:h("Đi tới ô xác nhận","Jump to checkbox")})',
+);
+r101Replace(
+  "SME1338 taskGuidance",
+  'SME1338:{taskVi:"Đối chiếu nguồn trả nợ với nghĩa vụ trả gốc + lãi 372.730.564 đ và hạn thứ Bảy 05/12/2026.",taskEn:"Verify repayment source against VND 372,730,564 obligation due Saturday 05 Dec 2026.",whyVi:"Từ ngày 03/12 chỉ còn vừa đủ 2 ngày lịch; khoản thu AR-SME1338-0054 (51,986 triệu) chưa xác nhận nên vẫn thiếu 320.744.564 đ.",whyEn:"From 03 Dec only 2 calendar days remain; unconfirmed AR-SME1338-0054 (VND 51.986m) leaves VND 320,744,564 uncovered.",evidenceVi:"AP-SME1338-0037 (383,94 triệu), AR-SME1338-0054, giấy ĐK HKD và ủy quyền CIC.",evidenceEn:"AP-SME1338-0037 (VND 383.94m), AR-SME1338-0054, business registration and CIC auth.",actionVi:"Mở đối chiếu nguồn trả; ghi nhận căn cứ nếu có. Gia hạn 15 ngày chỉ là kịch bản mô phỏng, không phải quyền gỡ khóa.",actionEn:"Inspect uncovered repayment; record evidence locally. A 15-day extension is only a scenario, never an unlock.",validChoicesVi:"Chỉ xem ứng viên OD (368 triệu, 20,4%) và chờ chứng cứ bổ sung. Không cho tự xác nhận đủ nguồn trả.",validChoicesEn:"Candidate OD (VND 368m, 20.4%) read-only while awaiting evidence. Self-certification disabled.",outcomeVi:"Tiếp tục khóa gửi Checker và phát hành tư vấn vay kể cả khi RM có ghi chú.",outcomeEn:"Remains locked from Checker submission and release even with RM notes.",missingHintVi:"Đang tạm khóa trình duyệt vì thiếu nguồn trả 320.744.564 đ và chứng từ bắt buộc.",missingHintEn:"Submission held pending verification of the VND 320,744,564 repayment gap and required documents."}',
+  'SME1338:{taskVi:"Đối chiếu nguồn trả nợ với nghĩa vụ trả gốc + lãi 372.730.564 đ và hạn thứ Bảy 05/12/2026.",taskEn:"Verify repayment source against VND 372,730,564 obligation due Saturday 05 Dec 2026.",whyVi:"Từ ngày 03/12 chỉ còn vừa đủ 2 ngày lịch; khoản thu AR-SME1338-0054 (51,986 triệu) chưa xác nhận nên vẫn thiếu 320.744.564 đ.",whyEn:"From 03 Dec only 2 calendar days remain; unconfirmed AR-SME1338-0054 (VND 51.986m) leaves VND 320,744,564 uncovered.",evidenceVi:"AP-SME1338-0037 (383,94 triệu), AR-SME1338-0054, giấy ĐK HKD và ủy quyền CIC.",evidenceEn:"AP-SME1338-0037 (VND 383.94m), AR-SME1338-0054, business registration and CIC auth.",actionVi:"Nhập căn cứ nguồn trả, bấm Gửi đánh giá lại, tích đủ 3/3 chứng từ rồi trình Checker xem xét (gia hạn 15 ngày chỉ là kịch bản mô phỏng).",actionEn:"Record repayment evidence, click Request reassessment, complete 3/3 docs, then submit to Checker (a 15-day extension is scenario-only).",validChoicesVi:"Ứng viên OD (368 triệu, 20,4%) ở chế độ có điều kiện. Cho phép trình Checker để xem xét trả sửa hoặc từ chối.",validChoicesEn:"Candidate OD (VND 368m, 20.4%) in conditional mode. Can be submitted to Checker for Request changes or Reject.",outcomeVi:"Checker có thể Yêu cầu chỉnh sửa hoặc Từ chối; nút Duyệt và phát hành vẫn khóa cứng cho đến khi nguồn trả 320.744.564 đ được xác minh.",outcomeEn:"Checker may Request changes or Reject; Approve and release stays hard-locked until the VND 320,744,564 repayment gap is verified.",missingHintVi:"Cần nhập căn cứ và bấm Gửi đánh giá lại, tích đủ 3/3 chứng từ trước khi trình Checker (khoảng hở 320,745 triệu vẫn khóa duyệt phát hành).",missingHintEn:"Enter evidence, click Request reassessment, and complete 3/3 docs to submit to Checker (VND 320.745m gap still locks final approval)."}',
+);
 r101Replace(
   "SME0009 taskGuidance",
   'SME0009:{taskVi:"Đối chiếu xung đột ngày cần vốn 25/12/2026 (dữ liệu) và 18/12/2026 (quy tắc cũ).",taskEn:"Reconcile conflicting capital-need dates: 25 Dec 2026 (data) vs 18 Dec 2026 (legacy rule).",whyVi:"Cần xác định chính xác hạn chi và nguồn hoàn trả để tính khả năng giải ngân kịp hạn. Số dư phục hồi tuần 21 chưa tự chứng minh nguồn trả.",whyEn:"Accurate due date and repayment source are required to confirm SLA feasibility. Week 21 recovery alone is insufficient.",evidenceVi:"AP-SME0009-0037, lịch thanh toán nhà cung cấp và chứng từ nguồn trả cụ thể.",evidenceEn:"AP-SME0009-0037, supplier schedule and specific repayment evidence.",actionVi:"Xem so sánh hai phương án (MB WC 10 ngày / VPB REV 8 ngày), ghi nhận căn cứ nếu cần và dừng chờ nguồn dữ liệu thống nhất.",actionEn:"Review options (MB WC 10d / VPB REV 8d), record notes if needed, and wait for aligned source data.",validChoicesVi:"Chỉ xem so sánh và chờ xác nhận. Không có nút bỏ qua khóa hay sửa ngày nguồn từ giao diện.",validChoicesEn:"Read-only comparison while held. No UI bypass or source date override allowed.",outcomeVi:"Giữ trạng thái khóa phát hành; hiển thị ngày dữ liệu 25/12/2026; chưa đến hàng đợi Checker.",outcomeEn:"Stays locked; displays dataset date 25 Dec 2026; cannot enter Checker queue.",missingHintVi:"Bị khóa bởi xung đột ngày giữa dữ liệu và quy tắc cũ, ghi chú hay đổi gói không gỡ được khóa.",missingHintEn:"Locked by date conflict, notes or switching products cannot clear this block."}',
@@ -5060,7 +5101,7 @@ a[href*="#/linked/"] {
         SME0009: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — Market scope + > 5 tỷ).", "BRD v3.0 tier: ENHANCED (4-Eyes required — Market scope + > VND 5bn)."),
         SME1091: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — CIC 2 + thiếu 2 chứng từ).", "BRD v3.0 tier: ENHANCED (4-Eyes required — CIC 2 + 2 missing docs)."),
         SME0007: tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc — R-19 lỗ cấu trúc).", "BRD v3.0 tier: ENHANCED (4-Eyes required — R-19 structural loss)."),
-        SME1338: tr("Phân tầng BRD v3.0: BLOCKED (Gate A) → ENHANCED (E-05) sau khi gỡ khóa.", "BRD v3.0 tier: BLOCKED (Gate A) → ENHANCED (E-05) once resolved."),
+        SME1338: tr("Phân tầng BRD v3.0: Có điều kiện → cho phép trình Checker (Yêu cầu sửa / Từ chối); khóa Duyệt cho đến khi xác minh nguồn trả 320,745 triệu.", "BRD v3.0 tier: Conditional escalation → RM may submit to Checker (Request changes / Reject); Approve locked until VND 320.745m gap is verified."),
       };
       const tierDesired =
         (tierMap[revId] || tr("Phân tầng BRD v3.0: ENHANCED (4 mắt bắt buộc).", "BRD v3.0 tier: ENHANCED (4-Eyes required).")) +

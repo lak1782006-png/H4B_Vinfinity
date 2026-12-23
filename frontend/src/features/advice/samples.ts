@@ -126,7 +126,7 @@ export const samples: Record<string, Sample> = {
   },
   SME1338: {
     scope: "vpbank",
-    repaymentBlocked: true,
+    repaymentBlocked: false,
     need: 368000000,
     loan: 368000000,
     due: "05/12/2026",
