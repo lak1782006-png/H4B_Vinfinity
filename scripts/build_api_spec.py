@@ -1324,9 +1324,13 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
       break-inside: avoid;
       page-break-inside: avoid;
     }}
-    .compact-tbl {{ font-size: 6.05pt; }}
+    table {{ table-layout: fixed; width: 100%; }}
+    .compact-tbl {{ font-size: 6pt; table-layout: fixed; width: 100%; }}
     .compact-tbl th {{ padding: 3px 3.5px; }}
-    .compact-tbl td {{ padding: 2.6px 3.5px; }}
+    .compact-tbl td {{ padding: 2.6px 3.5px; overflow-wrap: anywhere; word-break: break-word; }}
+    .compact-tbl td.nowrap-code {{ white-space: normal; overflow-wrap: anywhere; word-break: break-word; }}
+    .compact-tbl td.nowrap-code code {{ white-space: normal; overflow-wrap: anywhere; word-break: break-word; }}
+    .compact-tbl td.mono, .compact-tbl .method {{ white-space: nowrap; word-break: normal; }}
     .compact-tbl code {{ font-size: 5.5pt; padding: 0.3px 2px; }}
     .compact-tbl .err-pill {{ font-size: 5.4pt; padding: 0.6px 2.8px; }}
   </style>
@@ -1469,14 +1473,14 @@ def build_html(spec: dict[str, Any], endpoint_count: int, commit_hash: str) -> s
   <table class="compact-tbl">
     <thead>
       <tr>
-        <th style="width:4%;text-align:center;">Sec</th>
-        <th style="width:6%;text-align:center;">Verb</th>
-        <th style="width:27%;">Path</th>
-        <th style="width:8%;">Tag</th>
-        <th style="width:18%;">Summary</th>
+        <th style="width:5%;text-align:center;">Sec</th>
+        <th style="width:7%;text-align:center;">Verb</th>
+        <th style="width:24%;">Path</th>
+        <th style="width:9.5%;">Tag</th>
+        <th style="width:19.5%;">Summary</th>
         <th style="width:12%;">Request</th>
         <th style="width:12%;">Response 200</th>
-        <th style="width:13%;">Error Codes</th>
+        <th style="width:11%;">Error Codes</th>
       </tr>
     </thead>
     <tbody>

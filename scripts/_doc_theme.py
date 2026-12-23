@@ -139,7 +139,7 @@ def build_shared_css(deliverable_footer_label: str) -> str:
     .cc-cover-page {{
       page: fullbleed;
       position: relative;
-      width: 210mm;
+      width: 100%;
       height: 297mm;
       background: radial-gradient(circle at 75% 42%, #0C4F38 0%, #052D20 46%, #031912 100%);
       overflow: hidden;
@@ -154,7 +154,7 @@ def build_shared_css(deliverable_footer_label: str) -> str:
     .cc-back-page {{
       page: fullbleed;
       position: relative;
-      width: 210mm;
+      width: 100%;
       height: 297mm;
       background: radial-gradient(circle at 50% 34%, #0C4F38 0%, #052D20 48%, #031912 100%);
       overflow: hidden;
