@@ -1,9 +1,6 @@
 import { expect, test as base } from "@playwright/test";
 import { fileURLToPath } from "node:url";
 
-export const baselineUrl = new URL(
-  "../../compare-547beabe/CashCompass_V3_RM_New_547beabe.html", import.meta.url,
-);
 export const candidateUrl = process.env.CC_DEMO_HTML
   ? new URL(`file://${fileURLToPath(new URL("../dist/", import.meta.url))}`)
   : new URL("../dist/CashCompass_Demo.html", import.meta.url);

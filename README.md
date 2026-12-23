@@ -135,16 +135,10 @@ Numbers below are printed directly from `GET /api/v1/cases/{sme_id}/analyze?role
 
 | # | Deliverable | Location |
 | :---: | :--- | :--- |
-| **#2** | Business Requirements Document (`BRD v3.0`) | [VINfinity_BRD_FINAL.docx](deliverables/02_BRD/VINfinity_BRD_FINAL.docx) |
-| **#3** | Business Flow (As-Is & To-Be, Risk-Based HITL `v3.3`) | [VINfinity_Business Flow.pdf](deliverables/03_Business_Flow/VINfinity_Business%20Flow.pdf) · [.docx](deliverables/03_Business_Flow/VINfinity_Business%20Flow.docx) · [As-Is.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_As-Is.png) · [To-Be.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_To-Be.png) · [Combined.png](deliverables/03_Business_Flow/VINfinity_Business%20Flow_Combined.png) |
-| **#6** | Sequence Diagram (4 core flows) | [VINfinity_Sequence Diagram.png](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.png) · [.svg](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.svg) · [.mmd](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.mmd) |
+| **#2** | Business Requirements Document (`BRD v3.0`) | [VINfinity_BRD_FINAL.docx](deliverables/02_BRD/VINfinity_BRD_FINAL.docx) · [.pdf](deliverables/02_BRD/VINfinity_BRD_FINAL.pdf) |
+| **#3** | Business Flow (As-Is & To-Be, Risk-Based HITL `v3.3`) | [VINfinity_Business Flow.jpg](deliverables/03_Business_Flow/VINfinity_Business%20Flow.jpg) |
+| **#4** | Use Cases & User Stories | [VINfinity_Use Cases and User Stories.docx](deliverables/04_Use_Cases_and_User_Stories/VINfinity_Use%20Cases%20and%20User%20Stories.docx) |
+| **#6** | Sequence Diagram (4 core flows) | [VINfinity_Sequence Diagram.pdf](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.pdf) · [.png](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.png) · [.svg](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.svg) · [.mmd](deliverables/06_Sequence_Diagram/VINfinity_Sequence%20Diagram.mmd) |
 | **#7** | API Specification (OpenAPI, 12 endpoints / 44 schemas) | [VINfinity_API Specification.pdf](deliverables/07_API_Specification/VINfinity_API%20Specification.pdf) · [.openapi.json](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.json) · [.openapi.yaml](deliverables/07_API_Specification/VINfinity_API_Specification.openapi.yaml) |
 | **#8** | Prompt Engineering & Guardrails (`cashcompass-prompt-v1.0`) | [VINfinity_Prompt Engineering.pdf](deliverables/08_Prompt_Engineering/VINfinity_Prompt%20Engineering.pdf) |
 | **#10** | Repository README | [README.md](README.md) |
-
----
-
-## 7. Optional Tri-Agent Automation Bridges (`D-12`)
-Read-only audit and orchestration bridges live under `scripts/`:
-- `scripts/codex_bridge.ps1` — OpenAI Codex CLI (`gpt-6.3-astra`)
-- `scripts/kiro_bridge.ps1` — Kiro Pro CLI (`claude-sonnet-5.5` / `claude-opus-5.5`)

@@ -10,7 +10,6 @@
     "preview": "vite preview --configLoader native",
     "typecheck": "tsc --noEmit",
     "build:live": "tsc -b && vite build --configLoader native --mode live --outDir dist-live",
-    "test:baseline": "playwright test -c playwright.config.mjs --project=baseline",
     "test:data": "node --test scripts/data.test.mjs",
     "test:workflow": "node --experimental-strip-types --test scripts/workflow.test.mjs",
     "test:e2e": "playwright test -c playwright.config.mjs --project=candidate",

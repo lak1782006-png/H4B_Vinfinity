@@ -23,7 +23,6 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   projects: [
-    { name: "baseline", testMatch: "**/*.baseline.mjs" },
     { name: "candidate", testMatch: "**/*.spec.mjs" },
   ],
 });

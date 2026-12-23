@@ -138,7 +138,7 @@ def test_pii_masking_before_provider_call() -> None:
         return "ok"
 
     raw_prompt = (
-        "MST SYN0001254, STK 880123456789, email lak1782006@gmail.com, SDT 0983794606."
+        "MST SYN0001254, STK 880123456789, email demo@example.com, SDT 0901234567."
     )
     masked_preview, count = mask_pii(raw_prompt)
     assert count == 4
@@ -159,8 +159,8 @@ def test_pii_masking_before_provider_call() -> None:
     for sent in seen_prompts:
         assert "SYN0001254" not in sent
         assert "880123456789" not in sent
-        assert "lak1782006@gmail.com" not in sent
-        assert "0983794606" not in sent
+        assert "demo@example.com" not in sent
+        assert "0901234567" not in sent
 
 
 def test_structured_json_parsing_gemini_and_openai() -> None:
