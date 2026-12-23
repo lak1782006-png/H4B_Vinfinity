@@ -2854,9 +2854,8 @@ replaceExactHtml(
      ctx.beginPath();
      for(const [x,y] of tiles)ctx.rect(x,y,47,47);
      ctx.globalAlpha=fillA;ctx.fill();
-     const energy=Math.min(1,main*1.15+tail*.5);
-     ctx.lineWidth=1.35+1.35*energy;
-     ctx.globalAlpha=Math.min(.92,.88*main+.42*tail);ctx.stroke();
+     ctx.lineWidth=1.9;
+     ctx.globalAlpha=.6*Math.min(1,main+.45*tail);ctx.stroke();
    }`,
 );
 
@@ -2956,7 +2955,7 @@ html = html
 
 const r99Layer = `<style id="cashcompass-r99-ux-and-phone">
 /* --- R99 Layout Balance, Zero Card Overflow & Non-Overlapping FAB Clearance --- */
-:root #root > main {
+:root #root > main:not(.owner.cc-mobile) {
   padding-bottom: 84px !important;
   box-sizing: border-box;
 }
@@ -3688,10 +3687,20 @@ const r100PolishLayer = `
   to { transform: scaleX(1); }
 }
 
-/* --- 2. Owner Phone: unclipped bottom nav in BOTH embedded & standalone views --- */
+/* --- 2. Owner Phone: unclipped bottom nav & zero overscroll past footer/nav --- */
+html, body {
+  overscroll-behavior-y: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
 :root #root .owner.cc-mobile:not(.cc-embedded) {
   overflow: visible !important;
-  min-height: calc(100dvh - var(--cc-hdr-h, 76px) - 70px) !important;
+  min-height: calc(100dvh - var(--cc-hdr-h, 76px)) !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+:root #root .owner.cc-mobile:not(.cc-embedded) > .cc-content {
+  flex: 1 0 auto !important;
 }
 :root #root .owner.cc-mobile.cc-embedded {
   overflow: hidden !important;
