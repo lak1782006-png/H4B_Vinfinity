@@ -2696,6 +2696,56 @@ html, body {
 #overview #trust.cpTrust {
   padding-top: clamp(20px, 2.2vw, 38px) !important;
 }
+/* Image 1: Continuous smooth module rail connectors (no broken opacity:0 gaps or height jump) */
+#overview .cc-stage-showcase .ss-modules li:not(:last-child) > .r69-module-link {
+  height: 2px !important;
+  border-radius: 99px !important;
+  opacity: 1 !important;
+  background: color-mix(in srgb, var(--ss-accent) 20%, transparent) !important;
+}
+#overview .cc-stage-showcase .ss-modules li[data-link="true"] > .r69-module-link {
+  height: 2px !important;
+  opacity: 1 !important;
+  background: var(--ss-accent) !important;
+}
+@media (max-width: 680px) {
+  #overview .cc-stage-showcase .ss-modules li:not(:last-child) > .r69-module-link,
+  #overview .cc-stage-showcase .ss-modules li[data-link="true"] > .r69-module-link {
+    width: 2px !important;
+    height: 13px !important;
+  }
+}
+/* Image 4: Prevent numeric width jitter while Domestic factoring KPIs count up */
+#overview .cc-stage-showcase .r90-visual .ss-advice-metrics strong {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* Image 5: Fade each review step smoothly as the vertical progress bar reaches it */
+#overview #process .cc-stage-showcase .r90-visual .ss-review li:nth-child(1) > :is(.ss-icon, div) {
+  opacity: var(--r90-s1-fade, 1);
+  transform: translateY(calc((1 - var(--r90-s1-fade, 1)) * 8px));
+}
+#overview #process .cc-stage-showcase .r90-visual .ss-review li:nth-child(2) > :is(.ss-icon, div) {
+  opacity: var(--r90-s2-fade, 1);
+  transform: translateY(calc((1 - var(--r90-s2-fade, 1)) * 8px));
+}
+#overview #process .cc-stage-showcase .r90-visual .ss-review li:nth-child(3) > :is(.ss-icon, div) {
+  opacity: var(--r90-s3-fade, 1);
+  transform: translateY(calc((1 - var(--r90-s3-fade, 1)) * 8px));
+}
+#overview #process .cc-stage-showcase .r90-visual .ss-review li:nth-child(1)::before {
+  opacity: var(--r90-s1-fade, 1);
+}
+#overview #process .cc-stage-showcase .r90-visual .ss-review li:nth-child(2)::before {
+  opacity: var(--r90-s2-fade, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+  #overview #process .cc-stage-showcase .r90-visual .ss-review li > :is(.ss-icon, div),
+  #overview #process .cc-stage-showcase .r90-visual .ss-review li::before {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
 </style>
 <script id="cashcompass-r96-chrome-sync">
 (() => {
@@ -2730,6 +2780,51 @@ html, body {
   if (document.readyState !== "loading") schedule();
 })();
 </script>`;
+
+// =========================================================================
+// R97 Showcase Motion Patch (runs on BOTH raw & pre-patched R95+ HTML)
+// =========================================================================
+const replaceExactHtml = (label, from, to) => {
+  const count = html.split(from).length - 1;
+  if (count !== 1) {
+    throw new Error(`[inject_live_r_app] R97 patch "${label}" expected 1 match, found ${count}`);
+  }
+  html = html.replace(from, to);
+};
+
+// Image 1: Animate connector color only (no opacity/height jump)
+replaceExactHtml(
+  "R97 railParts connector fix",
+  "[li.querySelector('.r69-module-link'),['backgroundColor','opacity','height']]",
+  "[li.querySelector('.r69-module-link'),['backgroundColor']]",
+);
+// Images 2, 3, 4 & 5: Enable Stage 2 count-up, slow charts/KPIs 50% (1000->2000ms), moderate Stage 3 (1600->2600ms)
+replaceExactHtml(
+  "R97 enable Stage 2 KPI animation",
+  "if(stage===2)return;",
+  "/* stage 2 enabled */",
+);
+replaceExactHtml(
+  "R97 slow showcase durations",
+  "const start=performance.now()+100,duration=stage===3?1600:1000;",
+  "const start=performance.now()+100,duration=stage===3?2600:2000;",
+);
+replaceExactHtml(
+  "R97 sequential Stage 3 step fade variables",
+  'style:{"--r90-p":progress,"--r90-clip":(1-progress)*100+"%","--r90-step1":Math.min(1,progress*2),"--r90-step2":Math.max(0,progress*2-1),"--r90-probe":Math.min(1,Math.max(0,(progress-.12)*8))}',
+  'style:{"--r90-p":progress,"--r90-clip":(1-progress)*100+"%","--r90-probe":Math.min(1,Math.max(0,(progress-.12)*8)),"--r90-s1-fade":Math.min(1,Math.max(0,progress/.18)),"--r90-step1":Math.min(1,Math.max(0,(progress-.16)/.34)),"--r90-s2-fade":Math.min(1,Math.max(0,(progress-.46)/.18)),"--r90-step2":Math.min(1,Math.max(0,(progress-.60)/.28)),"--r90-s3-fade":Math.min(1,Math.max(0,(progress-.84)/.16))}',
+);
+// Image 4: Animate Domestic factoring numbers via R90Number
+replaceExactHtml(
+  "R97 Stage 2 funding need count-up",
+  't.jsxs("strong",{children:[c(Ts),l(" đồng"," VND")]})',
+  't.jsxs("strong",{children:[t.jsx(R90Number,{value:Ts,format:c}),l(" đồng"," VND")]})',
+);
+replaceExactHtml(
+  "R97 Stage 2 estimated cost count-up",
+  't.jsxs("strong",{children:[o(Lp),l(" đồng"," VND")]})',
+  't.jsxs("strong",{children:[t.jsx(R90Number,{value:Lp,format:o}),l(" đồng"," VND")]})',
+);
 
 const finalBodyCloseIdx = html.lastIndexOf("</body>");
 if (finalBodyCloseIdx === -1) {
