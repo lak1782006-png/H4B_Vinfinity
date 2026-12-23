@@ -4,7 +4,6 @@ import {
   ArrowUpRight,
   BriefcaseBusiness,
   Factory,
-  GitCompareArrows,
   PackageOpen,
   ShieldCheck,
   Store,
@@ -80,20 +79,6 @@ export function RoleGate() {
                 <ArrowRight aria-hidden="true" />
               </span>
             </div>
-          </a>
-        </div>
-
-        <div className="rg-linked-row">
-          <GitCompareArrows aria-hidden="true" />
-          <span>
-            {t(
-              "Cần chứng minh chuỗi liên thông cùng một hồ sơ qua cả ba vai?",
-              "Need to demonstrate the same case across all three roles?",
-            )}
-          </span>
-          <a href="#/linked/advice/SME1091" className="rg-linked-link">
-            {t("Demo liên thông (SME → RM → Checker)", "Linked demo (SME → RM → Checker)")}
-            <ArrowUpRight aria-hidden="true" />
           </a>
         </div>
 
@@ -253,10 +238,6 @@ export function CaseGallery({
         <a href="#/rm" className="rg-secondary-link">
           <BriefcaseBusiness aria-hidden="true" />
           {t("Dành cho ngân hàng · Mở danh mục RM", "For banking staff · Open RM portfolio")}
-        </a>
-        <a href="#/linked/advice/SME1091" className="rg-secondary-link">
-          <GitCompareArrows aria-hidden="true" />
-          {t("Demo liên thông", "Linked demo")}
         </a>
         {onResetSme && (
           <button type="button" className="rg-reset-btn" onClick={onResetSme}>

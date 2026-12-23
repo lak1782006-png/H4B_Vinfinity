@@ -13,6 +13,10 @@ const stamp=()=>new Date().toLocaleString("vi-VN",{timeZone:"Asia/Ho_Chi_Minh"})
 
 // Explicit offline permissions representing a service response. Unlisted choices are held.
 const demoGrants: Record<string, Record<string, Omit<NonNullable<NonNullable<Snapshot["advice"]>["permission"]>, "planId">>> = {
+  SME0009: {
+    "P-MB-WC": {release:"eligible", requestLoan:true, shortageVnd:0},
+    "P-VPB-REV": {release:"eligible", requestLoan:true, shortageVnd:0}
+  },
   SME1091: {
     "P-VPB-FACT": {release:"eligible", requestLoan:true, shortageVnd:0},
     "P-VPB-LIMIT": {release:"conditional", requestLoan:false, shortageVnd:3900741000}
@@ -51,7 +55,7 @@ function prepare(id:string){
     plans,preferred:credit?rank.preferred:null,selected:credit?rank.preferred:null,
     excluded:rank.excluded,override:"",comment:"",maker:null,needVnd:sample.need,
     coveragePct:credit?Object.fromEntries(eligible.map(p=>[p.product_id,p.coverage_pct])):{},
-    blockers:id==="SME0009"?[sample.warning[0],"Xung đột ngày cần vốn: dữ liệu 25/12/2026, quy tắc cũ 18/12/2026. Chờ Rules Engine xác nhận."]:id==="SME1091"?[sample.warning[0]]:sample.repaymentBlocked?[sample.warning[0]]:[],fixedBlock:!!sample.repaymentBlocked
+    blockers:id==="SME0009"||id==="SME1091"?[sample.warning[0]]:sample.repaymentBlocked?[sample.warning[0]]:[],fixedBlock:!!sample.repaymentBlocked
   };
   const explain=()=>{
     const p=f.plans.find(p=>p.id===f.selected);

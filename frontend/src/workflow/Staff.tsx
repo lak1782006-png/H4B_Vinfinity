@@ -76,7 +76,7 @@ export function Staff({
       <div className="wf-inline" role="status">
         <ShieldCheck aria-hidden="true" />
         <span>
-          {s.caseId === "SME0009" || s.caseId === "SME1338"
+          {s.caseId === "SME1338"
             ? t(
                 "Hồ sơ này đang bị khóa tại bước xác minh RM nên chưa thể gửi sang hàng đợi Checker.",
                 "This case is locked at RM verification and cannot enter the Checker queue.",

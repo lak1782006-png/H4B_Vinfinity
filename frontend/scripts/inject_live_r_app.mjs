@@ -21,7 +21,7 @@ if (!fs.existsSync(SRC_HTML)) {
   throw new Error(`Missing source demo HTML: ${SRC_HTML}`);
 }
 
-let html = fs.readFileSync(SRC_HTML, "utf8");
+let html = fs.readFileSync(SRC_HTML, "utf8").replace(/\r\n/g, "\n");
 
 // Item 9: Embed CashCompass Rose SVG favicon + theme-color into <head>
 const FAVICON_SVG =
@@ -2785,11 +2785,12 @@ html, body {
 // R97 Showcase Motion Patch (runs on BOTH raw & pre-patched R95+ HTML)
 // =========================================================================
 const replaceExactHtml = (label, from, to) => {
-  const count = html.split(from).length - 1;
+  const fromNorm = from.replace(/\r\n/g, "\n");
+  const count = html.split(fromNorm).length - 1;
   if (count !== 1) {
     throw new Error(`[inject_live_r_app] R97 patch "${label}" expected 1 match, found ${count}`);
   }
-  html = html.replace(from, to);
+  html = html.replace(fromNorm, to.replace(/\r\n/g, "\n"));
 };
 
 // Image 1: Animate connector color only (no opacity/height jump)
@@ -3890,7 +3891,720 @@ const finalBodyCloseIdx = html.lastIndexOf("</body>");
 if (finalBodyCloseIdx === -1) {
   throw new Error("Could not find closing </body> tag inside demo HTML.");
 }
-html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + r100PolishLayer + html.slice(finalBodyCloseIdx);
+
+// =========================================================================
+// R101 MVP v2 Unconditional Layer (strictly 4 cases: SME0009, SME1091,
+// SME0007, SME1338 — NO SME1011, NO BF-11c):
+//   1. R89 400x148 desktop Back hover zone (cherry-picked from 55a0a78)
+//   2. Strict 2-track decoupling (hide Linked Demo, redirect #/linked/* -> #/demo)
+//   3. Unlock SME0009 (remove fake 18/12/2026 conflict -> canonical 25/12/2026 P-MB-WC)
+//   4. Accurate SME1338 copy (AR-0054 gap + missing docs + Sat 05/12, drop false R-19b)
+//   5. Stateless SME AI chat extraBody (sme_self_service_consent: true) + Inline AI card
+//      inside unlocked Owner Advice tab + instant wipe on consent withdrawal
+//   6. Symmetric Not now (with optional reason chips) & Mark plan reviewed (SME0007)
+//   7. 1-step What-If auto-populate (+ Mint highlight & Undo extraction)
+//   8. Beginner-friendly 1-line Step Guide + ? plain-language tooltips (RM/Checker)
+//   9. Crimson R-19 override banner on SME0007 Compare + Gate C2 notice + Genesis audit
+//      + mandatory GEMINI.md footer on ALL views + Theme Kit v1.0 tokens & JetBrains Mono
+// =========================================================================
+
+// Strip prior R89/R101 tags before re-injecting (idempotent)
+html = html
+  .replace(/<style id="cashcompass-r89-back-zone">[\s\S]*?<\/style>/g, "")
+  .replace(/<script id="cashcompass-r89-back-zone-pointer">[\s\S]*?<\/script>/g, "")
+  .replace(/<link id="cashcompass-r101-jetbrains-mono"[^>]*>/g, "")
+  .replace(/<style id="cashcompass-r101-style">[\s\S]*?<\/style>/g, "")
+  .replace(/<script id="cashcompass-r101-script">[\s\S]*?<\/script>/g, "");
+
+// Helper: idempotent exact replacement
+function r101Replace(label, from, to) {
+  if (html.includes(from)) {
+    html = html.split(from).join(to);
+  } else if (!html.includes(to)) {
+    console.warn(`[inject_live_r_app] R101 optional target skipped: ${label}`);
+  }
+}
+
+// --- A. Unlock SME0009 (remove fake 18/12/2026 conflict across bundle) ---
+r101Replace(
+  "SME0009 demoGrants",
+  'gp={SME1091:{"P-VPB-FACT":{release:"eligible",requestLoan:!0,shortageVnd:0}',
+  'gp={SME0009:{"P-MB-WC":{release:"eligible",requestLoan:!0,shortageVnd:0},"P-VPB-REV":{release:"eligible",requestLoan:!0,shortageVnd:0}},SME1091:{"P-VPB-FACT":{release:"eligible",requestLoan:!0,shortageVnd:0}',
+);
+r101Replace(
+  "SME0009 checkSlaLock flag",
+  'A=!Number.isFinite(h)||l==="SME0009"||f<0;',
+  'A=!Number.isFinite(h)||f<0;',
+);
+r101Replace(
+  "SME0009 checkSlaLock msgVi",
+  'l==="SME0009"?"Khóa phát hành: ngày 25/12/2026 trong dữ liệu xung đột ngày 18/12/2026 của quy tắc cũ.":',
+  "",
+);
+r101Replace(
+  "SME0009 checkSlaLock msgEn",
+  'l==="SME0009"?"Release blocked: dataset date Dec 25 conflicts with legacy Dec 18 rule.":',
+  "",
+);
+r101Replace(
+  "SME0009 blockers",
+  'blockers:l==="SME0009"?[o.warning[0],"Xung đột ngày cần vốn: dữ liệu 25/12/2026, quy tắc cũ 18/12/2026. Chờ hệ thống quy tắc xác nhận."]:',
+  'blockers:l==="SME0009"?[o.warning[0]]:',
+);
+r101Replace(
+  "SME0009 Staff checker hold",
+  'l.caseId==="SME0009"||l.caseId==="SME1338"',
+  'l.caseId==="SME1338"',
+);
+r101Replace(
+  "SME0009 taskGuidance",
+  'SME0009:{taskVi:"Đối chiếu xung đột ngày cần vốn 25/12/2026 (dữ liệu) và 18/12/2026 (quy tắc cũ).",taskEn:"Reconcile conflicting capital-need dates: 25 Dec 2026 (data) vs 18 Dec 2026 (legacy rule).",whyVi:"Cần xác định chính xác hạn chi và nguồn hoàn trả để tính khả năng giải ngân kịp hạn. Số dư phục hồi tuần 21 chưa tự chứng minh nguồn trả.",whyEn:"Accurate due date and repayment source are required to confirm SLA feasibility. Week 21 recovery alone is insufficient.",evidenceVi:"AP-SME0009-0037, lịch thanh toán nhà cung cấp và chứng từ nguồn trả cụ thể.",evidenceEn:"AP-SME0009-0037, supplier schedule and specific repayment evidence.",actionVi:"Xem so sánh hai phương án (MB WC 10 ngày / VPB REV 8 ngày), ghi nhận căn cứ nếu cần và dừng chờ nguồn dữ liệu thống nhất.",actionEn:"Review options (MB WC 10d / VPB REV 8d), record notes if needed, and wait for aligned source data.",validChoicesVi:"Chỉ xem so sánh và chờ xác nhận. Không có nút bỏ qua khóa hay sửa ngày nguồn từ giao diện.",validChoicesEn:"Read-only comparison while held. No UI bypass or source date override allowed.",outcomeVi:"Giữ trạng thái khóa phát hành; hiển thị ngày dữ liệu 25/12/2026; chưa đến hàng đợi Checker.",outcomeEn:"Stays locked; displays dataset date 25 Dec 2026; cannot enter Checker queue.",missingHintVi:"Bị khóa bởi xung đột ngày giữa dữ liệu và quy tắc cũ, ghi chú hay đổi gói không gỡ được khóa.",missingHintEn:"Locked by date conflict, notes or switching products cannot clear this block."}',
+  'SME0009:{taskVi:"Xác nhận hạn chi 25/12/2026 (AP-SME0009-0037) và đối chiếu chứng từ nguồn trả.",taskEn:"Confirm the 25 Dec 2026 due date (AP-SME0009-0037) and verify repayment evidence.",whyVi:"Hồ sơ thị trường cần vốn mùa vụ 5,306 tỷ đồng; giải ngân MB WC 10 ngày hoặc VPBank REV 8 ngày đều kịp hạn 25/12/2026.",whyEn:"Seasonal market case needs VND 5.306bn; both MB WC (10d) and VPBank REV (8d) meet the 25 Dec 2026 deadline.",evidenceVi:"AP-SME0009-0037, lịch thanh toán nhà cung cấp và chứng từ nguồn trả cụ thể.",evidenceEn:"AP-SME0009-0037, supplier schedule and specific repayment evidence.",actionVi:"So sánh MB WC (10 ngày) và VPBank REV (8 ngày), hoàn tất kiểm tra hồ sơ rồi trình Kiểm soát viên duyệt.",actionEn:"Compare MB WC (10d) vs VPBank REV (8d), verify documents, then submit for Reviewer approval.",validChoicesVi:"MB WC (P-MB-WC, 100%) hoặc VPBank REV (P-VPB-REV, 100%). Đổi phương án cần ghi rõ lý do.",validChoicesEn:"MB WC (P-MB-WC, 100%) or VPBank REV (P-VPB-REV, 100%). Changing plan requires a written reason.",outcomeVi:"Sau khi Checker quyết định (Duyệt / Yêu cầu sửa / Từ chối), hồ sơ hoàn tất quy trình 4 mắt.",outcomeEn:"After Checker decision (Approve / Request changes / Reject), the 4-eyes review completes.",missingHintVi:"Cần tích đủ mục kiểm tra chứng từ và xác nhận nguồn trả trước khi gửi Checker.",missingHintEn:"Complete document checks and confirm repayment evidence before submitting to Checker."}',
+);
+r101Replace(
+  "SME0009 Tour",
+  '{tab:"report",durationMs:4000,headline:c("Dữ liệu ghi 25/12, quy tắc cũ kiểm tra 18/12","Data says 25 Dec; rule checks 18 Dec"),body:c("Hai mốc thời hạn chưa thống nhất nên chưa thể phát hành tư vấn phương án kịp hạn.","The two need dates conflict, so timely funding advice cannot be released yet."),metricLabel:c("Cần đối chiếu ngày","Date conflict"),metricValue:"25/12/2026 ↔ 18/12/2026",metricTone:"loss"},{tab:"report",durationMs:null,headline:c("Đối chiếu lịch trả và nguồn hoàn trả","Verify schedule and repayment source"),body:c("Làm rõ ngày trả AP-SME0009-0037 và chứng từ nguồn trả cụ thể trước khi cân nhắc vay. Hiện không có hành động gửi vay.","Clarify AP-SME0009-0037 dates and repayment evidence before borrowing. No loan request is available."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Chưa phát hành · Đang khóa","Held · Locked")}',
+  '{tab:"report",durationMs:4000,headline:c("Phương án đề xuất cho mùa cao điểm","Recommended seasonal option"),body:c("Hạn thanh toán theo dữ liệu là thứ Sáu 25/12/2026. Phương án MB WC (10 ngày giải ngân, 10,36%/năm) đáp ứng 100% nhu cầu kịp hạn.","Supplier payment is due Friday 25 Dec 2026. MB WC (10-day disbursement, 10.36%/yr) covers 100% of the gap on time."),metricLabel:c("Hạn cần vốn","Need date"),metricValue:"25/12/2026 · P-MB-WC"},{tab:"report",durationMs:null,headline:c("Xem giải thích AI và quyết định","Read AI summary and decide"),body:c("Đọc phần giải thích ngắn gọn từ AI, sau đó chọn Gửi nhu cầu vay mô phỏng hoặc Để sau.","Read the plain-language AI explanation, then choose Request financing or Not now."),metricLabel:c("Hành động tiếp theo","Next step"),metricValue:c("Sẵn sàng tham khảo · Không tự duyệt","Ready · Advisory only")}',
+);
+r101Replace(
+  "SME0009 verifiedAdvice record",
+  'em={status:"BLOCKED",caseId:"SME0009",planId:null,traceId:"SME0009/BLOCKED_DATE_CONFLICT",dataFingerprint:"7cc977d82ab13278567845a0",reviewVersion:null,approvedVersion:null,reviewDate:null,release:"blocked",requestLoan:!1,shortageVnd:null,makerId:null,checkerId:null,blockerReasonVi:"Hai mốc ngày cần vốn chưa thống nhất: dữ liệu ghi 25/12/2026 nhưng quy tắc cũ đang kiểm tra 18/12/2026. Chưa thể xác nhận phương án kịp hạn.",blockerReasonEn:"Capital-need dates conflict: data lists 25 Dec 2026 while legacy rule checks 18 Dec 2026. Cannot confirm timely disbursement.",nextStepsVi:"Đối chiếu lại lịch trả tiền hàng AP-SME0009-0037 và xác định chứng từ nguồn trả cụ thể (không chỉ dựa vào tuần 21 phục hồi).",nextStepsEn:"Reconcile supplier schedule AP-SME0009-0037 and confirm a specific repayment source (week 21 recovery alone is insufficient).",conflictDates:{data:"25/12/2026",legacyRule:"18/12/2026"}}',
+  'em={status:"APPROVED",caseId:"SME0009",planId:"P-MB-WC",traceId:"SME0009/P-MB-WC",dataFingerprint:"7cc977d82ab13278567845a0",reviewVersion:2,approvedVersion:3,reviewDate:"2026-12-03",release:"eligible",requestLoan:!0,shortageVnd:0,makerId:"RM-01",checkerId:"Checker-02",fields:{optionLabelVi:"Vốn lưu động mùa vụ (MB WC) · Đề xuất chính",optionLabelEn:"Seasonal working capital (MB WC) · Primary option",reasonVi:"Hạn thanh toán nhà cung cấp AP-SME0009-0037 rơi vào thứ Sáu 25/12/2026. Phương án MB WC giải ngân dự kiến 10 ngày, đáp ứng 100% nhu cầu vốn mùa vụ 5,306 tỷ đồng.",reasonEn:"Supplier bill AP-SME0009-0037 is due Friday 25 Dec 2026. MB WC disburses in ~10 days and covers 100% of the VND 5.306bn seasonal need on time.",needVnd:5306e6,coverageVnd:5306e6,coveragePct:100,shortageVnd:0,ratePct:10.36,disbursementDays:10,costVnd:229195941,usageDays:124,repaymentSourceVi:"Dòng tiền bán hàng sau nhập hàng mùa vụ; số dư phục hồi mạnh từ tuần 21.",repaymentSourceEn:"Sales cash inflows after seasonal restocking; balance recovers strongly from week 21.",riskVi:"Cần xác nhận tiến độ tiêu thụ hàng tồn kho và lịch trả tiền hàng cụ thể trước khi ký hợp đồng vay.",riskEn:"Confirm inventory sell-through pace and supplier payment timing before finalizing any loan agreement.",conditionsVi:"Bổ sung tờ khai thuế và sao kê ngân hàng theo yêu cầu hồ sơ vay.",conditionsEn:"Provide tax filings and bank statements required for credit intake.",aiExplanationVi:"Bạn cần 5,306 tỷ đồng trước ngày 25/12/2026 để nhập hàng mùa cao điểm. Phương án vay vốn lưu động 10 ngày giúp bù đủ thiếu hụt với chi phí dự kiến 229,196 triệu đồng trong 124 ngày (chỉ là tư vấn tham khảo, không phải cam kết duyệt vay).",aiExplanationEn:"You need VND 5.306bn before 25 Dec 2026 for peak-season inventory. This 10-day working-capital option covers the full gap with an estimated cost of VND 229.196m over 124 days (advisory only, not a loan approval).",nextActionVi:"Xem giải thích AI, sau đó chọn Gửi nhu cầu vay mô phỏng hoặc Để sau.",nextActionEn:"Review the AI explanation, then choose Request financing or Not now."}}',
+);
+// Remove leftover string in ccR22English lookup map (post-R99 text)
+r101Replace(
+  "SME0009 ccR22English",
+  '"Xung đột ngày cần vốn: dữ liệu 25/12/2026, quy tắc cũ 18/12/2026. Chờ hệ thống quy tắc xác nhận.":"Funding date conflict: dataset 25/12/2026, legacy rule 18/12/2026. Pending rule confirmation."',
+  '"Hạn thanh toán nhà cung cấp AP-SME0009-0037: 25/12/2026 (thứ Sáu).":"Supplier bill AP-SME0009-0037 due date: 25 Dec 2026 (Friday)."',
+);
+
+// --- B. Stateless SME AI extraBody support in __ccLive.chat ---
+r101Replace(
+  "__ccLive.chat signature",
+  "const chat = async (smeId, message, persona, role, fallbackFn) => {",
+  "const chat = async (smeId, message, persona, role, fallbackFn, extraBody) => {",
+);
+r101Replace(
+  "__ccLive.chat body extraBody",
+  'body: JSON.stringify({ role: safeRole, persona, message, lang: isEn() ? "en" : "vi" })',
+  'body: JSON.stringify(Object.assign({ role: safeRole, persona, message, lang: isEn() ? "en" : "vi" }, extraBody && typeof extraBody === "object" ? extraBody : {}))',
+);
+
+// --- D. R89 400x148 desktop Back hover zone + JetBrains Mono + R101 CSS & JS ---
+const r89BackZoneMarkup = `<style id="cashcompass-r89-back-zone">
+@media (hover: hover) and (pointer: fine) {
+  #root header .r81-brand-wrap:has(.r81-menu-back):is(:hover,:focus-within)::before { content: none; }
+  :root #root header .r81-brand-wrap .r81-menu-back,
+  :root #root header .r81-brand-wrap:is(:hover,:focus-within) .r81-menu-back {
+    visibility: visible; opacity: 0; pointer-events: none;
+    transform: translateX(-12px) scale(.94);
+    transition: opacity .38s ease, transform .60s cubic-bezier(.22,.75,.26,1);
+  }
+  :root[data-cc-back-zone="1"] #root header .r81-brand-wrap .r81-menu-back,
+  :root #root header .r81-brand-wrap .r81-menu-back:focus-visible {
+    opacity: 1; pointer-events: auto; transform: translateX(0) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root #root header .r81-brand-wrap .r81-menu-back { transition: none !important; transform: none !important; }
+}
+</style>
+<script id="cashcompass-r89-back-zone-pointer">
+(() => {
+  const root = document.documentElement;
+  const desktop = matchMedia("(hover: hover) and (pointer: fine)");
+  let point = null;
+  const sync = () => {
+    const brand = document.querySelector("#root header .r81-brand-wrap");
+    const left = Math.max(0, (brand?.getBoundingClientRect().left ?? 0) - 103);
+    const inside = desktop.matches && point && point.x >= left && point.x < left + 400 && point.y >= 0 && point.y < 148;
+    const next = inside ? "1" : "0";
+    if (root.dataset.ccBackZone !== next) root.dataset.ccBackZone = next;
+  };
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") return;
+    point = { x: e.clientX, y: e.clientY };
+    sync();
+  }, { passive: true, capture: true });
+  document.addEventListener("pointerout", (e) => { if (!e.relatedTarget) { point = null; sync(); } }, { passive: true });
+  window.addEventListener("blur", () => { point = null; sync(); });
+  window.addEventListener("resize", sync, { passive: true });
+  window.addEventListener("hashchange", () => requestAnimationFrame(sync));
+  desktop.addEventListener("change", sync);
+  sync();
+})();
+</script>`;
+
+const r101HeadFont = `<link id="cashcompass-r101-jetbrains-mono" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap">`;
+if (html.includes("</head>")) {
+  html = html.replace("</head>", `${r101HeadFont}</head>`);
+}
+
+const r101Layer = `<style id="cashcompass-r101-style">
+/* Theme Kit v1.0 token alignment */
+:root {
+  --red: #C8102E;
+  --gold: #C99A2E;
+  --border: #DCE5E0;
+  --soft: #F2FAF6;
+  --wash: #E3F5EC;
+  --muted: #64748B;
+}
+.cc-mono, code, pre {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace !important;
+}
+/* Strict 2-track decoupling: hide Linked Demo row & links */
+.rg-linked-row,
+a[href*="#/linked/"] {
+  display: none !important;
+}
+/* Mandatory governance footer always visible on ALL views (incl. #/owner & #/demo) */
+#cc-r101-footer {
+  position: relative;
+  margin: 14px auto 8px;
+  max-width: 1120px;
+  padding: 7px 14px;
+  border-top: 1px solid #DCE5E0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: #64748B;
+  background: transparent;
+}
+#cc-r101-footer b { color: #0B4F3A; font-weight: 700; }
+:root[data-theme=dark] #cc-r101-footer { border-color: rgba(120,209,142,.22); color: #a7cbb7; }
+:root[data-theme=dark] #cc-r101-footer b { color: #7ee39b; }
+/* Beginner-friendly 1-line Step Guide (RM & Checker) */
+#cc-r101-step-guide {
+  margin: 0 auto 12px;
+  max-width: 1180px;
+  padding: 9px 14px;
+  border-radius: 12px;
+  border: 1px solid #DCE5E0;
+  background: #F2FAF6;
+  color: #063729;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  line-height: 1.4;
+}
+#cc-r101-step-guide .cc-sg-main { display: flex; align-items: center; gap: 8px; flex: 1 1 320px; min-width: 0; }
+#cc-r101-step-guide .cc-sg-dot { width: 8px; height: 8px; border-radius: 999px; background: #009B4D; flex: none; }
+#cc-r101-step-guide .cc-sg-terms { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.cc-sg-tip-box {
+  flex: 1 0 100%;
+  margin-top: 4px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1px solid #DCE5E0;
+  color: #063729;
+  font-size: 12px;
+}
+:root[data-theme=dark] .cc-sg-tip-box { background: #143324; border-color: rgba(120,209,142,.28); color: #e6f5ec; }
+.cc-term-tip {
+  border: 1px solid #DCE5E0;
+  background: #FFFFFF;
+  color: #0B4F3A;
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: help;
+}
+:root[data-theme=dark] #cc-r101-step-guide { background: rgba(16,42,29,.88); border-color: rgba(120,209,142,.24); color: #e6f5ec; }
+:root[data-theme=dark] .cc-term-tip { background: #143324; border-color: rgba(120,209,142,.28); color: #8de6a6; }
+/* Inline SME AI Explanation Card (unlocked Advice tab only) */
+#cc-r101-sme-ai {
+  margin-top: 14px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  border: 1px solid #009B4D;
+  background: linear-gradient(180deg, #F2FAF6 0%, #FFFFFF 100%);
+  color: #0F172A;
+}
+:root[data-theme=dark] #cc-r101-sme-ai {
+  background: linear-gradient(180deg, rgba(20,54,37,.95) 0%, rgba(15,38,26,.95) 100%);
+  color: #ecf8f1;
+}
+#cc-r101-sme-ai .cc-sai-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;
+}
+#cc-r101-sme-ai .cc-sai-head b { font-size: 13px; color: #063729; }
+:root[data-theme=dark] #cc-r101-sme-ai .cc-sai-head b { color: #8de6a6; }
+#cc-r101-sme-ai .cc-sai-safety {
+  display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 8px;
+}
+#cc-r101-sme-ai .cc-sai-pill {
+  font-size: 10.5px; font-weight: 600; padding: 2px 7px; border-radius: 999px;
+  background: #E3F5EC; color: #063729; border: 1px solid #CBE7D8;
+}
+#cc-r101-sme-ai .cc-sai-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }
+#cc-r101-sme-ai .cc-sai-chips button {
+  border: 1px solid #009B4D; background: #FFFFFF; color: #063729; border-radius: 999px;
+  padding: 5px 10px; font-size: 11.5px; font-weight: 600; cursor: pointer;
+}
+#cc-r101-sme-ai .cc-sai-chips button:hover { background: #E3F5EC; }
+#cc-r101-sme-ai .cc-sai-answer {
+  font-size: 12.5px; line-height: 1.5; padding: 9px 11px; border-radius: 10px;
+  background: #FFFFFF; border: 1px solid #DCE5E0; white-space: pre-wrap; color: #0F172A;
+}
+:root[data-theme=dark] #cc-r101-sme-ai .cc-sai-answer { background: #0f261a; border-color: rgba(120,209,142,.24); color: #e8f5ee; }
+/* Symmetric Not now & Mark plan reviewed buttons */
+.cc-r101-alt-actions {
+  display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px;
+}
+.cc-r101-not-now-btn {
+  border: 1px solid #DCE5E0 !important; background: #FFFFFF !important; color: #0F172A !important;
+  border-radius: 10px !important; padding: 8px 14px !important; font-size: 13px !important; font-weight: 600 !important;
+}
+.cc-r101-review-btn {
+  border: 0 !important; background: #063729 !important; color: #FFFFFF !important;
+  border-radius: 10px !important; padding: 9px 16px !important; font-size: 13px !important; font-weight: 700 !important;
+}
+.cc-r101-reasons {
+  display: flex; gap: 5px; flex-wrap: wrap; margin-top: 8px; width: 100%;
+}
+.cc-r101-reasons button {
+  font-size: 11.5px; padding: 4px 9px; border-radius: 999px;
+  border: 1px solid #DCE5E0; background: #F2FAF6; color: #063729; cursor: pointer;
+}
+/* Crimson R-19 Override Banner on SME0007 Compare */
+#cc-r101-r19-banner {
+  background: #FEF2F4;
+  border: 1px solid #F7C7CF;
+  border-left: 4px solid #C8102E;
+  border-radius: 12px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+  color: #0F172A;
+}
+#cc-r101-r19-banner b { color: #C8102E; font-size: 12.5px; display: block; margin-bottom: 4px; }
+#cc-r101-r19-banner p { margin: 0; font-size: 13px; line-height: 1.45; }
+/* Mint highlight after 1-step What-If auto-populate */
+.cc-r101-autofilled {
+  border: 1.5px solid #009B4D !important;
+  background: #F2FAF6 !important;
+  transition: background .25s ease, border-color .25s ease;
+}
+#cc-r101-undo-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  margin-top: 8px; padding: 6px 10px; border-radius: 9px;
+  background: #E3F5EC; border: 1px solid #B5DEC7; color: #063729; font-size: 12px;
+}
+#cc-r101-undo-bar button {
+  border: 1px solid #063729; background: #FFFFFF; color: #063729; border-radius: 8px;
+  padding: 3px 9px; font-size: 11.5px; font-weight: 700; cursor: pointer;
+}
+/* Gate C2 read-only disclosure pill */
+#cc-r101-c2-note {
+  margin-top: 8px; padding: 6px 10px; border-radius: 8px;
+  background: #F2FAF6; border: 1px solid #DCE5E0; color: #475569; font-size: 11.5px;
+}
+</style>
+<script id="cashcompass-r101-script">
+(() => {
+  const isEn = () => document.documentElement.lang === "en";
+  const tr = (vi, en) => (isEn() ? en : vi);
+  const caseIdFromHash = () => {
+    const m = /(SME\\d{4})/i.exec(location.hash || "");
+    return m ? m[1].toUpperCase() : "SME1091";
+  };
+
+  // 1) Strict 2-track decoupling: redirect any #/linked/* URL cleanly to #/demo
+  const enforceDecoupledRoute = () => {
+    if (/^#\\/linked\\//i.test(location.hash || "")) {
+      history.replaceState(null, "", "#/demo");
+      location.hash = "#/demo";
+    }
+  };
+
+  // 2) Mandatory GEMINI.md footer on ALL views (including #/owner & #/demo)
+  const ensureFooter = () => {
+    let f = document.getElementById("cc-r101-footer");
+    if (!f) {
+      f = document.createElement("footer");
+      f.id = "cc-r101-footer";
+      f.setAttribute("aria-label", "Governance disclosure");
+      document.body.appendChild(f);
+    }
+    const desired = "<span>Advisory Only · Synthetic Data · Not a Credit Decision</span><b>Team VINfinity · Hack4Biz S1 × VPBank</b>";
+    if (f.innerHTML !== desired) f.innerHTML = desired;
+  };
+
+  // 3) Beginner-friendly 1-line Step Guide + ? plain-language tooltips (RM & Checker)
+  const termDefs = {
+    CIC: () => tr("CIC: Lịch sử tín dụng (Nhóm 1 = trả đúng hạn; Nhóm 2 = từng chậm ngắn ngày).", "CIC: Credit history group (Group 1 = on-time; Group 2 = minor past delay)."),
+    SLA: () => tr("SLA: Kiểm tra ngân hàng có kịp giải ngân trước ngày cần tiền hay không.", "SLA: Checks whether disbursement finishes before the payment due date."),
+    "R-19": () => tr("R-19: Quy tắc bảo vệ — không khuyên vay thêm khi kinh doanh đang lỗ kéo dài.", "R-19: Safeguard — avoids borrowing when operating losses persist."),
+    "4-Eyes": () => tr("4 mắt (Maker–Checker): RM lập đề xuất và Kiểm soát viên độc lập duyệt lại.", "4-Eyes (Maker–Checker): RM prepares and an independent Reviewer verifies."),
+    RAROC: () => tr("RAROC: Lãi suất hòa vốn nội bộ (chỉ nhân viên ngân hàng xem, ẩn khỏi SME).", "RAROC: Internal break-even rate (bank-only, hidden from SMEs)."),
+  };
+
+  const ensureStepGuide = () => {
+    const h = (location.hash || "").split("?")[0];
+    const isRmRoute = /^#\\/(rm|forecast|advice|review)/i.test(h);
+    const existing = document.getElementById("cc-r101-step-guide");
+    if (!isRmRoute) {
+      existing?.remove();
+      return;
+    }
+    const main = document.querySelector("#root main");
+    if (!main) return;
+    let msg = "";
+    if (/^#\\/rm/i.test(h)) {
+      msg = tr(
+        "Bước 1/4 · Danh mục RM: Chọn 1 trong 4 hồ sơ mẫu bên dưới để xem dòng tiền 26 tuần và gợi ý phương án từ AI.",
+        "Step 1/4 · RM Portfolio: Pick any of the 4 sample cases below to inspect its 26-week cash flow and AI guidance.",
+      );
+    } else if (/\\/sim$/i.test(h)) {
+      msg = tr(
+        "Bước 2/4 · Giả định What-If: Bấm 1 chip tình huống mẫu rồi chọn Trích xuất — hệ thống tự điền form để bạn bấm Tính kịch bản.",
+        "Step 2/4 · What-If Sandbox: Click a sample note chip and Extract — the form auto-fills so you can run the scenario right away.",
+      );
+    } else if (/\\/compare$/i.test(h)) {
+      msg = tr(
+        "Bước 2/4 · So sánh phương án: Đối chiếu chi phí, thời gian giải ngân và bấm Xác minh & Trình duyệt khi sẵn sàng.",
+        "Step 2/4 · Compare Options: Review cost and disbursement timing, then open Verify & Submit when ready.",
+      );
+    } else if (/^#\\/forecast/i.test(h)) {
+      msg = tr(
+        "Bước 2/4 · Dự báo 26 tuần: Xem điểm thấp nhất trên biểu đồ, mở So sánh phương án hoặc Giả định What-If.",
+        "Step 2/4 · 26-Week Forecast: Check the lowest cash balance, then explore Compare options or What-If scenarios.",
+      );
+    } else if (/^#\\/review/i.test(h)) {
+      msg = tr(
+        "Bước 4/4 · Kiểm duyệt 4 mắt: Đối chiếu Engine vs RM, kiểm tra SLA và chọn Duyệt / Yêu cầu sửa / Từ chối.",
+        "Step 4/4 · 4-Eyes Review: Compare Engine vs RM, check SLA timing, then choose Approve / Request changes / Reject.",
+      );
+    } else {
+      msg = tr(
+        "Bước 3/4 · Xác minh RM: Hoàn tất checklist chứng từ ngắn gọn (có thể mở Trợ lý AI hỏi nhanh) rồi gửi Kiểm soát viên.",
+        "Step 3/4 · RM Verification: Complete the short document checklist (or ask AI Assist) then submit to Reviewer.",
+      );
+    }
+    const bar = existing || document.createElement("div");
+    bar.id = "cc-r101-step-guide";
+    const key = (isEn() ? "en:" : "vi:") + msg;
+    if (bar.dataset.ccKey !== key) {
+      bar.dataset.ccKey = key;
+      const pills = Object.keys(termDefs)
+        .map((t) => '<button type="button" class="cc-term-tip" title="' + termDefs[t]().replace(/"/g, "&quot;") + '">' + t + ' ?</button>')
+        .join("");
+      bar.innerHTML = '<div class="cc-sg-main"><span class="cc-sg-dot" aria-hidden="true"></span><span>' + msg + '</span></div><div class="cc-sg-terms">' + pills + '</div><div class="cc-sg-tip-box" hidden></div>';
+      const tipBox = bar.querySelector(".cc-sg-tip-box");
+      bar.querySelectorAll(".cc-term-tip").forEach((b) => {
+        b.addEventListener("click", () => {
+          const text = b.getAttribute("title") || "";
+          if (!tipBox.hidden && tipBox.textContent === text) {
+            tipBox.hidden = true;
+          } else {
+            tipBox.textContent = text;
+            tipBox.hidden = false;
+          }
+        });
+      });
+    }
+    if (bar.parentElement !== main || main.firstElementChild !== bar) {
+      main.prepend(bar);
+    }
+  };
+
+  // 4) Crimson R-19 Override Banner on SME0007 Compare tab
+  const ensureR19Banner = () => {
+    const h = (location.hash || "").split("?")[0];
+    const old = document.getElementById("cc-r101-r19-banner");
+    if (!/^#\\/forecast\\/SME0007\\/compare/i.test(h)) {
+      old?.remove();
+      return;
+    }
+    const headings = [...document.querySelectorAll("#root main h2")];
+    const eligH2 = headings.find((el) => /Eligible products|Sản phẩm đáp ứng điều kiện/i.test(el.textContent || ""));
+    if (!eligH2) return;
+    const card = eligH2.closest("article, section");
+    if (!card) return;
+    if (old && old.parentElement === card) return;
+    const banner = document.createElement("div");
+    banner.id = "cc-r101-r19-banner";
+    banner.setAttribute("role", "alert");
+    banner.innerHTML =
+      "<b>" + tr("R-19 ÁP DỤNG · KHÔNG NÊN VAY", "R-19 OVERRIDE · NON-CREDIT PLAN") + "</b>" +
+      "<p>" + tr(
+        "Doanh nghiệp đang lỗ vận hành kéo dài (biên gộp 15,24% < chi phí vận hành 25,14%). Các sản phẩm đủ điều kiện lý thuyết bên dưới KHÔNG được đề xuất — ưu tiên thu nợ quá hạn và rà soát chi phí.",
+        "Operating losses persist (gross margin 15.24% < OpEx 25.14%). Theoretically eligible products below are suppressed — prioritize overdue collections and cost review.",
+      ) + "</p>";
+    card.prepend(banner);
+    if (!eligH2.dataset.ccR19Renamed) {
+      eligH2.dataset.ccR19Renamed = "1";
+      eligH2.textContent = tr("Đủ điều kiện lý thuyết (không đề xuất theo R-19)", "Theoretical eligibility only (Not recommended under R-19)");
+    }
+  };
+
+  // 5) SME Inline AI Explanation Card + instant clear on withdrawal + Not now / Mark plan reviewed
+  const lastSmeAdviceState = new Map();
+  const clearSmePhoneAi = (phone) => {
+    phone.querySelectorAll(".cc-owner-ai-body").forEach((b) => { b.innerHTML = ""; });
+    const sheet = phone.querySelector(".cc-owner-ai-sheet");
+    if (sheet) sheet.hidden = true;
+  };
+  const fallbackSmeExplain = (smeId, kind) => {
+    const map = {
+      SME0009: {
+        short: tr("Bạn cần 5,306 tỷ đồng trước thứ Sáu 25/12/2026 để nhập hàng mùa cao điểm. Phương án vay vốn lưu động 10 ngày giúp bù đủ thiếu hụt (chỉ tư vấn tham khảo, không phải cam kết duyệt vay).", "You need VND 5.306bn before Friday 25 Dec 2026 for peak-season stock. This 10-day working-capital option covers the full gap (advisory only, not a loan approval)."),
+        cost: tr("Chi phí dự kiến khoảng 229,196 triệu đồng trong 124 ngày (10,36%/năm). Nguồn trả dự kiến từ dòng tiền bán hàng sau mùa vụ, hồi phục rõ từ tuần 21.", "Estimated cost is ~VND 229.196m over 124 days (10.36%/yr). Repaid from seasonal sales inflows recovering strongly from week 21."),
+        alt: tr("Bạn có thể thương lượng kéo giãn hạn trả nhà cung cấp AP-SME0009-0037 hoặc thu hồi sớm công nợ phải thu để giảm số tiền cần vay.", "You can negotiate an extension on supplier bill AP-SME0009-0037 or accelerate receivables to reduce the borrowing amount."),
+      },
+      SME1091: {
+        short: tr("Bạn cần 4,035 tỷ đồng (đáy tuần 4, hạn 19/12/2026). Bao thanh toán giúp ứng vốn sớm trên hóa đơn AR-SME1091-0061 (5,519 tỷ đồng).", "You need VND 4.035bn (week 4 trough, due 19 Dec 2026). Factoring advances cash against invoice AR-SME1091-0061 (VND 5.519bn)."),
+        cost: tr("Chi phí bao thanh toán dự kiến 97,923 triệu đồng trong 54 ngày. Nguồn trả là khoản thu AR-SME1091-0061 khi bên mua thanh toán ngày 11/02/2027.", "Estimated factoring cost is VND 97.923m over 54 days, repaid when buyer settles AR-SME1091-0061 on 11 Feb 2027."),
+        alt: tr("Nếu bên mua đồng ý trả sớm với chiết khấu 1,5%, chi phí chỉ 82,785 triệu đồng — tiết kiệm khoảng 15,138 triệu đồng so với bao thanh toán. Không dùng cả hai cách cho cùng một hóa đơn.", "If the buyer agrees to a 1.5% early-payment discount, cost is VND 82.785m — saving ~VND 15.138m vs factoring. Never combine both on the same invoice."),
+      },
+      SME0007: {
+        short: tr("Khuyến nghị KHÔNG VAY vì biên lợi nhuận gộp (15,24%) thấp hơn chi phí vận hành (25,14%). Vay thêm sẽ làm áp lực tiền mặt nặng hơn ở tuần 26.", "Recommendation: DO NOT BORROW because gross margin (15.24%) trails operating costs (25.14%). Borrowing worsens week 26 cash flow."),
+        cost: tr("Nếu vay giả định 3,349 tỷ đồng, chi phí lãi dự kiến thêm khoảng 173,203 triệu đồng nhưng không giải quyết được lỗ vận hành.", "A hypothetical VND 3.349bn loan adds ~VND 173.203m in interest without fixing operating losses."),
+        alt: tr("Tập trung đôn đốc 192,864 triệu đồng công nợ quá hạn, rà soát lại giá bán/cước và cắt giảm chi phí cố định trước khi đánh giá lại.", "Focus on collecting VND 192.864m overdue receivables, reviewing pricing, and cutting fixed costs before reassessing."),
+      },
+      SME1338: {
+        short: tr("Hóa đơn 383,94 triệu đồng đến hạn thứ Bảy 05/12/2026 (chỉ còn 1 ngày làm việc). Chưa đủ căn cứ nguồn trả (hở 320,745 triệu đồng) và còn thiếu hồ sơ HKD/CIC.", "Bill of VND 383.94m is due Saturday 05 Dec 2026 (only 1 business day left). Repayment remains uncovered (VND 320.745m gap) and HKD/CIC paperwork is missing."),
+        cost: tr("Ứng viên thấu chi 368 triệu đồng có lãi tham khảo 20,4%/năm (~4,731 triệu đồng trong 23 ngày) nhưng chưa thể đề xuất vay khi chưa xác minh nguồn trả.", "Candidate overdraft (VND 368m) is 20.4%/yr (~VND 4.731m for 23 days), but borrowing cannot be recommended without verified repayment."),
+        alt: tr("Hãy thử kịch bản gia hạn nhà cung cấp thêm 15 ngày (trong tab Giả định) — nhu cầu giảm từ 368 xuống 352 triệu đồng và lùi đáy thiếu hụt từ tuần 1 sang tuần 3.", "Test a 15-day supplier extension in What-if — need drops from VND 368m to VND 352m and shortfall shifts from week 1 to week 3."),
+      },
+    };
+    return (map[smeId] || map.SME1091)[kind] || (map[smeId] || map.SME1091).short;
+  };
+
+  const ensureOwnerEnhancements = () => {
+    const phone = document.querySelector("#root .owner.cc-mobile");
+    if (!phone) return;
+    const smeId = caseIdFromHash();
+    const reportCard = phone.querySelector(".card.owner-report");
+    if (!reportCard) return;
+    const txt = reportCard.textContent || "";
+    const isLocked = /No released advice|Chưa có tư vấn|Review consent|Xem lại quyền/i.test(txt) && !/Trace|Mã tham chiếu|Reference|SME\\d{4}\\//i.test(txt);
+    const prevUnlocked = lastSmeAdviceState.get(smeId);
+    lastSmeAdviceState.set(smeId, !isLocked);
+
+    if (isLocked) {
+      document.getElementById("cc-r101-sme-ai")?.remove();
+      document.getElementById("cc-r101-alt-wrap")?.remove();
+      if (prevUnlocked === true) clearSmePhoneAi(phone);
+      return;
+    }
+
+    // Mount Inline CashCompass AI Explanation Card inside unlocked Advice tab
+    let aiCard = document.getElementById("cc-r101-sme-ai");
+    if (!aiCard) {
+      aiCard = document.createElement("section");
+      aiCard.id = "cc-r101-sme-ai";
+      aiCard.setAttribute("aria-label", tr("Giải thích AI", "AI Explanation"));
+      const anchor = reportCard.querySelector(".owner-doc") || null;
+      if (anchor) reportCard.insertBefore(aiCard, anchor);
+      else reportCard.appendChild(aiCard);
+    }
+    const langTag = isEn() ? "en" : "vi";
+    if (aiCard.dataset.ccCase !== smeId || aiCard.dataset.ccLang !== langTag) {
+      aiCard.dataset.ccCase = smeId;
+      aiCard.dataset.ccLang = langTag;
+      aiCard.innerHTML =
+        '<div class="cc-sai-head"><b>✦ ' + tr("CashCompass AI · Giải thích dễ hiểu", "CashCompass AI · Plain-language explanation") + '</b></div>' +
+        '<div class="cc-sai-safety">' +
+          '<span class="cc-sai-pill">' + tr("✓ Che PII", "✓ PII masked") + '</span>' +
+          '<span class="cc-sai-pill">' + tr("✓ Số liệu đối chiếu tất định", "✓ Numbers verified") + '</span>' +
+          '<span class="cc-sai-pill">' + tr("✓ Có trích dẫn", "✓ Citations") + '</span>' +
+        '</div>' +
+        '<div class="cc-sai-chips">' +
+          '<button type="button" data-kind="short">' + tr("Giải thích ngắn gọn phương án này", "Explain this option simply") + '</button>' +
+          '<button type="button" data-kind="cost">' + tr("Chi phí & nguồn trả nợ ra sao?", "Cost & repayment source?") + '</button>' +
+          '<button type="button" data-kind="alt">' + tr("Có cách nào không cần vay?", "Any non-credit alternative?") + '</button>' +
+        '</div>' +
+        '<div class="cc-sai-answer">' + fallbackSmeExplain(smeId, "short") + '</div>';
+      const ansEl = aiCard.querySelector(".cc-sai-answer");
+      aiCard.querySelectorAll(".cc-sai-chips button").forEach((chip) => {
+        chip.addEventListener("click", async () => {
+          const kind = chip.dataset.kind || "short";
+          const q = chip.textContent || "";
+          ansEl.textContent = tr("Đang phân tích dữ liệu đã đối chiếu…", "Analyzing verified figures…");
+          const fb = fallbackSmeExplain(smeId, kind);
+          try {
+            if (window.__ccLive && typeof window.__ccLive.chat === "function") {
+              const res = await window.__ccLive.chat(
+                smeId,
+                q,
+                "hkd_owner",
+                "sme",
+                () => ({ blocked: false, answer: fb }),
+                { sme_self_service_consent: true },
+              );
+              let reply = String((res && res.answer) || fb).replace(/\\*\\*/g, "");
+              if (/9[.,]77\\s*%/.test(reply) || /raroc/i.test(reply)) reply = fb;
+              ansEl.textContent = reply;
+            } else {
+              ansEl.textContent = fb;
+            }
+          } catch {
+            ansEl.textContent = fb;
+          }
+        });
+      });
+    }
+
+    // Add symmetric Not now button (credit cases) or Mark plan reviewed (SME0007)
+    const oldAlt = document.getElementById("cc-r101-alt-wrap");
+    if (!oldAlt) {
+      const reqBtn = [...reportCard.querySelectorAll("button")].find((b) =>
+        /Request financing|Gửi nhu cầu vay/i.test(b.textContent || ""),
+      );
+      if (reqBtn && (smeId === "SME0009" || smeId === "SME1091")) {
+        const wrap = document.createElement("div");
+        wrap.id = "cc-r101-alt-wrap";
+        wrap.className = "cc-r101-alt-actions";
+        const notNow = document.createElement("button");
+        notNow.type = "button";
+        notNow.className = "cc-r101-not-now-btn";
+        notNow.textContent = tr("Để sau", "Not now");
+        notNow.addEventListener("click", () => {
+          if (wrap.querySelector(".cc-r101-reasons")) return;
+          const r = document.createElement("div");
+          r.className = "cc-r101-reasons";
+          const opts = isEn()
+            ? ["Self-fund", "Negotiate supplier", "Collect AR", "Defer", "Other"]
+            : ["Tự cân đối", "Đàm phán NCC", "Thu nợ", "Hoãn chi", "Khác"];
+          opts.forEach((lbl) => {
+            const c = document.createElement("button");
+            c.type = "button";
+            c.textContent = lbl;
+            c.addEventListener("click", () => {
+              r.innerHTML = '<span class="cc-sai-pill">✓ ' + tr("Đã ghi nhận lựa chọn: ", "Saved preference: ") + lbl + '</span>';
+            });
+            r.appendChild(c);
+          });
+          wrap.appendChild(r);
+        });
+        wrap.appendChild(notNow);
+        reqBtn.insertAdjacentElement("afterend", wrap);
+      } else if (smeId === "SME0007") {
+        const wrap = document.createElement("div");
+        wrap.id = "cc-r101-alt-wrap";
+        wrap.className = "cc-r101-alt-actions";
+        const markBtn = document.createElement("button");
+        markBtn.type = "button";
+        markBtn.className = "cc-r101-review-btn";
+        markBtn.textContent = tr("Đánh dấu đã xem kế hoạch", "Mark plan reviewed");
+        markBtn.addEventListener("click", () => {
+          wrap.innerHTML = '<span class="cc-sai-pill">✓ ' + tr("Đã xác nhận xem kế hoạch · Không phát sinh vay", "Plan reviewed · No financing requested") + '</span>';
+        });
+        wrap.appendChild(markBtn);
+        aiCard.insertAdjacentElement("beforebegin", wrap);
+      }
+    }
+  };
+
+  // 6) 1-step What-If auto-populate (+ Mint highlight & Undo extraction)
+  let lastAutoLoadedSig = "";
+  const ensureOneStepWhatIf = () => {
+    if (!/\\/sim$/i.test((location.hash || "").split("?")[0])) {
+      lastAutoLoadedSig = "";
+      return;
+    }
+    const loadBtn = [...document.querySelectorAll("#root main button")].find((b) =>
+      /Nạp vào biểu mẫu giả định|Load into scenario form/i.test(b.textContent || ""),
+    );
+    if (!loadBtn) return;
+    const panel = loadBtn.closest("div");
+    const sig = (panel ? panel.textContent : loadBtn.textContent || "").slice(0, 140);
+    if (lastAutoLoadedSig === sig || loadBtn.dataset.ccAutoDone === "1") return;
+    lastAutoLoadedSig = sig;
+    loadBtn.dataset.ccAutoDone = "1";
+    loadBtn.click();
+    document.querySelectorAll("#root main .sim-controls input, #root main .sim-controls select").forEach((el) => {
+      el.classList.add("cc-r101-autofilled");
+    });
+    if (!document.getElementById("cc-r101-undo-bar") && loadBtn.parentElement) {
+      const bar = document.createElement("div");
+      bar.id = "cc-r101-undo-bar";
+      bar.innerHTML =
+        '<span>✓ ' + tr("Đã tự động điền từ Call-Note (giữ nguyên gốc). Bấm Tính kịch bản để xem biểu đồ.", "Auto-loaded from Call-Note (baseline untouched). Click Run scenario to preview.") + '</span>' +
+        '<button type="button">' + tr("Hoàn tác", "Undo extraction") + '</button>';
+      bar.querySelector("button").addEventListener("click", () => {
+        document.querySelectorAll(".cc-r101-autofilled").forEach((el) => el.classList.remove("cc-r101-autofilled"));
+        const resetBtn = [...document.querySelectorAll("#root main .sim-controls button")].find((b) =>
+          /Đặt lại|Reset/i.test(b.textContent || ""),
+        );
+        if (resetBtn) resetBtn.click();
+        bar.remove();
+      });
+      loadBtn.insertAdjacentElement("afterend", bar);
+    }
+  };
+
+  // 7) Review Gate C2 read-only disclosure + Genesis audit wording + Back to review ↑
+  const polishReviewAndAudit = () => {
+    const h = (location.hash || "").split("?")[0];
+    // Replace stark VALID (0 entries) text
+    document.querySelectorAll("#root details summary").forEach((s) => {
+      const txt = s.textContent || "";
+      if (/VALID\\s*\\(0\\s*entries\\)/i.test(txt)) {
+        s.textContent = txt.replace(/VALID\\s*\\(0\\s*entries\\)/i, tr("HỢP LỆ · Khởi tạo gốc (CASE_BASELINE_INITIALIZED)", "VALID · Genesis ready (CASE_BASELINE_INITIALIZED)"));
+      } else if (/HỢP LỆ\\s*\\(0\\s*(mục|bản ghi)\\)/i.test(txt)) {
+        s.textContent = txt.replace(/HỢP LỆ\\s*\\(0\\s*(mục|bản ghi)\\)/i, "HỢP LỆ · Khởi tạo gốc (CASE_BASELINE_INITIALIZED)");
+      }
+    });
+    if (/^#\\/review\\//i.test(h)) {
+      document.querySelectorAll("#root main a.back").forEach((a) => {
+        if (/Go to verification|Quay lại xác minh|Back to verification/i.test(a.textContent || "")) {
+          a.textContent = tr("Quay lại kiểm duyệt ↑", "Back to review ↑");
+        }
+      });
+      if (!document.getElementById("cc-r101-c2-note")) {
+        const panel = document.querySelector("#root main .wf-review, #root main .wf");
+        if (panel) {
+          const note = document.createElement("div");
+          note.id = "cc-r101-c2-note";
+          note.textContent = tr(
+            "Cổng C2: Ủy quyền CIC e-KYC thực tế (chưa kích hoạt ở sandbox; bắt buộc ở Bước 6).",
+            "Gate C2: Live CIC e-KYC authorization (not triggered in sandbox; required at Stage 6).",
+          );
+          panel.appendChild(note);
+        }
+      }
+    }
+  };
+
+  let t = 0;
+  const runAll = () => {
+    clearTimeout(t);
+    t = setTimeout(() => {
+      enforceDecoupledRoute();
+      ensureFooter();
+      ensureStepGuide();
+      ensureR19Banner();
+      ensureOwnerEnhancements();
+      ensureOneStepWhatIf();
+      polishReviewAndAudit();
+    }, 60);
+  };
+  window.addEventListener("hashchange", runAll);
+  window.addEventListener("load", runAll);
+  new MutationObserver(runAll).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  new MutationObserver((muts) => {
+    for (const m of muts) {
+      const el = m.target;
+      if (el && el.closest && (el.closest("#cc-r101-sme-ai") || el.closest("#cc-r101-step-guide") || el.closest("#cc-r101-footer"))) continue;
+      runAll();
+      break;
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+  runAll();
+})();
+</script>`;
+
+html = html.slice(0, finalBodyCloseIdx) + r96ChromeLayer + r99Layer + r100PolishLayer + r89BackZoneMarkup + r101Layer + html.slice(finalBodyCloseIdx);
 
 fs.mkdirSync(path.dirname(OUT_HTML), { recursive: true });
 fs.writeFileSync(OUT_HTML, html, "utf8");

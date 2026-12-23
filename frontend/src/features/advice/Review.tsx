@@ -172,7 +172,6 @@ export function Review({
               [
                 ["customer_data", "customer_data", t("Xử lý dữ liệu dòng tiền để tư vấn", "Cashflow data processing for advice"), true],
                 ["cic_app_c1", "cic_app_c1", t("Tra cứu CIC phục vụ thẩm định (C1)", "CIC inquiry for advisory (C1)"), true],
-                ["cic_legal_c2", "cic_legal_c2", t("Lưu trữ / kiểm toán pháp lý (C2 — độc lập)", "Legal audit archive (C2 — independent)"), false],
               ] as const
             ).map(([key, code, label, req]) => (
               <div
@@ -205,20 +204,15 @@ export function Review({
               </div>
             ))}
           </div>
+          <p className="cc-chip cc-chip-det" style={{ marginBottom: 12, display: "inline-block" }}>
+            {t(
+              "Cổng C2: Ủy quyền CIC e-KYC thực tế (chưa kích hoạt ở sandbox; bắt buộc ở Bước 6)",
+              "Gate C2: Live CIC e-KYC authorization (not triggered in sandbox; required at Stage 6)",
+            )}
+          </p>
           <button
             className="button"
-            onClick={() => {
-              if (
-                !consent ||
-                window.confirm(
-                  t(
-                    "Rút quyền sẽ khóa tư vấn và xóa bản nháp cùng chứng từ mẫu. Tiếp tục?",
-                    "Withdrawal locks advice and clears the draft and sample documents. Continue?",
-                  ),
-                )
-              )
-                toggleConsent();
-            }}
+            onClick={() => toggleConsent()}
           >
             {consent
               ? t("Rút toàn bộ đồng ý", "Withdraw all consent")

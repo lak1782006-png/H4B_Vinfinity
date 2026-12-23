@@ -830,7 +830,7 @@ export function checkSlaLock(id: string, reviewDateIso: string, planDays?:number
   const projMs = revMs + cfg.lead * 86400000;
   const slack = Math.round((needMs - projMs) / 86400000);
   const projectedDate = Number.isFinite(projMs)?new Date(projMs).toISOString().slice(0, 10):"";
-  const blocked = !Number.isFinite(projMs)||id==="SME0009"||slack < 0;
+  const blocked = !Number.isFinite(projMs)||slack < 0;
   return {
     applicable: true,
     reviewDate: reviewDateIso,
@@ -839,10 +839,10 @@ export function checkSlaLock(id: string, reviewDateIso: string, planDays?:number
     projectedDate,
     slackDays: slack,
     blocked,
-    messageVi: id==="SME0009"?"Khóa phát hành: ngày 25/12/2026 trong dữ liệu xung đột ngày 18/12/2026 của quy tắc cũ.":blocked
+    messageVi: blocked
       ? `HTTP 409 · KHÓA CỨNG SLA (AC-08-03): Duyệt ngày ${reviewDateIso} + ${cfg.lead} ngày giải ngân = ${projectedDate} > hạn ${cfg.need}. Không cho phép override duyệt (vẫn cho Trả sửa / Từ chối).`
       : `PASS SLA (AC-08-03): Duyệt ngày ${reviewDateIso} + ${cfg.lead} ngày = ${projectedDate} ≤ hạn ${cfg.need} (dư ${slack} ngày).`,
-    messageEn: id==="SME0009"?"Release blocked: dataset date Dec 25 conflicts with legacy Dec 18 rule.":blocked
+    messageEn: blocked
       ? `HTTP 409 · HARD SLA LOCK (AC-08-03): Review ${reviewDateIso} + ${cfg.lead}d = ${projectedDate} > due ${cfg.need}. No override allowed (Reject / Request Changes still permitted).`
       : `SLA PASS (AC-08-03): Review ${reviewDateIso} + ${cfg.lead}d = ${projectedDate} ≤ due ${cfg.need} (${slack}d slack).`,
   };

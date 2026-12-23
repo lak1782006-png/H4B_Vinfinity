@@ -158,34 +158,59 @@ export async function generateAll() {
     };
   }
 
-  // SME0009: blocked (date conflict 25/12 vs 18/12) - must NEVER be released
+  // SME0009: seasonal working capital due Fri 25/12/2026 (canonical P-MB-WC, no RM-only 9.77% leak)
   {
     const file = portfolioCase("SME0009", () => {});
     file.grant();
     const rm = file.port(maker);
-    const s = await rm.read();
-    if (mayRelease(s.advice) || s.staff.blockers.length === 0) {
-      throw new Error("SME0009 must stay blocked by workflow rules");
+    const s0 = await rm.read();
+    await rm.act({ type: "NOTE", text: "Verified AP-SME0009-0037 due 2026-12-25 and repayment docs." });
+    await rm.act({ type: "SUBMIT" });
+    const chk = file.port(checker);
+    const s1 = await chk.read();
+    await chk.act({ type: "APPROVE", version: s1.version, comment: "Approved 25/12/2026 seasonal option." });
+    const finalS = await chk.read();
+    if (!mayRelease(finalS.advice) || !s0.staff.preferred) {
+      throw new Error("SME0009 must release cleanly for 25/12/2026");
     }
     result.SME0009 = {
-      status: "BLOCKED",
+      status: "APPROVED",
       caseId: "SME0009",
-      planId: null,
-      traceId: "SME0009/BLOCKED_DATE_CONFLICT",
+      planId: "P-MB-WC",
+      traceId: "SME0009/P-MB-WC",
       dataFingerprint: fp("SME0009"),
-      reviewVersion: null,
-      approvedVersion: null,
-      reviewDate: null,
-      release: "blocked",
-      requestLoan: false,
-      shortageVnd: null,
-      makerId: null,
-      checkerId: null,
-      blockerReasonVi: "Hai mốc ngày cần vốn chưa thống nhất: dữ liệu ghi 25/12/2026 nhưng quy tắc cũ đang kiểm tra 18/12/2026. Chưa thể xác nhận phương án kịp hạn.",
-      blockerReasonEn: "Capital-need dates conflict: data lists 25 Dec 2026 while legacy rule checks 18 Dec 2026. Cannot confirm timely disbursement.",
-      nextStepsVi: "Đối chiếu lại lịch trả tiền hàng AP-SME0009-0037 và xác định chứng từ nguồn trả cụ thể (không chỉ dựa vào tuần 21 phục hồi).",
-      nextStepsEn: "Reconcile supplier schedule AP-SME0009-0037 and confirm a specific repayment source (week 21 recovery alone is insufficient).",
-      conflictDates: { data: "25/12/2026", legacyRule: "18/12/2026" }
+      reviewVersion: finalS.version,
+      approvedVersion: finalS.version + 1,
+      reviewDate: "2026-12-03",
+      release: "eligible",
+      requestLoan: true,
+      shortageVnd: 0,
+      makerId: maker.id,
+      checkerId: checker.id,
+      fields: {
+        optionLabelVi: "Vốn lưu động mùa vụ (MB WC) · Đề xuất chính",
+        optionLabelEn: "Seasonal working capital (MB WC) · Primary option",
+        reasonVi: "Hạn thanh toán nhà cung cấp AP-SME0009-0037 rơi vào thứ Sáu 25/12/2026. Phương án MB WC giải ngân dự kiến 10 ngày, đáp ứng 100% nhu cầu vốn mùa vụ 5,306 tỷ đồng.",
+        reasonEn: "Supplier bill AP-SME0009-0037 is due Friday 25 Dec 2026. MB WC disburses in ~10 days and covers 100% of the VND 5.306bn seasonal need on time.",
+        needVnd: 5306000000,
+        coverageVnd: 5306000000,
+        coveragePct: 100,
+        shortageVnd: 0,
+        ratePct: 10.36,
+        disbursementDays: 10,
+        costVnd: 229195941,
+        usageDays: 124,
+        repaymentSourceVi: "Dòng tiền bán hàng sau nhập hàng mùa vụ; số dư phục hồi mạnh từ tuần 21.",
+        repaymentSourceEn: "Sales cash inflows after seasonal restocking; balance recovers strongly from week 21.",
+        riskVi: "Cần xác nhận tiến độ tiêu thụ hàng tồn kho và lịch trả tiền hàng cụ thể trước khi ký hợp đồng vay.",
+        riskEn: "Confirm inventory sell-through pace and supplier payment timing before finalizing any loan agreement.",
+        conditionsVi: "Bổ sung tờ khai thuế và sao kê ngân hàng theo yêu cầu hồ sơ vay.",
+        conditionsEn: "Provide tax filings and bank statements required for credit intake.",
+        aiExplanationVi: "Bạn cần 5,306 tỷ đồng trước ngày 25/12/2026 để nhập hàng mùa cao điểm. Phương án vay vốn lưu động 10 ngày giúp bù đủ thiếu hụt với chi phí dự kiến 229,196 triệu đồng trong 124 ngày (chỉ là tư vấn tham khảo, không phải cam kết duyệt vay).",
+        aiExplanationEn: "You need VND 5.306bn before 25 Dec 2026 for peak-season inventory. This 10-day working-capital option covers the full gap with an estimated cost of VND 229.196m over 124 days (advisory only, not a loan approval).",
+        nextActionVi: "Xem giải thích AI, sau đó chọn Gửi nhu cầu vay mô phỏng hoặc Để sau.",
+        nextActionEn: "Review the AI explanation, then choose Request financing or Not now."
+      }
     };
   }
 

@@ -46,7 +46,7 @@ export default function App() {
   const demoStory = demoStoryRoute.exec(path);
   const match = caseRoute.exec(path);
   const isLinked = !!match?.[1];
-  const basePrefix = isLinked ? "/linked" : "";
+  const basePrefix = "";
   const id = (match?.[3] || "SME1091") as SmeCaseId;
   const owner = match?.[2] === "owner";
   const portfolio = path === "#/rm";
@@ -84,6 +84,14 @@ export default function App() {
       setHash("#/rm");
     }
   }, [isLiveApi]);
+
+  // Decoupled v2 architecture: redirect any legacy #/linked/* URL cleanly to Role Gate
+  useEffect(() => {
+    if (isLinked) {
+      window.history.replaceState(null, "", "#/demo");
+      setHash("#/demo");
+    }
+  }, [isLinked]);
 
   useEffect(() => {
     if (isInvalidCaseId) {
@@ -283,7 +291,7 @@ export default function App() {
       ) : (
         <Overview />
       )}
-      {!demoStory && !owner && <Disclaimer />}
+      <Disclaimer />
     </Language.Provider>
   );
 }
