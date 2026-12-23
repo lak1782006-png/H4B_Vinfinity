@@ -18,7 +18,10 @@
     "build-storybook": "node -r ./scripts/story-local.cjs ./node_modules/storybook/bin/index.cjs build",
     "ui:audit": "node scripts/ui-audit.mjs",
     "ui:mcp": "playwright-mcp --isolated --headless --browser chromium",
-    "ui:design": "impeccable detect src"
+    "ui:design": "impeccable detect src",
+    "ui:update": "node scripts/update_demo_ui.mjs",
+    "deploy:preview": "npx vercel",
+    "deploy:prod": "npx vercel --prod"
   },
   "dependencies": {
     "@fontsource-variable/plus-jakarta-sans": "^5.3.1",

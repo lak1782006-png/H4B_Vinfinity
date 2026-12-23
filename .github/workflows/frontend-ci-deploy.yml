@@ -1,0 +1,92 @@
+name: Frontend CI & Vercel Deploy
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "frontend/**"
+  push:
+    branches: [main]
+    paths:
+      - "frontend/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  frontend-verify:
+    name: Build & Verify Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Data integrity test
+        run: npm run test:data
+
+      - name: Workflow test
+        run: npm run test:workflow
+
+      - name: Build unified production bundle
+        run: npm run build
+
+      - name: Syntax-check emitted scripts in dist/index.html
+        run: |
+          node -e '
+            const fs = require("node:fs");
+            const os = require("node:os");
+            const path = require("node:path");
+            const vm = require("node:vm");
+            const { execFileSync } = require("node:child_process");
+            const html = fs.readFileSync("dist/index.html", "utf8");
+            const tag = "<script type=\"module\">";
+            const i = html.indexOf(tag);
+            const j = html.indexOf("</script>", i);
+            if (i < 0 || j < 0) throw new Error("Missing module script");
+            const tmp = path.join(os.tmpdir(), "cc_ci_mod.mjs");
+            fs.writeFileSync(tmp, html.slice(i + tag.length, j), "utf8");
+            try {
+              execFileSync(process.execPath, ["--check", tmp], { stdio: "inherit" });
+            } finally {
+              if (fs.existsSync(tmp)) fs.unlinkSync(tmp);
+            }
+            const bm = html.match(/<script id="cashcompass-live-bridge">([\s\S]*?)<\/script>/);
+            if (!bm) throw new Error("Missing bridge script");
+            new vm.Script(bm[1]);
+            console.log("CI syntax check OK:", (html.length / 1024).toFixed(1), "KB");
+          '
+
+  trigger-vercel-deploy:
+    name: Trigger Vercel Production Deploy
+    needs: frontend-verify
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Vercel Deploy Hook
+        env:
+          HOOK_URL: ${{ secrets.VERCEL_DEPLOY_HOOK_URL }}
+        run: |
+          if [ -z "$HOOK_URL" ]; then
+            echo "::notice::VERCEL_DEPLOY_HOOK_URL secret is not configured yet. To enable automatic production deploys for all teammates on Vercel Hobby, add the Vercel Deploy Hook URL under Settings -> Secrets and variables -> Actions -> VERCEL_DEPLOY_HOOK_URL."
+            exit 0
+          fi
+          curl -fsS -X POST "$HOOK_URL"
+          echo ""
+          echo "Triggered Vercel production deploy hook successfully."

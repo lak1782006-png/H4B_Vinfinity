@@ -68,6 +68,50 @@ Sau đó mở GitHub → **Compare & pull request** vào `main`, điền đầy 
 
 ---
 
-## 4. Quy tắc Bảo mật Chung
+## 4. Hướng dẫn Tự Deploy lên Vercel (Cho Thành viên Team)
+
+Repo đã được cấu hình sẵn [`frontend/vercel.json`](frontend/vercel.json) và GitHub Actions [`.github/workflows/frontend-ci-deploy.yml`](.github/workflows/frontend-ci-deploy.yml) để bất kỳ thành viên nào cũng tự kiểm thử và deploy được mà **không cần chỉnh Backend** (mặc định nối thẳng `https://cashcompass-api.onrender.com`, Render đã mở CORS cho mọi domain `*.vercel.app`).
+
+### Cách 1 — Tự deploy bản Preview/Web riêng trên tài khoản Vercel Free (30 giây)
+1. **Qua Web (khuyên dùng):**
+   - Vào https://vercel.com/new → Import repo `H4B_Vinfinity`.
+   - Chọn **Root Directory = `frontend`** (bắt buộc).
+   - Không cần thêm biến môi trường nếu muốn nối Backend Render thật (để đổi Backend local thì xem `frontend/.env.example`).
+   - Bấm **Deploy** — Vercel tự nhận `frontend/vercel.json` và trả link `https://<ten-project>.vercel.app/`.
+2. **Qua CLI từ máy cá nhân:**
+   ```bash
+   cd frontend
+   npm ci
+   npm run deploy:preview   # Tạo link Preview kiểm thử
+   npm run deploy:prod      # Deploy bản Production lên tài khoản Vercel của bạn
+   ```
+
+### Cách 2 — Cập nhật file giao diện HTML mới (`R88+`) vào hệ thống
+Khi team thiết kế xuất bản `CashCompass_RXX_Demo.html` mới:
+```bash
+cd frontend
+npm run ui:update -- "đường/dẫn/CashCompass_R88_Demo.html"
+```
+Script sẽ tự động:
+1. Chép đè vào `frontend/demo/CashCompass_Latest_Demo.html`.
+2. Chạy `npm run build` (ghép Live API + sửa UX + TypeScript/Vite).
+3. Kiểm tra cú pháp `<script type="module">` và `#cashcompass-live-bridge` trước khi bạn commit & mở PR vào `main`.
+
+### Cách 3 — Tự động đẩy lên Link Chính (`https://h4-b-vinfinity.vercel.app/`) cho mọi thành viên
+> **Lưu ý gói Vercel Hobby:** Vercel Free mặc định có thể bỏ qua deploy tự động khi commit trên `main` không phải do chủ tài khoản Vercel đứng tên. Cách xử lý chuẩn là dùng **Deploy Hook** qua GitHub Actions:
+
+1. **Main Dev thiết lập 1 lần duy nhất (~30 giây):**
+   - Vào Vercel Project của link chính → **Settings → Git → Deploy Hooks**.
+   - Tạo hook tên `github-actions-main`, branch `main` → copy URL.
+   - Vào GitHub Repo → **Settings → Secrets and variables → Actions → New repository secret**:
+     - Name: `VERCEL_DEPLOY_HOOK_URL`
+     - Secret: dán URL Deploy Hook vừa copy.
+2. **Sau khi thiết lập:**
+   - Bất kỳ PR nào trong `frontend/` của thành viên merge vào `main` đều sẽ tự chạy build kiểm chứng + gọi Deploy Hook để cập nhật `https://h4-b-vinfinity.vercel.app/`.
+   - Hoặc vào tab **Actions → Frontend CI & Vercel Deploy → Run workflow** để bấm deploy lại thủ công bất cứ lúc nào.
+
+---
+
+## 5. Quy tắc Bảo mật Chung
 - **Không bao giờ** commit `.env`, `.env.local`, API key (`GEMINI_API_KEY`, `OPENAI_API_KEY`), file dataset gốc (`H4B S1_Round 2_Topic 1_dataset/`), hoặc dữ liệu chứa PII thật.
 - Mọi dữ liệu khách hàng hiển thị lên UI/Video Demo phải tuân thủ cơ chế che PII và bước xác nhận Consent + RM Human Approval (Mục 6.4 đề bài).
