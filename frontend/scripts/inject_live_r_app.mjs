@@ -3948,6 +3948,14 @@ html, body {
     z-index: 19;
   }
 }
+@media (min-width: 1001px) and (hover: hover) and (pointer: fine) {
+  :root #root header:not(.cpTop) .wrap.bar {
+    width: min(1320px, 96%) !important;
+  }
+  :root #root header:not(.cpTop) .r81-brand-wrap:has(.r81-menu-back) {
+    margin-right: 96px !important;
+  }
+}
 </style>`;
 
 const r103IntroLayer = `
@@ -4516,6 +4524,12 @@ r101Replace(
   '[g("Phân tích & AI","Analysis & AI"),g("RM xác minh","RM verification"),g("Kiểm duyệt","Review"),g("Phát hành","Release"),g("Gửi nhu cầu","Request"),g("Thẩm định","Appraisal")]',
   '[g("Phân tích & AI","Analysis & AI"),g("RM xác minh","RM verification"),g("Kiểm duyệt","Review"),g("Phát hành","Release")]',
 );
+// --- A3. Update Overview Hero copy to Option B (Fintech "Ngầu", Quyền lực) ---
+r101Replace(
+  "Overview Hero Phương án B",
+  't.jsxs("h1",{children:[l("Khi nào cần vốn?","See cash gaps early.")," ",t.jsx("span",{children:l("Có nên vay thêm?","Know when not to borrow.")})]}),t.jsx("p",{children:l("CashCompass giúp doanh nghiệp nhỏ, hộ kinh doanh và chuyên viên ngân hàng cùng nhìn rõ dòng tiền 26 tuần, mô phỏng rủi ro, đối chiếu phương án không vay và kiểm soát tư vấn trước khi hành động.","CashCompass helps small businesses and banking teams share a clear 26-week forecast, test scenarios, weigh non-credit actions and govern advice before acting.")})',
+  't.jsxs("h1",{children:[l("Đọc vị dòng tiền.","Decode your cashflow.")," ",t.jsx("span",{children:l("Làm chủ quyết định vốn.","Own every capital decision.")})]}),t.jsx("p",{children:l("Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu — CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.","From a 26-week liquidity radar to optimal financing paths — CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.")})',
+);
 
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
 r101Replace(
@@ -4553,14 +4567,15 @@ const r101Layer = `<style id="cashcompass-r101-style">
 a[href*="#/linked/"] {
   display: none !important;
 }
-/* Mandatory governance footer always visible on ALL views (incl. #/owner & #/demo) */
+/* Mandatory governance footer always visible on ALL views (flush at bottom edge, zero extra scroll) */
 #cc-r101-footer {
   position: relative;
   box-sizing: border-box;
-  margin: 14px auto 12px;
-  max-width: 1120px;
-  padding: 8px 16px;
-  border-top: 1px solid #DCE5E0;
+  margin: auto 0 0 !important;
+  width: 100%;
+  max-width: none;
+  padding: 10px max(4%, calc((100% - 1160px) / 2));
+  border-top: 1px solid var(--border, #DCE5E0);
   display: flex;
   justify-content: space-between;
   align-items: center;
@@ -4568,11 +4583,26 @@ a[href*="#/linked/"] {
   flex-wrap: wrap;
   font-size: 11.5px;
   color: #64748B;
-  background: transparent;
+  background: var(--surface, #ffffff);
+  flex: 0 0 auto;
+}
+#cc-r101-footer[data-cc-embedded="1"] {
+  margin: 10px auto 0 !important;
+  padding: 8px 0 0 !important;
+  max-width: 1160px;
+  background: transparent !important;
+  border-top: 1px solid color-mix(in srgb, var(--border, #DCE5E0) 70%, transparent);
+}
+:root #root > main#overview {
+  padding-bottom: 0 !important;
+}
+:root #root > footer.wrap.r55-footer {
+  margin-bottom: 0 !important;
 }
 @media (min-width: 768px) {
-  #cc-r101-footer { padding-right: 150px !important; }
-  #root main:not(.owner.cc-mobile) { padding-bottom: 64px !important; }
+  #cc-r101-footer[data-cc-embedded="1"] { padding-right: 0 !important; }
+  #cc-r101-footer:not([data-cc-embedded="1"]) { padding-right: max(150px, calc((100% - 1160px) / 2)) !important; }
+  #root main:not(.owner.cc-mobile):not(#overview) { padding-bottom: 64px !important; }
 }
 #cc-r101-footer b { color: #0B4F3A; font-weight: 700; }
 :root[data-theme=dark] #cc-r101-footer { border-color: rgba(120,209,142,.22); color: #a7cbb7; }
@@ -4724,14 +4754,22 @@ a[href*="#/linked/"] {
     }
   };
 
-  // 2) Mandatory GEMINI.md footer on ALL views (including #/owner & #/demo)
+  // 2) Mandatory GEMINI.md footer on ALL views (embedded inside main footer when present so zero overscroll)
   const ensureFooter = () => {
     let f = document.getElementById("cc-r101-footer");
     if (!f) {
       f = document.createElement("footer");
       f.id = "cc-r101-footer";
       f.setAttribute("aria-label", "Governance disclosure");
-      document.body.appendChild(f);
+    }
+    const mainFooter = document.querySelector("#root > footer.r55-footer, #root > footer.wrap");
+    if (mainFooter) {
+      if (f.dataset.ccEmbedded !== "1") f.dataset.ccEmbedded = "1";
+      if (f.parentElement !== mainFooter) mainFooter.appendChild(f);
+    } else {
+      if (f.dataset.ccEmbedded !== "0") f.dataset.ccEmbedded = "0";
+      const rootEl = document.getElementById("root") || document.body;
+      if (f.parentElement !== rootEl) rootEl.appendChild(f);
     }
     const desired = "<span>Advisory Only · Synthetic Data · Not a Credit Decision</span><b>Team VINfinity · Hack4Biz S1 × VPBank</b>";
     if (f.innerHTML !== desired) f.innerHTML = desired;

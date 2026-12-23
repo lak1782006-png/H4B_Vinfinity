@@ -257,13 +257,13 @@ export function Overview() {
               </span>
             </div>
             <h1>
-              {t("Khi nào cần vốn?", "See cash gaps early.")}{" "}
-              <span>{t("Có nên vay thêm?", "Know when not to borrow.")}</span>
+              {t("Đọc vị dòng tiền.", "Decode your cashflow.")}{" "}
+              <span>{t("Làm chủ quyết định vốn.", "Own every capital decision.")}</span>
             </h1>
             <p>
               {t(
-                "Xem dòng tiền 26 tuần để biết lúc nào có thể thiếu hụt. Thử thay đổi kỳ thu, chi và so sánh với phương án vay trước khi quyết định.",
-                "Spot shortfalls in your 26-week cash forecast. Compare changes to payment timing with borrowing before you decide.",
+                "Từ bức tranh dòng tiền 26 tuần đến phương án tài trợ tối ưu — CashCompass giúp doanh nghiệp và ngân hàng thấy trước rủi ro, đối chiếu chi phí thực và hành động có kiểm soát.",
+                "From a 26-week liquidity radar to optimal financing paths — CashCompass empowers SMEs and bankers to foresee gaps, compare true costs, and act with human-verified control.",
               )}
             </p>
             <div className="cpLinks">
