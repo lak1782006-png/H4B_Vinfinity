@@ -4736,6 +4736,33 @@ a[href*="#/linked/"] {
 :root #root main.rm-case .wf {
   margin-bottom: 0 !important;
 }
+/* Align the 3 lines above Funding options (kicker, title, SME switcher) flush with Funding options h1 */
+:root #root main.rm-case .rm-id,
+:root #root main.rm-case .rm-id small,
+:root #root main.rm-case .rm-id h2,
+:root #root main.rm-case .wf-heading,
+:root #root main.rm-case .wf-heading h1 {
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}
+:root #root main.rm-case .rm-switch {
+  padding: 12px 0 8px !important;
+  margin-top: 2px !important;
+  margin-bottom: 10px !important;
+}
+@media (min-width: 761px) {
+  :root #root main.rm-case .rm-switch {
+    margin-left: -15px !important;
+  }
+}
+@media (max-width: 760px) {
+  :root #root main.rm-case .rm-switch {
+    margin-left: 0 !important;
+  }
+}
+:root #root main.rm-case .wf-heading {
+  margin-top: 8px !important;
+}
 :root #root main.rm-case #case-checks {
   margin-top: 24px !important;
 }
