@@ -3961,10 +3961,11 @@ html, body {
 }
 @media (min-width: 1001px) and (hover: hover) and (pointer: fine) {
   :root #root header:not(.cpTop) .wrap.bar {
-    width: min(1320px, 96%) !important;
+    width: min(1160px, 92%) !important;
+    margin-inline: auto !important;
   }
   :root #root header:not(.cpTop) .r81-brand-wrap:has(.r81-menu-back) {
-    margin-right: 96px !important;
+    margin-right: 92px !important;
   }
 }
 </style>`;
@@ -4554,11 +4555,27 @@ r101Replace(
   'h("Hướng dẫn & căn cứ xác minh (7 ý)","Verification guide & evidence (7 parts)")',
   'h("Hướng dẫn & căn cứ xác minh","Verification guide & evidence")',
 );
-// --- A5. Try page QR next to Open mobile view & remove sample-data note ---
+// --- A5. Try page QR (thick dark-green border, 2-button height) beside stacked Open mobile view + Reset ---
 r101Replace(
   "Try page QR & remove sample-data note",
   't.jsxs("div",{className:"sim-actions",children:[t.jsxs("a",{className:"button",href:"#/owner/SME1091?tab=try&delay="+(u?(c?0:3)+u:0),children:[l("Mở trên điện thoại","Open mobile view"),t.jsx(Yt,{})]}),t.jsxs("button",{className:"clear",onClick:()=>{o(!1),m(0)},children:[t.jsx(Pt,{}),l("Đặt lại","Reset")]})]}),t.jsx("small",{children:l("Dữ liệu giả lập ngày 03/12/2026. Mở giao diện điện thoại để thử bổ sung vốn.","Sample data · 3 Dec 2026. Try adding owner funds in the mobile view.")})',
-  `t.jsxs("div",{className:"sim-actions",children:[t.jsxs("a",{className:"button",href:"#/owner/SME1091?tab=try&delay="+(u?(c?0:3)+u:0),children:[l("Mở trên điện thoại","Open mobile view"),t.jsx(Yt,{})]}),t.jsx("div",{className:"cc-try-qr",children:t.jsx("img",{src:${JSON.stringify(MOBILE_QR_DATA_URI)},alt:l("Mã QR mở bản di động","QR code for mobile view")})}),t.jsxs("button",{className:"clear",onClick:()=>{o(!1),m(0)},children:[t.jsx(Pt,{}),l("Đặt lại","Reset")]})]})`,
+  `t.jsxs("div",{className:"sim-actions cc-try-actions",children:[t.jsxs("div",{className:"cc-try-btn-stack",children:[t.jsxs("a",{className:"button",href:"#/owner/SME1091?tab=try&delay="+(u?(c?0:3)+u:0),children:[l("Mở trên điện thoại","Open mobile view"),t.jsx(Yt,{})]}),t.jsxs("button",{className:"clear",onClick:()=>{o(!1),m(0)},children:[t.jsx(Pt,{}),l("Đặt lại","Reset")]})]}),t.jsx("div",{className:"cc-try-qr",children:t.jsx("img",{src:${JSON.stringify(MOBILE_QR_DATA_URI)},alt:l("Mã QR mở bản di động","QR code for mobile view")})})]})`,
+);
+// --- A6. Forecast SME switch: synchronous mock fallback, keep section mounted, content-only fade ---
+r101Replace(
+  "Forecast synchronous mock fallback (no unmount flash)",
+  "L.useEffect(()=>{if(q(null),J(null),!!U){q(Du(U,O));return}},[U,O,w,ee]);const B=(de==null?void 0:de.role)===O&&de.sme_id===U?de:null,",
+  "L.useEffect(()=>{if(J(null),!!U){q(Du(U,O));return}},[U,O,w,ee]);const B=(de==null?void 0:de.role)===O&&de.sme_id===U?de:(U?Du(U,O):null),",
+);
+r101Replace(
+  "Forecast keep section mounted across SME switch",
+  '(",f(H.anomalyDisclaimerVi,H.anomalyDisclaimerEn),")"]})]})]})]})]},E)]})},U+O+S)]})}',
+  '(",f(H.anomalyDisclaimerVi,H.anomalyDisclaimerEn),")"]})]})]})]})]},E)]})},O+S)]})}',
+);
+r101Replace(
+  "Forecast SME switch content-only fade",
+  "if(same&&main.classList.contains('forecast-page')&&old.hash.split('/').slice(0,3).join('/')===hash.split('/').slice(0,3).join('/')){",
+  "if(same&&main.classList.contains('forecast-page')&&old.hash.split('/').slice(0,3).join('/')===hash.split('/').slice(0,3).join('/')){if(old.hash!==hash){main.classList.remove('cc-r101-cell-fade');void main.offsetWidth;main.classList.add('cc-r101-cell-fade');return;}",
 );
 
 // --- B. Stateless SME AI extraBody support in __ccLive.chat ---
@@ -4607,15 +4624,53 @@ a[href*="#/linked/"] {
 :root #root > footer.wrap.r55-footer {
   margin-bottom: 0 !important;
 }
-/* Hide removed step guide, duplicate RM portfolio link, audit/ledger, Gate C2 & tier notes */
+/* Hide removed step guide, duplicate RM portfolio link, audit/ledger, Gate C2, tier notes, status pill & sidebar Portfolio link */
 #cc-r101-step-guide,
 #cc-r101-footer,
 :root #root main.rm-case .rm-links > a[href="#/rm"],
+:root #root main.rm-case .wf-heading > span[role="status"],
+:root #root .forecast-page .mode-switch .rail-links > a[href="#/rm"],
 #cc-live-audit-card,
 #root main.rm-case .ledger,
 #cc-r101-c2-note,
 #cc-r101-tier-note {
   display: none !important;
+}
+/* Forecast SME switch: keep frames completely still, fade only inner cell content */
+@keyframes cc-cell-content-fade {
+  from { opacity: 0.22; }
+  to { opacity: 1; }
+}
+.forecast-page.cc-r101-cell-fade .case-panel > h2,
+.forecast-page.cc-r101-cell-fade .metrics > * > *,
+.forecast-page.cc-r101-cell-fade .card > *,
+.forecast-page.cc-r101-cell-fade .rail-id strong {
+  animation: cc-cell-content-fade 240ms ease-out both;
+}
+.forecast-page .case-panel {
+  animation: none !important;
+}
+/* Support AI Assistant light-mode liquid glass background + crisp pure white chat bubbles */
+:root:not([data-theme=dark]) #cc-support-bot #cc-bot-panel {
+  background: linear-gradient(155deg, rgba(224, 245, 233, 0.78), rgba(238, 250, 243, 0.70)) !important;
+  backdrop-filter: blur(26px) saturate(1.5) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(1.5) !important;
+  border: 1px solid rgba(255, 255, 255, 0.72) !important;
+  box-shadow: 0 22px 50px -16px rgba(13, 52, 32, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.78) !important;
+}
+:root:not([data-theme=dark]) #cc-support-bot .cc-bot-body,
+:root:not([data-theme=dark]) #cc-support-bot .cc-bot-quick,
+:root:not([data-theme=dark]) #cc-support-bot .cc-bot-form {
+  background: transparent !important;
+}
+:root:not([data-theme=dark]) #cc-support-bot .cc-bot-msg.bot {
+  background: #ffffff !important;
+  border: 1px solid rgba(23, 96, 58, 0.14) !important;
+  box-shadow: 0 4px 14px -10px rgba(13, 52, 32, 0.22) !important;
+}
+:root:not([data-theme=dark]) #cc-support-bot .cc-bot-chip,
+:root:not([data-theme=dark]) #cc-support-bot .cc-bot-form input {
+  background: rgba(255, 255, 255, 0.92) !important;
 }
 /* Tidy spacing on RM/Checker case view after removing ledger/audit blocks */
 :root #root main.rm-case .wf {
@@ -4642,17 +4697,39 @@ a[href*="#/linked/"] {
   padding-top: 2px !important;
 }
 :root #root .try .sim-actions {
-  align-items: center !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: flex-start !important;
   gap: 14px !important;
+  flex-wrap: nowrap !important;
+}
+.cc-try-btn-stack {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 196px;
+}
+.cc-try-btn-stack > .button,
+.cc-try-btn-stack > .clear {
+  width: 100% !important;
+  height: 46px !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  box-sizing: border-box !important;
+}
+.cc-try-btn-stack > .clear {
+  border: 1px solid var(--border, rgba(23, 96, 58, .3)) !important;
+  border-radius: 999px !important;
 }
 .cc-try-qr {
-  width: 88px;
-  height: 88px;
-  padding: 5px;
+  width: 102px;
+  height: 102px;
+  padding: 6px;
   background: #ffffff;
-  border-radius: 12px;
-  border: 1px solid rgba(23, 96, 58, .22);
-  box-shadow: 0 8px 20px -12px rgba(0, 0, 0, .38);
+  border-radius: 16px;
+  border: 4px solid #17603a;
+  box-shadow: 0 10px 24px -12px rgba(15, 64, 38, .42);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -5154,6 +5231,17 @@ a[href*="#/linked/"] {
       safeRun("review", polishReviewAndAudit);
     }, 60);
   };
+  document.addEventListener("click", (e) => {
+    const target = e.target;
+    if (!(target instanceof Element)) return;
+    const sw = target.closest(".forecast-page .case-tabs button, .forecast-page .rm-switch button, .forecast-page .rm-switch a");
+    if (!sw) return;
+    const main = sw.closest(".forecast-page");
+    if (!main) return;
+    main.classList.remove("cc-r101-cell-fade");
+    void main.offsetWidth;
+    main.classList.add("cc-r101-cell-fade");
+  }, true);
   window.addEventListener("hashchange", runAll);
   window.addEventListener("load", runAll);
   new MutationObserver(runAll).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });

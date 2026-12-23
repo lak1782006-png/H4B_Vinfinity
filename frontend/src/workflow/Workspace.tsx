@@ -121,26 +121,6 @@ export function Workspace({
         t("Phát hành", "Release"),
       ];
   const active = owner ? stage - 3 : stage;
-  const status =
-    s.status === "REJECTED"
-      ? t("Đã từ chối", "Rejected")
-      : s.status === "CHANGES_REQUESTED"
-        ? t("Cần chỉnh sửa", "Changes requested")
-        : s.loan === "UNDER_APPRAISAL"
-          ? t("Đang thẩm định", "Under appraisal")
-          : s.loan === "REQUESTED"
-            ? t("Đã gửi nhu cầu", "Request sent")
-            : s.visible
-              ? t("Đã phát hành", "Released")
-              : owner
-                ? t("Chưa phát hành", "Not released")
-                : pending
-                  ? t("Chờ Checker", "Pending review")
-                  : approved
-                    ? t("Chờ phát hành", "Awaiting release")
-                    : s.staff?.blockers.length
-                      ? t("Cần xác minh", "Verification needed")
-                      : t("Bản nháp", "Draft");
   const next =
     pending && !checker && !owner
       ? "credit_checker"
@@ -160,9 +140,6 @@ export function Workspace({
               ? t("Kiểm duyệt khuyến nghị", "Review recommendation")
               : t("Phương án tài trợ", "Funding options")}
         </h1>
-        <span role="status">
-          {owner && !s.visible ? t("Chưa phát hành", "Not released") : status}
-        </span>
       </div>
       <ol className="wf-track">
         {steps.map((label, i) => (

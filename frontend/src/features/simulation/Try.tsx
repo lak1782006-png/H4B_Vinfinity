@@ -72,24 +72,26 @@ export function Try() {
                     "All receipts move later while bills stay on schedule. The gap can widen in the first weeks.",
                   )}
           </p>
-          <div className="sim-actions">
-            <a className="button" href={"#/owner/SME1091?tab=try&delay=" + (weeks ? (single ? 0 : 3) + weeks : 0)}>
-              {t("Mở trên điện thoại", "Open mobile view")}
-              <ArrowUpRight />
-            </a>
+          <div className="sim-actions cc-try-actions">
+            <div className="cc-try-btn-stack">
+              <a className="button" href={"#/owner/SME1091?tab=try&delay=" + (weeks ? (single ? 0 : 3) + weeks : 0)}>
+                {t("Mở trên điện thoại", "Open mobile view")}
+                <ArrowUpRight />
+              </a>
+              <button
+                className="clear"
+                onClick={() => {
+                  setSingle(false);
+                  setWeeks(0);
+                }}
+              >
+                <RotateCcw />
+                {t("Đặt lại", "Reset")}
+              </button>
+            </div>
             <div className="cc-try-qr">
               <img src={mobileQr} alt={t("Mã QR mở bản di động", "QR code for mobile view")} />
             </div>
-            <button
-              className="clear"
-              onClick={() => {
-                setSingle(false);
-                setWeeks(0);
-              }}
-            >
-              <RotateCcw />
-              {t("Đặt lại", "Reset")}
-            </button>
           </div>
         </div>
         <Comparison

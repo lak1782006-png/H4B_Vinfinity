@@ -1,5 +1,4 @@
 import {
-  BriefcaseBusiness,
   ChartLine,
   Columns2,
   FilePenLine,
@@ -148,9 +147,9 @@ export function Forecast({
 
   useEffect(() => {
     let current = true;
-    setAnalysis(null);
     setError(null);
     setIsLiveData(false);
+    if (!USE_MOCK) setAnalysis(null);
     if (!selectedId) return;
     if (USE_MOCK) {
       setAnalysis(getMockAnalysis(selectedId, role));
@@ -200,7 +199,11 @@ export function Forecast({
   }, [selectedId, role, ownerId, retry]);
 
   const current =
-    analysis?.role === role && analysis.sme_id === selectedId ? analysis : null;
+    analysis?.role === role && analysis.sme_id === selectedId
+      ? analysis
+      : USE_MOCK && selectedId
+        ? getMockAnalysis(selectedId, role)
+        : null;
   const gap = current?.gap_metrics;
   const mlMeta = ML_META[selectedId as DemoCaseId];
   const sf03 = SF03_EVIDENCE[selectedId as DemoCaseId];
@@ -352,7 +355,7 @@ export function Forecast({
         </p>
       )}
       {current && gap && (
-        <section key={selectedId + role + reset}>
+        <section key={role + reset}>
           <div className="case-layout">
             {role === "rm" && (
               <div
@@ -393,10 +396,6 @@ export function Forecast({
                       {t("Chủ doanh nghiệp", "Owner portal")}
                     </a>
                   )}
-                  <a href={basePrefix ? "#/linked/advice/" + selectedId : "#/rm"}>
-                    <BriefcaseBusiness />
-                    {basePrefix ? t("Hồ sơ liên thông", "Linked case") : t("Về danh mục", "Portfolio")}
-                  </a>
                 </div>
               </div>
             )}
